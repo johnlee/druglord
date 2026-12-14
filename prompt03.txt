@@ -1,0 +1,40 @@
+# Druglord: Global Empire — Market opportunities and faster encounters
+
+## Assignment
+
+Build on the endless career in prompt02.txt. Follow AGENTS.md and preserve compatible features, saves and offline play. Keep all prices, events and encounter outcomes fictional, abstract and deterministic for a given seed and set of decisions.
+
+Make the Market the center of the daily decision. Players should be able to spot an unusual price, see whether selling would earn a profit and decide whether a short-lived opportunity is worth taking on debt. Personal encounters should resolve quickly.
+
+## 1. Make the Market readable at a glance
+
+- Show a small line chart in every commodity row alongside the current unit price and signed percentage change since the previous day. Use the same time window across rows. Keep the larger interactive chart for closer inspection. Distinguish missing history from a flat price.
+- Introduce five fictional affordability tiers, from budget to luxury. Assign each commodity a typical price band in game credits. Keep the tier stable when temporary events move prices outside that band. Use invented values independent of real-world markets.
+- For held inventory, show quantity, average price paid per unit, current resale price per unit and potential profit or loss after the spread. Use the weighted average across purchases and cities. Partial sales retain that average. Clearly mark unknown purchase costs from older saves.
+- Preserve search, sorting, the inventory filter and quick trading. Keep prices, trend lines and profit or loss readable on phones without relying on color alone.
+
+## 2. Preserve market history across the world
+
+Keep daily price history for all 23 commodities in all 40 cities throughout the career, including days spent elsewhere. Let players review past trends by city and date range. Preserve uncertainty about today's remote quotes until arrival. Never fabricate missing history from earlier saves.
+
+At 920 quotes per day, one 32-bit price per quote takes about 3.7 MB per 1,000 days per career before metadata, backups and export overhead. Derive trends from prices. Store history in compact chunks in IndexedDB and load only the visible range. Avoid copying the entire archive on every decision. Measure memory, storage, save time and export size at 1,000 and 10,000 days. Report any practical limits before shortening history or losing precision.
+
+## 3. Bring back dramatic market events
+
+Make sudden bargains and price spikes a recurring highlight. Build a large, varied library of seeded events with distinct headlines, affected goods, price changes, availability, duration and recovery patterns. Mix local shocks with occasional wider disruptions. Include quiet days and cooldowns to keep surprises meaningful.
+
+For example, a fictional police raid on a rival group could trigger a temporary shortage and price spike. An unexpected overseas shipment could flood a market and send prices sharply lower.
+
+Show the news in Market and on the Dashboard. Highlight affected rows, show the actual price change and mark events on the chart. Give players time to act before the effect fades. Make it easy to review loan terms, borrow, buy up to available capacity or sell an entire holding without accidentally advancing the day. Keep future prices uncertain and borrowing risky.
+
+Market news runs independently of personal encounters. It should never interrupt trading with a mandatory decision or consume the day's encounter.
+
+## 4. Simplify personal encounters
+
+Replace repeated rounds with one clear decision and a short outcome. For gang encounters, offer Run, Fight and Hire reinforcements when eligible. Show success odds, costs and potential losses before commitment. Explain how a hire affects the odds, crew limit and payroll. Keep viable choices for solo players without cash. Give police encounters equally simple choices and preserve police-only legal consequences.
+
+All else equal, higher rank should lower the chance of losing. Keep crew strength, health, difficulty and equipment relevant. Use the same calculation for displayed odds and resolution. Preserve heat-based encounter frequency, Second Chance, permanent personnel losses and the career timeline.
+
+## 5. Verify the redesign
+
+Test cost averaging, partial sales, all five tiers, event onset and expiry, city history after travel, loan accounting, rank-based odds and deterministic replay. Verify older saves, manual slots, exports and offline reload during an active shock or unresolved encounter. Simulate event frequency, trading opportunities, debt risk and encounter losses by rank. Inspect desktop and mobile layouts, run the required project checks, document results and commit validated work locally.
