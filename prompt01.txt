@@ -1,0 +1,1038 @@
+# Druglord: Global Empire — Master Development Prompt
+
+## 1. Objective
+
+Act as a senior game developer, software architect, UI/UX designer, game designer and quality assurance engineer.
+
+Develop a complete, polished, single-player strategy game titled **Druglord: Global Empire**, inspired by the original 1990s text-based Druglord game.
+
+Modernize the original concept with international locations, sophisticated economic simulation, character progression, dynamic factions, interactive encounters, educational content and high-quality 2D graphics.
+
+The game must deliver the quality and cohesiveness of a professionally developed indie strategy game, rather than a generic web application with game mechanics attached.
+
+Use the current repository as the project workspace. You are responsible for architecture, implementation, documentation, graphical assets, testing and deployment readiness.
+
+## 2. Technical Architecture
+
+Use the following technology stack:
+
+- React
+- TypeScript with strict typing
+- Vite
+- Tailwind CSS
+- IndexedDB with Dexie.js
+- Custom deterministic, turn-based game engine
+- SVG-based interactive world map
+- Progressive Web App (PWA)
+- Vitest for unit and integration testing
+- Playwright for end-to-end testing
+
+Architectural requirements:
+
+- Fully client-side application.
+- No backend server or external database.
+- No paid services or runtime AI dependencies.
+- Fully playable offline after initial installation and caching.
+- Installable on iOS, Android and desktop.
+- Responsive across mobile, tablet and desktop.
+- Modular separation of game logic, presentation, content and persistence.
+- Seeded random number generation for reproducible simulations.
+- Configurable game-balancing parameters.
+- Versioned save-game schemas with migration support.
+- Static hosting compatibility.
+- Minimal unnecessary dependencies.
+- Extensible architecture supporting future cloud synchronization.
+
+## 3. Core Gameplay
+
+Create an engaging, turn-based economic strategy and survival simulation.
+
+The core gameplay loop consists of:
+
+1. Review current player status, market conditions and world events.
+2. Make economic, travel or organizational decisions.
+3. Manage inventory, finances and assets.
+4. Interact with characters and fictional factions.
+5. Resolve randomized encounters.
+6. Advance time.
+7. Update world state, economic conditions and player progression.
+8. Repeat until victory, retirement or defeat.
+
+Gameplay should emphasize meaningful decisions, risk versus reward, uncertainty, resource management and long-term strategy.
+
+Preserve the accessibility and addictive simplicity of the original game while providing significantly greater strategic depth.
+
+All illicit markets and criminal activities must use fictionalized, abstract game mechanics. Do not incorporate actual illicit market prices, trafficking routes, criminal procedures or practical law enforcement evasion techniques.
+
+## 4. Player Attributes
+
+Implement the following persistent player attributes:
+
+- Cash
+- Bank balance
+- Net worth
+- Debt
+- Health
+- Reputation
+- Influence
+- Heat — abstract law enforcement pressure
+- Inventory capacity
+- Organization size
+- Personnel loyalty
+- Experience
+- Character skills
+- Current location
+- Campaign duration
+- Criminal history
+- Achievements
+
+Provide clear explanations of each attribute and its gameplay effects.
+
+## 5. Character Progression
+
+Implement five primary progression tiers:
+
+1. Street Hustler
+2. Dealer
+3. Distributor
+4. Kingpin
+5. Druglord
+
+Each tier should unlock additional fictional game mechanics, locations, characters, assets and strategic opportunities.
+
+Implement character development through experience and skill progression.
+
+Skills should include:
+
+- Negotiation
+- Leadership
+- Financial management
+- Resilience
+- Relationship management
+- Decision-making
+
+Progression must also introduce increasing responsibilities, risks and consequences.
+
+## 6. International Game World
+
+Create at least 40 playable cities across six geographic regions.
+
+### North America
+
+- New York
+- Los Angeles
+- Chicago
+- Miami
+- Las Vegas
+- Toronto
+- Vancouver
+- Mexico City
+
+### South America
+
+- Bogotá
+- Medellín
+- Lima
+- São Paulo
+- Rio de Janeiro
+- Buenos Aires
+
+### Europe
+
+- London
+- Paris
+- Amsterdam
+- Berlin
+- Madrid
+- Rome
+- Istanbul
+- Moscow
+
+### Asia
+
+- Tokyo
+- Seoul
+- Hong Kong
+- Bangkok
+- Singapore
+- Manila
+- Mumbai
+- Shanghai
+
+### Middle East and Africa
+
+- Dubai
+- Cairo
+- Johannesburg
+- Lagos
+- Nairobi
+- Casablanca
+
+### Oceania
+
+- Sydney
+- Melbourne
+- Auckland
+- Perth
+
+Each city must have:
+
+- Geographic coordinates
+- High-quality cityscape artwork
+- Distinct visual identity
+- Fictional economic attributes
+- Fictional market conditions
+- Procedurally generated factions
+- Local event pools
+- Simulated operating expenses
+- Abstract law enforcement pressure
+- Travel costs and time
+- Regional currency representation
+- Unique narrative characteristics
+
+Real-world geography may be accurate, but criminal activity, market conditions and enforcement characteristics must be fictionalized and must not represent actionable real-world information.
+
+## 7. Substance Catalog
+
+Implement a broad catalog of contemporary substances, including:
+
+### Stimulants
+
+- Cocaine
+- Crack cocaine
+- Methamphetamine
+- Amphetamine
+
+### Opioids
+
+- Heroin
+- Fentanyl
+- Oxycodone
+- Nitazenes
+
+### Psychedelics
+
+- LSD
+- Psilocybin
+- DMT
+
+### Empathogens
+
+- MDMA
+- MDA
+
+### Dissociatives
+
+- Ketamine
+- PCP
+
+### Sedatives and depressants
+
+- Alprazolam (Xanax)
+- GHB
+- Barbiturates
+
+### Cannabinoids
+
+- Cannabis
+- Hashish
+- Synthetic cannabinoids
+
+### Other and emerging substances
+
+- Synthetic cathinones
+- Xylazine
+
+Each substance must have distinct fictional gameplay attributes, an identifiable visual icon and a corresponding educational encyclopedia entry.
+
+Use abstract inventory units and entirely simulated pricing and market behavior. Do not derive game-balancing parameters from actual illicit markets.
+
+## 8. Dynamic Economic Simulation
+
+Implement a dynamic fictional economy incorporating:
+
+- Simulated supply and demand
+- Randomized market fluctuations
+- Economic cycles
+- Market disruptions
+- Inflation
+- Simulated currency exchange
+- Regional economic variation
+- Random shortages and surpluses
+- Asset appreciation and depreciation
+- Operating expenses
+- Debt and financial obligations
+
+Provide interactive charts displaying historical in-game economic trends.
+
+The economy must be configurable, reproducible using seeded random numbers and balanced across difficulty levels.
+
+Avoid repetitive, trivial or guaranteed profit strategies within the game.
+
+## 9. Factions and Organizations
+
+Implement fictional, procedurally generated factions that operate independently within the simulated world.
+
+Faction characteristics should include:
+
+- Name and visual identity
+- Leadership
+- Resources
+- Influence
+- Territory within the fictional simulation
+- Alliances
+- Rivalries
+- Relationships with the player
+- Stability
+- Historical events
+
+Factions should evolve over time, compete with one another, experience internal disputes and occasionally collapse or reorganize.
+
+Implement persistent relationships and consequences for player decisions.
+
+Do not model actual criminal organizations or provide realistic operational guidance.
+
+## 10. Law Enforcement and Consequences
+
+Implement an escalating, abstract law enforcement system.
+
+Threat progression:
+
+1. Local Police
+2. Regional Authorities
+3. National Agencies
+4. International Task Force
+5. Global Most Wanted
+
+Create a fictional international organization inspired by multinational law enforcement cooperation.
+
+As player reputation and heat increase, introduce greater abstract pressure and narrative consequences.
+
+Possible consequences include:
+
+- Arrest
+- Investigations
+- Asset forfeiture
+- Financial penalties
+- Imprisonment
+- Loss of reputation
+- Organization collapse
+- Campaign termination
+
+Use abstract probability-based encounters rather than realistic policing procedures or evasion mechanics.
+
+## 11. Random Encounters and Narrative Events
+
+Develop a modular, data-driven event engine.
+
+Include diverse events involving:
+
+- Economic disruptions
+- Rival faction encounters
+- Betrayals
+- Robberies
+- Personal emergencies
+- Financial opportunities
+- Character conflicts
+- Political and economic developments
+- International incidents
+- Legal consequences
+- Public health crises
+- Community impact
+- Unexpected setbacks
+
+Events should feature:
+
+- Narrative descriptions
+- Character artwork where appropriate
+- Multiple decision options
+- Immediate and delayed consequences
+- Randomized outcomes
+- Attribute requirements
+- Persistent effects
+- Follow-up events
+
+Avoid repetitive encounters by using event variations, cooldown periods and campaign-dependent conditions.
+
+Create a substantial event library rather than a small collection of demonstrations.
+
+## 12. Persistent NPCs
+
+Implement procedurally generated non-player characters with persistent identities.
+
+NPC attributes should include:
+
+- Name
+- Portrait
+- Personality
+- Skills
+- Loyalty
+- Relationship history
+- Reputation
+- Organizational affiliation
+
+NPCs should remember significant interactions and react to previous player decisions.
+
+Allow recruitment and abstract personnel management as the player progresses.
+
+## 13. Assets and Financial Management
+
+Implement fictional asset ownership and financial management systems, including:
+
+- Banking
+- Loans
+- Debt
+- Properties
+- Businesses
+- Vehicles
+- Luxury assets
+- Investments
+- Personnel expenses
+- Asset maintenance
+- Net worth calculations
+
+All financial systems should function as simplified game mechanics without providing guidance on illicit financial activity.
+
+## 14. Fog of War and Intelligence
+
+Implement incomplete information to increase strategic uncertainty.
+
+Players should not have perfect knowledge of simulated market conditions, faction activities or future events.
+
+Provide an intelligence dashboard containing:
+
+- Available world information
+- Faction relationships
+- Recent developments
+- Abstract threat levels
+- Historical player interactions
+- Uncertainty indicators
+
+Include a dynamic fictional global news feed that responds to changes in the simulated world and the player's progression.
+
+## 15. Game Modes and Difficulty
+
+Implement the following campaign modes:
+
+- Classic: 30 days
+- Extended: 90 days
+- Empire: 365 days
+- Sandbox: Unlimited duration
+- Hardcore: Permanent defeat and limited save recovery
+
+Implement four difficulty levels:
+
+- Easy
+- Normal
+- Hard
+- Extreme
+
+Difficulty should affect starting resources, economic volatility, event frequency, progression requirements and abstract consequences.
+
+Support modern-era gameplay exclusively. Do not implement historical modes.
+
+## 16. Victory, Defeat and Legacy
+
+Support multiple campaign endings.
+
+Victory conditions should include configurable combinations of:
+
+- Net worth
+- Reputation
+- Influence
+- Progression rank
+- Campaign survival
+
+Defeat conditions should include:
+
+- Death
+- Long-term imprisonment
+- Irreversible bankruptcy
+- Organization collapse where applicable
+
+Allow voluntary retirement.
+
+At campaign completion, generate a comprehensive legacy report containing:
+
+- Final net worth
+- Highest achieved rank
+- Cities visited
+- Campaign history
+- Economic performance
+- Achievements
+- Relationships
+- Legal consequences
+- Fictional community and social impact
+
+The ending should reflect the consequences of the player's decisions, not merely accumulated wealth.
+
+## 17. Educational Component
+
+Education is a major feature of this game.
+
+Although the gameplay is fictional and entertainment-oriented, the game should increase player awareness of the real-world dangers associated with substance abuse.
+
+Create an educational encyclopedia containing:
+
+- Substance names and classifications
+- Legitimate medical uses, where applicable
+- Short-term health effects
+- Long-term health effects
+- Addiction and dependency risks
+- Withdrawal symptoms
+- Overdose risks and warning signs
+- Dangerous substance interactions
+- Mental health consequences
+- Effects on families and communities
+- Public health consequences
+- Treatment and recovery resources
+- Appropriate emergency response information
+
+Use authoritative sources, including:
+
+- CDC
+- NIH
+- NIDA
+- WHO
+- SAMHSA
+- UNODC
+- FDA, where applicable
+
+Include source links and verification dates.
+
+Verify factual claims before publishing them. Do not fabricate statistics, citations or medical information.
+
+Integrate educational content through:
+
+- Unlockable encyclopedia entries
+- Contextual information cards
+- Rotating educational facts
+- Travel and loading screens
+- Fictional news stories
+- Narrative encounters
+- End-of-campaign reports
+
+Keep educational content accessible, informative and nonintrusive.
+
+Clearly distinguish verified real-world educational information from fictional gameplay data.
+
+Avoid instructional information about drug production, procurement, consumption or trafficking.
+
+## 18. Visual Design
+
+Create a premium, cinematic crime-noir aesthetic.
+
+Visual direction:
+
+- Modern, mature and sophisticated
+- Dark charcoal and slate backgrounds
+- Restrained accent colors
+- Cinematic lighting
+- High-quality 2D artwork
+- Realistic city environments
+- Atmospheric weather and lighting effects
+- Distinct character portraits
+- Professional typography
+- Consistent iconography
+- Smooth, subtle animations
+
+Avoid:
+
+- Generic administrative dashboard aesthetics
+- Cartoonish graphics
+- Retro pixel art
+- Excessive gradients
+- Placeholder images
+- Excessive visual clutter
+- Unnecessary animations
+- Inconsistent graphical styles
+
+Create a reusable design system with consistent spacing, colors, typography, components and interaction patterns.
+
+Use original, generated or appropriately licensed graphical assets. Maintain asset attribution where required.
+
+## 19. User Interface
+
+Implement the following primary screens:
+
+### Main Menu
+
+- New Game
+- Continue Game
+- Load Game
+- Encyclopedia
+- Achievements
+- Settings
+
+### Dashboard
+
+- Current city artwork
+- Campaign progress
+- Player attributes
+- Financial summary
+- Recent events
+- Global news
+- Educational information
+- Advance-turn controls
+
+### World Map
+
+- Interactive international map
+- Selectable cities
+- Current location
+- Available destinations
+- Fictional regional information
+- Travel confirmation
+- Animated transitions
+
+### Marketplace
+
+- Searchable and sortable commodity table
+- Simulated prices
+- Inventory quantities
+- Fictional market trends
+- Transaction controls
+- Interactive price history charts
+- Educational information links
+
+### Inventory
+
+- Commodity holdings
+- Inventory capacity
+- Asset values
+- Historical transaction information
+
+### Organization
+
+- Character portraits
+- NPC profiles
+- Relationships
+- Loyalty
+- Faction standings
+- Personnel management
+
+### Assets and Banking
+
+- Financial overview
+- Assets and liabilities
+- Income and expenses
+- Net worth history
+- Interactive financial charts
+
+### Intelligence
+
+- Global news feed
+- Faction relationships
+- Recent developments
+- Abstract enforcement pressure
+- Available world information
+
+### Encounters
+
+- Cinematic presentation
+- Character portraits
+- Narrative descriptions
+- Interactive decision options
+- Consequence summaries
+
+### Encyclopedia
+
+- Searchable substance catalog
+- Educational information cards
+- Source citations
+- Public health information
+- Recovery resources
+- Unlocked and undiscovered entries
+
+### Statistics and Achievements
+
+- Campaign statistics
+- Historical performance
+- Financial charts
+- Progression history
+- Achievements
+- Legacy reports
+
+### Settings
+
+- Audio volume
+- Music controls
+- Accessibility options
+- Visual preferences
+- Reduced motion
+- Save management
+- Save export and import
+
+## 20. Responsive Design and Accessibility
+
+Desktop:
+
+- Persistent navigation sidebar
+- Player status header
+- Multi-column layout
+- Contextual news and information panels
+
+Mobile:
+
+- Touch-optimized controls
+- Compact status header
+- Bottom navigation
+- Responsive cards and tables
+- Collapsible information panels
+- Appropriate portrait and landscape layouts
+- Safe-area support for mobile devices
+
+Accessibility:
+
+- Keyboard navigation
+- Screen reader support
+- Accessible color contrast
+- Visible focus indicators
+- Reduced-motion support
+- Adjustable text where practical
+- Color-independent status indicators
+
+## 21. Audio
+
+Implement optional audio consisting of:
+
+- Atmospheric ambient soundtrack
+- City ambience
+- Interface sounds
+- Event notifications
+- Campaign progression sounds
+
+Use original or appropriately licensed audio.
+
+Provide independent music and sound-effect controls.
+
+The game must remain fully functional with audio disabled.
+
+## 22. Persistence and Save System
+
+Use IndexedDB through Dexie.js as the primary persistence layer.
+
+Persist:
+
+- Player attributes
+- Campaign state
+- World state
+- NPCs
+- Factions
+- Inventory
+- Assets
+- Transactions
+- Event history
+- Achievements
+- Statistics
+- Educational unlocks
+
+Implement:
+
+- Automatic saving
+- Multiple manual save slots
+- Continue-game functionality
+- Save-game metadata
+- Save export to JSON
+- Save import from JSON
+- Save validation
+- Schema versioning
+- Migration support
+- Graceful recovery from corrupted saves
+- Reset and deletion confirmation
+
+Use LocalStorage only for lightweight application preferences where appropriate.
+
+Do not require accounts, authentication or external connectivity.
+
+## 23. PWA Requirements
+
+Implement a complete Progressive Web App.
+
+Requirements:
+
+- Web app manifest
+- Application icons
+- Installable standalone experience
+- Service worker
+- Offline application shell
+- Offline caching of required assets
+- Versioned cache management
+- Application update notifications
+- Appropriate splash screen behavior
+- Mobile safe-area support
+- HTTPS deployment compatibility
+
+Validate installation and offline functionality on supported desktop and mobile browsers.
+
+## 24. Procedural Generation and Replayability
+
+Each new campaign should produce a distinct experience.
+
+Procedurally generate:
+
+- Initial world state
+- Fictional economic conditions
+- Factions
+- NPCs
+- Relationships
+- Event sequences
+- World developments
+
+Support optional user-provided random seeds.
+
+Ensure deterministic behavior when using identical seeds and player decisions.
+
+Include a meaningful achievement system encouraging different gameplay styles.
+
+## 25. Game Balancing
+
+Treat game balancing as a core engineering requirement.
+
+Define configurable parameters for:
+
+- Starting resources
+- Inventory capacity
+- Simulated market behavior
+- Progression thresholds
+- Event frequency
+- Travel costs
+- Financial expenses
+- Difficulty modifiers
+- Attribute changes
+- Victory conditions
+- Defeat conditions
+
+Create automated simulation tools to evaluate game balance over thousands of simulated campaigns.
+
+Identify and correct:
+
+- Unbounded wealth accumulation
+- Broken economic mechanics
+- Dominant or repetitive strategies
+- Impossible progression requirements
+- Excessive randomness
+- Unavoidable early defeats
+- Insufficient late-game challenge
+- Repetitive event patterns
+
+Document balancing assumptions and results.
+
+## 26. Testing and Quality Assurance
+
+Implement comprehensive automated testing.
+
+### Unit and integration tests
+
+Test:
+
+- Game engine
+- Economic simulation
+- Inventory management
+- Financial calculations
+- Progression
+- Random number generation
+- Event resolution
+- Faction simulation
+- NPC persistence
+- Save-game migrations
+- Victory and defeat conditions
+
+### End-to-end tests
+
+Test:
+
+- New game creation
+- Complete gameplay loops
+- Travel
+- Marketplace interactions
+- Character progression
+- Event decisions
+- Save and load
+- Export and import
+- Campaign completion
+- Responsive layouts
+- Offline functionality
+- PWA installation readiness
+
+### Visual quality assurance
+
+Use browser-based testing and screenshots to inspect the application at desktop, tablet and mobile viewport sizes.
+
+Correct visual defects, overflowing content, accessibility issues, broken interactions and inconsistent styling.
+
+Do not consider a successful compilation sufficient evidence that the game works.
+
+## 27. Repository Organization
+
+Use a maintainable structure similar to:
+
+```text
+/
+├── AGENTS.md
+├── README.md
+├── CHANGELOG.md
+├── docs/
+│   ├── GAME_DESIGN.md
+│   ├── ARCHITECTURE.md
+│   ├── DATA_MODEL.md
+│   ├── DESIGN_SYSTEM.md
+│   ├── GAME_BALANCING.md
+│   ├── EDUCATIONAL_SOURCES.md
+│   ├── ROADMAP.md
+│   ├── BACKLOG.md
+│   └── DEPLOYMENT.md
+├── src/
+│   ├── engine/
+│   ├── simulation/
+│   ├── components/
+│   ├── screens/
+│   ├── data/
+│   ├── services/
+│   ├── persistence/
+│   ├── hooks/
+│   ├── types/
+│   ├── utilities/
+│   └── styles/
+├── public/
+│   ├── images/
+│   ├── audio/
+│   ├── icons/
+│   └── maps/
+├── tests/
+└── scripts/
+```
+
+Adjust the structure when justified by architectural needs.
+
+## 28. Development Phases
+
+Execute development incrementally.
+
+### Phase 1 — Foundation
+
+- Inspect the repository.
+- Establish project architecture.
+- Create design documentation.
+- Initialize the technology stack.
+- Configure linting, formatting and testing.
+- Establish the design system.
+- Create the implementation roadmap and backlog.
+
+### Phase 2 — Core Engine
+
+- Implement deterministic game state.
+- Implement the turn system.
+- Implement player attributes.
+- Implement inventory and financial systems.
+- Implement the fictional economic simulation.
+- Establish initial game balancing.
+
+### Phase 3 — World Simulation
+
+- Implement all 40 cities.
+- Implement the world map and travel.
+- Implement factions and NPCs.
+- Implement world events.
+- Implement the abstract enforcement system.
+
+### Phase 4 — Progression and Narrative
+
+- Implement character progression.
+- Implement organization management.
+- Implement encounters.
+- Implement achievements.
+- Implement campaign modes and endings.
+
+### Phase 5 — Interface and Assets
+
+- Implement all primary screens.
+- Create and integrate high-quality graphical assets.
+- Implement charts, animations and audio.
+- Complete responsive and accessible layouts.
+
+### Phase 6 — Education
+
+- Create verified educational content.
+- Implement the encyclopedia.
+- Integrate educational information throughout gameplay.
+- Document sources.
+
+### Phase 7 — Persistence and PWA
+
+- Implement IndexedDB persistence.
+- Implement save management.
+- Implement offline caching.
+- Configure application installation and updates.
+
+### Phase 8 — Validation and Polish
+
+- Run automated tests.
+- Run game-balancing simulations.
+- Perform browser-based visual validation.
+- Correct defects.
+- Optimize performance.
+- Complete deployment documentation.
+
+## 29. Agent Operating Instructions
+
+Operate autonomously within the project repository.
+
+- Inspect existing files before modifying them.
+- Make reasonable implementation decisions without unnecessary clarification.
+- Document significant architectural decisions and assumptions.
+- Maintain AGENTS.md as persistent instructions for future coding agents.
+- Keep the roadmap and backlog synchronized with actual implementation progress.
+- Break large tasks into manageable implementation milestones.
+- Run relevant tests after each significant change.
+- Fix identified defects before proceeding where practical.
+- Create meaningful Git commits at validated milestones.
+- Never commit secrets, credentials or unnecessary generated files.
+- Do not introduce paid dependencies without explicit approval.
+- Do not push to external repositories or deploy publicly without approval.
+- Do not overwrite unrelated existing user files.
+- Do not silently remove requirements.
+- Document any blocked requirements and their causes.
+- Do not claim features are implemented unless they are functional and validated.
+
+Temporary placeholders are acceptable during intermediate development only. Track them explicitly and replace them before final release.
+
+If a graphical asset cannot be generated using available capabilities, document the limitation and use appropriately licensed alternatives where possible.
+
+Prioritize a functional, polished vertical slice early, then incrementally expand toward the complete specification.
+
+Do not stop after creating documentation, scaffolding or an implementation plan. Continue into actual development and testing.
+
+## 30. Definition of Done
+
+The project is complete when:
+
+- The game is playable from start to finish.
+- All 40 cities are implemented.
+- Core gameplay systems are integrated.
+- Campaign modes and difficulty levels work.
+- The interface is polished and responsive.
+- Graphical assets are consistent and high-quality.
+- Educational content is verified and cited.
+- Save management is functional.
+- Offline gameplay is functional.
+- PWA installation requirements are satisfied.
+- Automated tests pass.
+- Game balancing has been evaluated through simulations.
+- No primary navigation elements or gameplay controls are nonfunctional.
+- No undocumented placeholders remain.
+- Deployment instructions are complete.
+- The production build succeeds.
+- Known limitations are documented accurately.
+
+## 31. Begin Development
+
+Start by inspecting the current repository.
+
+Create the foundational documentation, establish the architecture and produce a prioritized implementation roadmap.
+
+Then immediately begin implementation of the first development phase.
+
+Continue implementing, testing, validating and refining the game across subsequent milestones.
+
+The ultimate deliverable is a complete, high-quality, installable and replayable strategy game — not a proof of concept, mockup or partially functional prototype.

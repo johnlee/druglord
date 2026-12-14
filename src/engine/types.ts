@@ -1,0 +1,110 @@
+export type City = {
+  name: string;
+  region: string;
+  lat: number;
+  lon: number;
+  currency: string;
+  rate: number;
+  description: string;
+  expense: number;
+  pressure: number;
+  rank: number;
+};
+export type Faction = {
+  name: string;
+  leader: string;
+  city: number;
+  resources: number;
+  influence: number;
+  ally: number;
+  rival: number;
+  relation: number;
+  stability: number;
+  history: string[];
+  color: string;
+};
+export type NPC = {
+  name: string;
+  portrait: number;
+  personality: string;
+  skill: string;
+  loyalty: number;
+  history: string[];
+  reputation: number;
+  faction: number;
+  hired: boolean;
+  rank: number;
+  wage: number;
+};
+export type Encounter = {
+  title: string;
+  description: string;
+  npc: number;
+  choices: { label: string; disabled?: string }[];
+  id: number;
+};
+export type Asset = {
+  name: string;
+  kind: string;
+  price: number;
+  upkeep: number;
+  income: number;
+  rank: number;
+};
+export type Game = {
+  version: 1;
+  seed: string;
+  rng: number;
+  mode: string;
+  difficulty: string;
+  day: number;
+  limit: number;
+  city: number;
+  visited: number[];
+  cash: number;
+  bank: number;
+  debt: number;
+  health: number;
+  reputation: number;
+  influence: number;
+  heat: number;
+  capacity: number;
+  xp: number;
+  rank: number;
+  skills: number[];
+  points: number;
+  impact: number;
+  inventory: number[];
+  prices: number[];
+  stock: number[];
+  history: number[][];
+  worthHistory: number[];
+  assets: boolean[];
+  values: number[];
+  npcs: NPC[];
+  factions: Faction[];
+  log: string[];
+  news: string[];
+  crimes: string[];
+  achievements: string[];
+  unlocked: number[];
+  transactions: string[];
+  encounter: Encounter | null;
+  ending: string | null;
+  message: string;
+  cooldown: number[];
+  due: { day: number; event: number; npc: number }[];
+  traded: boolean;
+  volume: number;
+  supported: number[];
+  turnover: number;
+  arrests: number;
+  fx: number;
+  shocks: number[];
+  goals: string[];
+};
+export type Action =
+  | { type: "buy" | "sell"; id: number; qty: number }
+  | { type: "deposit" | "withdraw" | "borrow" | "repay"; qty: number }
+  | { type: "travel" | "hire" | "dismiss" | "train" | "asset" | "choice" | "support"; id: number }
+  | { type: "advance" | "retire" | "rest" };

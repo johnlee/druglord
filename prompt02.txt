@@ -1,0 +1,170 @@
+# Druglord: Global Empire — Version 1 survival redesign
+
+## Assignment
+
+Implement this redesign in the existing game. Read prompt01.txt and progress.md first, then AGENTS.md, this brief, the current docs and the relevant code. This brief supersedes conflicting requirements in prompt01.txt. Preserve all compatible requirements, existing working features, original artwork and unrelated files. Keep the React, strict TypeScript, Vite, Tailwind, Dexie, deterministic engine and offline PWA architecture.
+
+Build a fast, single-player economic survival game. The daily decision should be easy to explain. Do I pursue more wealth today, invest in my organization, or spend a day recovering because my heat and injuries make another encounter risky?
+
+The early game should feel precarious. A successful player should be able to build a global empire in about 50 turns or fewer. A well-developed organization should make death genuinely unlikely near day 250. Give players a reason to keep going and a satisfying way to walk away.
+
+All numbers below are starting balance parameters unless identified as fixed rules. Centralize them, test them through seeded simulations and document adjustments. Keep all economics fictional and all crime, enforcement, equipment and encounter mechanics abstract. Provide no real-world criminal procedures, weapon guidance, illicit price data or evasion techniques.
+
+## 1. One endless career
+
+- Start on Day 1 with one action to begin after choosing difficulty and an optional seed. Skip character creation. Retain Easy, Normal, Hard and Extreme.
+- Remove Classic, Extended, Empire, Sandbox and Hardcore as separate modes. No deadline, time limit, automatic victory, forced retirement or permanent imprisonment.
+- End a run only on death after failed recovery or voluntary retirement. Debt, insolvency, loss of the entire crew and repeated arrests are recoverable setbacks. Ensure a player with no cash or staff still has a viable way to resume play.
+- Advance exactly one calendar day per explicit day-ending action. No fast-forward, automatic multi-day skips or time passing while offline. Travel, hospital stays and detention must respect this rule. Show the cost, progress and remaining days. Encounter rounds take place within the same day.
+- Apply income, payroll, upkeep, interest, recovery, XP and world updates exactly once per elapsed day where applicable. Prevent duplicate processing on reload, double taps or interrupted saves.
+- Preserve the 40-city map, marketplace, price charts, inventory, banking, loans, vehicles, properties, businesses, investments, luxury assets, news, educational guide and settings. Replace removed bonuses such as luxury reputation with a simple useful economic benefit. Keep assets optional. No headquarters or vehicle weapons.
+
+## 2. Simplify progression
+
+Remove player and employee skill systems, specialties that grant skills, skill points, training allocation, separate player level, reputation, influence, connections, factions, faction relationships, persistent rival gangs, standalone intelligence, badges, achievements and unlock notifications for collectibles. Remove obsolete effects, requirements, screens, tutorial text, endings and dead commands. Keep old data readable through migration.
+
+Keep player XP and five ranks. Award XP for meaningful play such as the first trade of the day, visiting a new city, resolving encounters and surviving days. Prevent repeatable same-day XP farming. Display progress toward the next rank. Promotions automatically grant benefits.
+
+| Rank | Maximum health | Personnel limit | Target days on Normal |
+| --- | ---: | ---: | --- |
+| Street Hustler | 100 | 1 | 1–5 |
+| Dealer | 110 | 3 | 6–15 |
+| Distributor | 125 | 6 | 16–30 |
+| Kingpin | 150 | 10 | 31–40 |
+| Druglord | 175 | 15 | 41–50 |
+
+Keep health, heat, rank, XP, cash, bank balance, debt, net worth, capacity, organization strength, active and total personnel, equipment level, arrests and days survived easy to find. Use the existing game currency consistently.
+
+## 3. Heat and danger
+
+Heat ranges from 0 to 100. Show the current level, why it changed, the chance of each encounter and the effects of available actions. Keep daily cooling and Rest as clear ways to reduce heat. Preview changes before commitment. Time survived alone must never increase heat.
+
+Use one seeded, mutually exclusive draw per eligible day. Maximum one major encounter per day. Initial Normal probabilities follow.
+
+| Heat | Police | Gang |
+| --- | ---: | ---: |
+| 0–19 | 2% | 3% |
+| 20–39 | 5% | 6% |
+| 40–59 | 10% | 10% |
+| 60–79 | 18% | 15% |
+| 80–99 | 25% | 20% |
+| 100 | 35% | 25% |
+
+Both probabilities must increase with heat. Use precisely the same calculation for previews and resolution. Keep probabilities valid under all difficulty modifiers. Define eligible travel days and suppress new encounters during confinement, mandatory recovery and unresolved encounters.
+
+Delete automatic sustained-pressure damage. Health loss must come from a visible incident with a specific cause and numerical result. Police are the primary threat. Gang encounters are the other major source of injury. Do not expand the miscellaneous random-event system. Remove unrelated interruptions and adapt useful existing narrative content to this loop.
+
+## 4. Interactive encounters
+
+Build one short, illustrated, turn-based encounter engine with separate police and gang stories. Generate fictional local gang names and artwork appropriate to the current city without identifying real groups or stereotyping residents. Retain historical descriptions only. Never simulate gang relationships, territory or ongoing standings.
+
+Show player health, available personnel, organization strength, threat, current round, choices and understandable trade-offs. Use a few meaningful decisions with a bounded number of rounds. Options might include accepting a penalty, calling on available crew support or taking a chance on a different outcome. Provide viable solo choices. Make personnel and upgrades visibly affect outcomes. Avoid automatic wins, endless rounds and opaque single-roll damage.
+
+Show a concise outcome report with the incident, health before and after, named personnel affected, money, inventory, heat, time consequences and any recovery. Record major outcomes once in the timeline. Persist the entire encounter and random state at each decision.
+
+- Both types can cause injury, death, personnel casualties and financial or inventory losses.
+- Only police can cause arrest, detention, imprisonment or a criminal record. Preserve the abstract escalating threat system.
+- A prison sentence lasts at most five days, even after repeated arrests. Start with a maximum of one day for the first arrest, two for the second and so on up to five. Remove the three-arrest defeat.
+- Each prison day shows an illustrated daily summary, remaining sentence, income, payroll, interest and net change. Allow only appropriate actions and a single Next Day control. Resume normal play promptly on release.
+
+## 5. Organization and upgrades
+
+Start solo. Unlock better recruits through rank. Give each a stable identity, portrait, personality, level, XP, health, loyalty, strength, resilience, salary, status and personal history. Keep hiring and dismissal simple. Show up-front cost, recurring pay and contribution before hiring.
+
+Automatically handle payroll, experience, leveling, attribute growth, injury recovery, temporary detention, return to duty and equipment benefits. Distinguish active, injured, detained and deceased staff. No morale meter, manual training, individual gear management or headquarters. Keep inventory capacity consistent when personnel or vehicles are lost. Explain any forced adjustment.
+
+Personnel death is permanent. Preserve a memorial with portrait, days employed, highest level, encounters survived, notable events and cause of death. Avoid making employee loss an automatic campaign defeat.
+
+Compute a transparent organization strength score from 0 to 1,000 using the available crew, development, health, loyalty and equipment. Show what changed the score. Support a number-one world ranking against fictional benchmarks, with no persistent rival simulation. Make the strongest organization achievable.
+
+Use one organization-wide equipment upgrade card. Show current artwork, upgrade cost, required rank, next unlock and effect on the fictional encounter rating. Apply upgrades automatically to all current and future employees. Use this arcade progression with invented game credits and abstract power values.
+
+| Rank | Equipment unlocked in order |
+| --- | --- |
+| Starting state | Unarmed |
+| Street Hustler | Pistol, Revolver |
+| Dealer | Shotgun, Submachine Gun |
+| Distributor | Rifle, Assault Rifle |
+| Kingpin | Heavy Machine Gun |
+| Druglord | Rocket Launcher as the final unlock |
+
+Use category names without quality labels, real model specifications or real-world prices. No storage, ammunition, attachments, durability, repairs, vehicle equipment or individual purchases.
+
+## 6. Health and second chances
+
+Show health as current and maximum with a named condition. Offer inexpensive Rest and more effective paid hospital treatment, each taking one day. Scale treatment costs with progression. Allow modest passive recovery on eligible days. Explain recovery and costs before use.
+
+At zero health, resolve one seeded Second Chance check before declaring death. Early saves should be rare. Near Legendary, strong organizations should both prevent most fatal outcomes and have a much better chance of recovery. Use the following starting curve. Restored health is a percentage of current maximum.
+
+| Day | Base recovery chance | Health restored |
+| --- | ---: | ---: |
+| 1–10 | 3% | 10% |
+| 11–25 | 5% | 15% |
+| 26–50 | 10% | 20% |
+| 51–75 | 15% | 25% |
+| 76–100 | 20% | 30% |
+| 101–150 | 30% | 35% |
+| 151–199 | 40% | 40% |
+| 200–249 | 50% | 50% |
+| 250+ | 60% | 60% |
+
+Allow modest organization strength and loyalty bonuses. Cap the final probability at 75%. Remove the lifetime two-save limit. Use a short visible cooldown after successful recovery. Prevent repeat rolls for the same incident, including after reload. Record the source, financial impact, recovery time and restored health.
+
+Choose one eligible illustrated story after a successful roll. Examples include Against All Odds or an anonymous stranger from day one, a loyal longtime employee, emergency coverage at Kingpin, a private medical team at Druglord, Miracle Recovery at day 100, Untouchable at 200 and Living Legend at 250. Keep these automatic and conditional. Do not add another management screen or guarantee survival.
+
+## 7. Career timeline and late game
+
+Make Career a visual biography with large illustrated milestones, compact chronological events, historical stat snapshots and filters for all events, milestones, finances, organization and encounters. Preserve the complete meaningful history efficiently across long careers. No badge system.
+
+Record promotions, first profitable trade, first international trip, all 40 cities visited, first hire, personnel promotions and losses, first police and gang encounters, serious injuries, arrests, imprisonment, hospitalization, second chances, major financial losses, financial recovery, major purchases, maximum crew and equipment, top ten, number one and maximum strength. Record first crossings of 10,000, 100,000, 1 million, 10 million, 100 million and 1 billion net worth. Avoid duplicate entries and repetitive daily noise.
+
+Global Empire is earned through Druglord rank and a configurable organization strength threshold. Tune for successful Normal runs to reach it around or before day 50. Never award it solely for elapsed time.
+
+| Day | Timeline chapter |
+| ---: | --- |
+| 1 | The Beginning |
+| 10 | Finding Your Feet |
+| 25 | Rising Power |
+| 50 | Established Empire |
+| 75 | International Presence |
+| 100 | Century Club |
+| 125 | Global Influence |
+| 150 | World Power |
+| 175 | The Reigning Empire |
+| 200 | Untouchable |
+| 225 | Above the World |
+| 250 | Legendary |
+| 300 | Living Legend |
+| 365 | One Year at the Top |
+| 500 | Immortal Legacy |
+| 1,000 | The Eternal Empire |
+
+Adapt chapter text to actual accomplishments. Never imply wealth or dominance the player did not achieve. Keep milestones distinct from earned rank. Trigger each once, including during travel or confinement.
+
+Increase challenge gradually through day 250, then plateau. Player power should eventually outpace danger. Make building the empire the hardest phase. Day 200 marks Untouchable. Day 250 marks Legendary and permanently unlocks retirement. These dates are fixed.
+
+## 8. Endings and Hall of Fame
+
+On day 250 present an illustrated Legendary moment with Continue Empire and Retire in Luxury. Require confirmation before finalizing retirement. If an encounter is unresolved, finish it first. Continuing retains retirement in Career indefinitely.
+
+Give retirement a warm cinematic sunset, coastal villa, peaceful original music and a personalized happy ending. Give death a distinct, respectful cinematic with the incident, city and day. Both lead to a full retrospective with timeline and personnel memorial.
+
+Archive completed careers locally in a permanent Hall of Fame accessible from the main menu. Include cause of ending, days survived, peak and final wealth, highest rank, cities visited, encounter counts, arrests, prison days, hires and deaths, peak strength, best global ranking and second chances. Reopen each archived timeline and memorial. Prevent duplicate records on reload. Starting a new run must preserve past careers.
+
+## 9. Presentation and persistence
+
+Use Dashboard, Market, Travel, Organization, Assets, Career, Encyclopedia and Settings. Integrate inventory into Market and banking into Assets. Put heat, health, cash, day, next action and danger in easy reach on mobile. Keep encounters contextual. Preserve keyboard access, readable contrast, reduced motion, optional audio and touch-friendly layouts.
+
+Use original cinematic noir art for cities, portraits, encounters, equipment, assets, hospitals, prison, recovery, milestones and endings. Preserve attribution and offline access. Keep verified health education separate from fictional injury and recovery mechanics. Verify health claims against primary sources and record links and review dates.
+
+Version and migrate existing Dexie saves, imports and exports. Convert active timed games to endless careers while preserving day, seed, rank, resources, roster, assets, health, arrests and compatible history. Handle obsolete pending events safely. Preserve completed histories without inventing missing events. Document mappings, unsupported cases and recovery paths. Do not silently delete saves. Maintain autosave, manual slots, corruption handling, offline restore and service worker updates.
+
+## 10. Implementation and acceptance
+
+1. Audit existing dependencies and save formats. Update the design, roadmap and migration plan. Implement in playable milestones, starting with the endless daily loop and removal of obsolete systems.
+2. Integrate encounters, crew progression, equipment, injury, prison and recovery. Then complete Career, endings, Hall of Fame, artwork and responsive polish. Continue through working implementation and validation.
+3. Test deterministic replay, all heat boundaries, encounter exclusivity, one-day accounting, travel, prison release, insolvency, crew loss, upgrade inheritance, recovery cooldown and caps, permanent death, migration and offline restore mid-encounter.
+4. Verify days 49–51, 199–201 and 249–251, continued play beyond 365 and 1,000 days, retirement confirmation, death, archived history and duplicate prevention. Confirm removed systems are absent from active gameplay and navigation.
+5. Simulate thousands of seeded careers across difficulties and play styles. Report distributions for time to Global Empire, survival to days 50, 200 and 250, injury and recovery rates by stage, wealth growth and top ranking. Check that established late-game players are safer, early deaths are avoidable and indefinite play remains viable. Document tuning and remaining limitations.
+6. Run npm test, npm run lint, npm run build and npm run e2e. Inspect desktop, tablet and mobile layouts, including portrait and landscape. Test offline reload and save restoration after UI or persistence changes. Record physical-device limitations honestly.
+7. Update progress.md, README, changelog, architecture, data model, design, balance and backlog docs. Commit validated milestones locally. Never push, publish or deploy without explicit approval.
