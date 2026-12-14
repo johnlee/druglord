@@ -50,3 +50,23 @@ export function tone(notes = [410]) {
     o.stop(t + 0.42);
   });
 }
+
+export function sunset() {
+  if (!ctx) return;
+  const melody = [
+    261.63, 329.63, 392, 493.88, 440, 392, 329.63, 293.66, 261.63, 329.63, 392, 523.25, 493.88, 392,
+    329.63, 261.63,
+  ];
+  melody.forEach((frequency, i) => {
+    const start = ctx.currentTime + i * 0.65;
+    const note = ctx.createOscillator(),
+      volume = ctx.createGain();
+    note.frequency.value = frequency;
+    volume.gain.setValueAtTime(0.001, start);
+    volume.gain.exponentialRampToValueAtTime(0.18, start + 0.17);
+    volume.gain.exponentialRampToValueAtTime(0.001, start + 2.6);
+    note.connect(volume).connect(music);
+    note.start(start);
+    note.stop(start + 2.7);
+  });
+}

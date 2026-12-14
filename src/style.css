@@ -827,3 +827,189 @@ dialog details {
     font-size: 0.6rem;
   }
 }
+
+header {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  padding-block: 0.6rem;
+}
+.risk {
+  color: var(--gold);
+  font-size: 0.84rem;
+}
+header .risk {
+  flex-basis: 100%;
+  justify-content: flex-end;
+  font-size: 0.75rem;
+}
+.wrap {
+  flex-wrap: wrap;
+}
+.forecast {
+  padding: 0.7rem 1rem;
+  background: #0c1418;
+  border-left: 2px solid var(--gold);
+  margin-bottom: 0.9rem;
+}
+.forecast p {
+  margin: 0;
+}
+.dayChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 0.6rem;
+}
+.dayChoices button {
+  flex-direction: column;
+  gap: 0.18rem;
+  align-items: flex-start;
+  padding: 0.8rem;
+  font-size: 0.84rem;
+}
+.dayChoices span {
+  color: var(--dim);
+  font-size: 0.78rem;
+}
+.dayChoices strong {
+  color: var(--gold);
+  font-size: 0.94rem;
+}
+.upgrades {
+  grid-row: 1;
+  grid-column: 2;
+}
+.career {
+  grid-template-columns: minmax(310px, 1fr) minmax(0, 1.4fr);
+}
+.career .hero {
+  margin: 0;
+}
+.career .hero h2 {
+  font-family: var(--display);
+  font-size: 2.8rem;
+  font-weight: 400;
+}
+.feature {
+  background: var(--panel);
+  padding: 1rem;
+  border-radius: 10px;
+  margin: 1rem 0;
+}
+.feature .scene {
+  height: clamp(150px, 24vw, 270px);
+}
+.feature h2 {
+  font-size: 1.5rem;
+  color: var(--gold);
+}
+.feature .scene[style*="/p0"],
+.feature .scene[style*="/p1"] {
+  background-position: 50% 35%;
+}
+dialog .scene {
+  height: clamp(100px, 23vh, 260px);
+}
+dialog .incident {
+  background-size:
+    100% 100%,
+    55% 100%,
+    auto 110%;
+  background-position:
+    center,
+    left center,
+    right center;
+  background-repeat: no-repeat;
+}
+dialog .full {
+  margin-top: 0.45rem;
+}
+dialog::backdrop {
+  background: #030608e3;
+}
+@media (max-width: 780px) {
+  .career {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .upgrades {
+    grid-column: 1;
+  }
+  header .risk {
+    justify-content: center;
+    font-size: 0.71rem;
+  }
+  header span.desktop {
+    display: none;
+  }
+  .hero.home {
+    min-height: 0;
+    padding: 1rem;
+    margin-bottom: 0.7rem;
+  }
+  .home h1 {
+    font-size: 3rem;
+  }
+  .home p {
+    margin-block: 0.3rem;
+    font-size: 0.82rem;
+  }
+  .home .actions {
+    margin: 0.3rem 0 0;
+  }
+  .dayChoices {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+  }
+  .dayChoices button {
+    padding: 0.55rem;
+  }
+  .dayChoices span {
+    font-size: 0.73rem;
+  }
+  .dayChoices strong {
+    font-size: 0.84rem;
+  }
+  .person img {
+    max-width: 24%;
+  }
+  .wrap h2 {
+    font-size: 1rem;
+  }
+}
+@media (max-height: 500px) {
+  dialog .scene {
+    height: 70px;
+  }
+  header {
+    position: relative;
+  }
+  .hero.home {
+    padding: 1rem;
+    min-height: 0;
+  }
+  .home h1 {
+    font-size: 2.7rem;
+  }
+  .hero.home p {
+    margin: 0.2rem 0;
+  }
+  .home .actions {
+    margin: 0.25rem 0;
+  }
+  .titleScreen {
+    padding-block: 4rem;
+  }
+}
+@media (max-width: 370px) {
+  header button.gold {
+    padding: 0.35rem;
+  }
+  .bottom button {
+    font-size: 0.63rem;
+  }
+  .quote svg {
+    display: none;
+  }
+  .dayChoices {
+    grid-template-columns: 1fr;
+  }
+}

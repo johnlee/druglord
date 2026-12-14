@@ -1,3 +1,4 @@
+import { newGame, incident, type Game } from "../src/engine";
 import { test, expect, type Page } from "@playwright/test";
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).filter({ visible: true });
@@ -5,32 +6,14 @@ async function start(page: Page) {
   page.on("dialog", (d) => d.accept());
   await page.goto("/");
   await button(page, "New game").click();
+  await expect(page.getByText(/Classic|Hardcore|Sandbox|Victory goals/)).toHaveCount(0);
   await page.getByPlaceholder("Random").fill("qa");
-  await button(page, "Begin campaign").click();
+  await button(page, "Begin career").click();
   await expect(button(page, "Next day")).toBeVisible();
 }
 async function resolve(page: Page) {
   if (await page.locator("dialog").count()) await page.locator("dialog button:enabled").last().click();
 }
-test("campaign to deadline with trades and decisions", async ({ page }) => {
-  await start(page);
-  await button(page, "Market").click();
-  let events = 0;
-  for (let day = 1; day <= 30; day++) {
-    if (day <= 5) await page.locator(".sideTrade .gold").click();
-    await button(page, day === 30 ? "Finish" : "Next day").click();
-    if (await page.locator("dialog").count()) events++;
-    await resolve(page);
-    if (day === 5) {
-      await button(page, "Organization").click();
-      await button(page, "Train").first().click();
-      await button(page, "Overview").click();
-      await expect(page.getByText("Dealer", { exact: true })).toBeVisible();
-    }
-  }
-  expect(events).toBeGreaterThan(0);
-  await expect(page.getByRole("heading", { name: "Legacy report" })).toBeVisible();
-});
 test("travel, save slots, file recovery and offline reload", async ({ page, context }) => {
   await start(page);
   await button(page, "Travel").click();
@@ -61,15 +44,14 @@ test("travel, save slots, file recovery and offline reload", async ({ page, cont
   await expect
     .poll(() => page.evaluate(() => Array.from(document.images).every((i) => i.naturalWidth > 0)))
     .toBe(true);
-  await button(page, "Statistics").click();
-  await button(page, "Retire").click();
-  await expect(page.getByRole("heading", { name: "Legacy report" })).toBeVisible();
+  await button(page, "Career").click();
+  await expect(button(page, "Retire in Luxury")).toHaveCount(0);
 });
-for (const width of [390, 768, 1440])
+for (const width of [360, 390, 768, 844, 1440])
   test("layout " + width, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.setViewportSize({ width, height: width === 768 ? 1024 : 850 });
+    await page.setViewportSize({ width, height: width === 844 ? 390 : width === 768 ? 1024 : 850 });
     await page.goto("/");
     const shot = async (name: string) => {
       await page.waitForTimeout(300);
@@ -80,15 +62,13 @@ for (const width of [390, 768, 1440])
     };
     await shot("Menu");
     await start(page);
-    await shot("Overview");
+    await shot("Dashboard");
     for (const name of [
       "Market",
-      "Inventory",
-      "World map",
+      "Travel",
       "Organization",
-      "Banking",
-      "Intelligence",
-      "Statistics",
+      "Assets",
+      "Career",
       "Encyclopedia",
       "Settings",
     ]) {
@@ -123,14 +103,14 @@ test("mobile purchases, inventory resale, discovery and offline continuation", a
   await button(page, "Encyclopedia").click();
   await expect(page.getByText(/2 \/ 23 discovered/)).toBeVisible();
 });
-test("hardcore save limits and malformed file handling", async ({ page }) => {
+test("malformed file handling", async ({ page }) => {
   await page.goto("/");
   await button(page, "New game").click();
-  await page.getByRole("button", { name: /Hardcore/ }).click();
-  await button(page, "Begin campaign").click();
+
+  await button(page, "Begin career").click();
   await button(page, "Settings").click();
-  await expect(button(page, "Export JSON")).toHaveCount(0);
-  await expect(button(page, "Save to Slot 1")).toHaveCount(0);
+  await expect(button(page, "Export JSON")).toHaveCount(1);
+  await expect(button(page, "Save to Slot 1")).toHaveCount(1);
   await page
     .locator("input[type=file]")
     .setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from("{}") });
@@ -148,5 +128,104 @@ test("Chromium accepts the install manifest and caches the world", async ({ page
     const requests = await (await caches.open(all[0])).keys();
     return requests.filter((req) => req.url.includes("/images/")).length;
   });
-  expect(cached).toBe(52);
+  expect(cached).toBe(60);
+});
+
+async function restore(page: Page, game: Game) {
+  await page.goto("/");
+  await button(page, "Load game").click();
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "career.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ game })),
+    });
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
+}
+test("offline mid-encounter restore and one-day release", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 840 });
+  const g = newGame("offline");
+  g.encounter = incident(g, "police");
+  g.rng = 12345;
+  await restore(page, g);
+  await page.getByRole("button", { name: /Take a chance/ }).click();
+  await expect(page.getByText(/Round 2/)).toBeVisible();
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
+  const state = () =>
+    page.evaluate(() =>
+      (window as unknown as { render_game_to_text: () => string }).render_game_to_text(),
+    );
+  const before = await state();
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await button(page, "Continue game").click();
+  await expect(page.getByText(/Round 2/)).toBeVisible();
+  expect(await state()).toEqual(before);
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: "output/390Encounter.jpg" });
+  await page.getByRole("button", { name: /Accept penalty/ }).click();
+  await button(page, "Close report").click();
+  await expect(page.getByRole("heading", { name: "In prison" })).toBeVisible();
+  await page.screenshot({ path: "output/390Prison.jpg" });
+  await button(page, "Next day").dblclick();
+  await expect(page.getByText("Day 2", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New York" })).toBeVisible();
+});
+test("Legendary continuation, cancelled retirement, archive and new game", async ({ page }) => {
+  const g = newGame("retirement");
+  g.day = 249;
+  g.prison = 1;
+  await restore(page, g);
+  await button(page, "Next day").click();
+  await expect(page.getByRole("dialog")).toContainText("Legendary");
+  await button(page, "Continue Empire").click();
+  await button(page, "Career").click();
+  page.once("dialog", (d) => d.dismiss());
+  await button(page, "Retire in Luxury").click();
+  await expect(button(page, "Next day")).toBeVisible();
+  page.once("dialog", (d) => d.accept());
+  await button(page, "Retire in Luxury").click();
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: "output/retirement.jpg" });
+  await button(page, "View retrospective").click();
+  await expect(page.getByRole("heading", { name: "Retrospective" })).toBeVisible();
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
+  await start(page);
+  await button(page, "Main menu").click();
+  await button(page, "Hall of Fame").click();
+  await expect(button(page, "View retrospective")).toHaveCount(1);
+  await button(page, "View retrospective").click();
+  await expect(page.getByText("Legendary", { exact: true })).toBeVisible();
+});
+test("death is permanent and archived once", async ({ page }) => {
+  const g = newGame("death");
+  g.health = 1;
+  g.cooldown = 2;
+  g.encounter = incident(g, "gang");
+  g.rng = 12345;
+  await restore(page, g);
+  await page.getByRole("button", { name: /Take a chance/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("Died");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
+  await page.reload();
+  await button(page, "Hall of Fame").click();
+  await button(page, "View retrospective").click();
+  await expect(page.getByText(/First Gang encounter/)).toBeVisible();
+});
+test("promotion and organization controls", async ({ page }) => {
+  const g = newGame("promotion");
+  g.xp = 40;
+  await restore(page, g);
+  await button(page, "Market").click();
+  await page.locator(".sideTrade .gold").click();
+  await button(page, "Organization").first().click();
+  await page
+    .getByRole("button", { name: /Hire ·/ })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /Upgrade ·/ }).click();
+  await expect(page.getByText(/1 active · 1\/3 employed/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Pistol/ })).toBeVisible();
 });

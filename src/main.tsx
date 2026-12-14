@@ -9,10 +9,8 @@ import {
   ChevronRight,
   Globe2,
   Store,
-  Boxes,
   Wallet,
   Users,
-  Radio,
   ChartSpline,
   House,
   HeartPulse,
@@ -34,39 +32,30 @@ import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import {
   newGame,
+  restricted,
+  maxHealth,
   act,
   cities,
-  modes,
   difficulties,
-  goals,
   balance,
   type Game,
   type Action,
 } from "./engine";
-import {
-  Overview,
-  World,
-  Market,
-  Banking,
-  Organization,
-  Intelligence,
-  Stats,
-  Awards,
-  portrait,
-  money,
-} from "./screens";
-import { Encyclopedia, fact } from "./education";
-import { list, save, erase, decode, download } from "./storage";
-import { tone, audio } from "./sound";
+import { World, Market, Banking, money } from "./screens";
+import { Dashboard, Danger, Organization, Moment } from "./Survival";
+import { Hall, Career } from "./Career";
+import { Encyclopedia } from "./education";
+import { hall, list, save, erase, decode, download } from "./storage";
+import { tone, audio, sunset } from "./sound";
 const nav = {
-  Overview: House,
+  Dashboard: House,
   Market: Store,
-  "World map": Globe2,
-  Inventory: Boxes,
+  Travel: Globe2,
+
   Organization: Users,
-  Banking: Wallet,
-  Intelligence: Radio,
-  Statistics: ChartSpline,
+  Assets: Wallet,
+
+  Career: ChartSpline,
   Encyclopedia: BookOpen,
   Settings,
 };
@@ -79,30 +68,13 @@ function Brand() {
   );
 }
 function Setup({ start }: { start: (g: Game) => void }) {
-  const [mode, setMode] = useState("Classic"),
-    [diff, setDiff] = useState("Normal"),
-    [seed, setSeed] = useState(""),
-    [targets, setTargets] = useState(goals.slice(0, 2));
+  const [diff, setDiff] = useState("Normal"),
+    [seed, setSeed] = useState("");
   return (
     <>
       <h1>New game</h1>
       <section>
-        <h2>Campaign</h2>
-        <div className="actions">
-          {modes.map((m, i) => (
-            <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>
-              {m} · {balance.limit[i] || "∞"}
-              {balance.limit[i] ? "d" : ""}
-            </button>
-          ))}
-        </div>
-        <p>
-          {mode === "Hardcore"
-            ? "One autosave. Defeat is permanent. Manual saves and file recovery are disabled."
-            : mode === "Sandbox"
-              ? "No deadline. Retire when ready."
-              : "Meet every selected goal by the final day."}
-        </p>
+        <p>Start solo. Build your organization, survive encounters and unlock retirement on day 250.</p>{" "}
         <h2>Difficulty</h2>
         <div className="actions">
           {difficulties.map((d) => (
@@ -115,21 +87,6 @@ function Setup({ start }: { start: (g: Game) => void }) {
           Start in New York · {money(balance.cash[difficulties.indexOf(diff)])} cash ·{" "}
           {money(balance.debt)} debt
         </p>
-        <h2>Victory goals</h2>
-        <div className="actions">
-          {goals.map((a) => (
-            <label key={a}>
-              <input
-                type="checkbox"
-                checked={targets.includes(a)}
-                onChange={() =>
-                  setTargets(targets.includes(a) ? targets.filter((x) => x !== a) : [...targets, a])
-                }
-              />
-              {a}
-            </label>
-          ))}
-        </div>
         <label>
           World seed
           <input
@@ -141,10 +98,9 @@ function Setup({ start }: { start: (g: Game) => void }) {
         </label>
         <button
           className="gold full"
-          disabled={!targets.length}
-          onClick={() => start(newGame(seed || crypto.randomUUID(), mode, diff, targets))}
+          onClick={() => start(newGame(seed || crypto.randomUUID(), diff, crypto.randomUUID()))}
         >
-          Begin campaign <ArrowRight />
+          Begin career <ArrowRight />
         </button>
       </section>
     </>
@@ -170,6 +126,12 @@ function App() {
     [options, change] = useState(prefs),
     [update, offer] = useState<ServiceWorker>();
   const timer = useRef(0);
+  const [archives, setArchives] = useState<Game[]>([]);
+  const lastAction = useRef({ at: -1000, type: "" });
+  function retire() {
+    if (confirm("Retire permanently and archive this career?")) run({ type: "retire" });
+  }
+
   const [pending, writing] = useState(0);
   const [ready, loaded] = useState(false);
   const [cached, offline] = useState(false);
@@ -189,6 +151,7 @@ function App() {
   }
   function go(p: string, id = -1) {
     if (p === "Menu") play(false);
+    if (p === "Hall of Fame") hall().then(setArchives).catch(error);
     setPage(p);
     pick(id);
     toggle(false);
@@ -201,26 +164,43 @@ function App() {
     save(g, slot)
       .then(() => {
         if (slot !== "Auto") toast("Saved to " + slot);
-        return reload();
+        refresh((rows) => [{ slot, time: Date.now(), game: g }, ...rows.filter((s) => s.slot !== slot)]);
       })
       .catch(error)
       .finally(() => writing((n) => n - 1));
   }
   function open(g: Game, replace = false) {
-    if (replace && game && !game.ending && !confirm("Replace the current autosave?")) return;
+    if (
+      replace &&
+      slots.some((s) => s.slot === "Auto" && !s.game?.ending) &&
+      !confirm("Replace the current autosave?")
+    )
+      return;
     persist(g);
     play(true);
-    go(g.ending ? "Statistics" : "Overview");
+    go(g.ending ? "Career" : "Dashboard");
   }
   function run(a: Action) {
     if (!game) return;
+    const now = performance.now();
+    if (
+      lastAction.current.type === a.type &&
+      now - lastAction.current.at < 310 &&
+      ["choice", "travel", "work", "hospital", "rest", "advance", "upgrade"].includes(a.type)
+    )
+      return;
+    lastAction.current = { type: a.type, at: now };
+
     const next = act(game, a);
     persist(next);
-    if (next.ending) go("Statistics");
-    else if (next.city !== game.city) go("Overview");
-    if (next.encounter) tone([165, 110]);
+    if (next.ending) go("Career");
+    else if (next.city !== game.city || restricted(next) || restricted(game)) go("Dashboard");
+    if (next.ending === "Retired in luxury") sunset();
+    else if (next.encounter) tone([165, 110]);
     else if (next.rank > game.rank || next.ending) tone([330, 440, 660]);
-    toast(next.message);
+    if (!next.encounter && !next.report && !next.ending && !["ack", "continue"].includes(a.type))
+      toast(next.message);
+    else notify("");
   }
   useEffect(() => {
     reload().then((rows) => {
@@ -278,7 +258,11 @@ function App() {
           ...(inPlay && game
             ? {
                 ...game,
-                factions: game.factions[game.city],
+                timeline: undefined,
+                transactions: undefined,
+                news: undefined,
+                crimes: undefined,
+                npcs: game.npcs.filter((n) => n.hired),
                 log: game.log.slice(0, 3),
                 history: undefined,
                 worthHistory: undefined,
@@ -297,11 +281,11 @@ function App() {
     change(val);
     audio(val.music, val.sound);
   }
-  const hard = game?.mode === "Hardcore";
+
   const saves = (
     <section>
       <h2>Save management</h2>
-      {hard && <p>Hardcore · Autosave only</p>}
+
       {["Auto", "Slot 1", "Slot 2", "Slot 3"].map((name) => {
         const s = slots.find((a) => a.slot === name);
         return (
@@ -310,7 +294,7 @@ function App() {
             <p>
               {s
                 ? s.game
-                  ? s.game.mode +
+                  ? s.game.difficulty +
                     " · " +
                     cities[s.game.city].name +
                     " · Day " +
@@ -322,7 +306,7 @@ function App() {
             </p>
             <div className="actions">
               {s?.game && <button onClick={() => open(s.game!, name !== "Auto")}>Load</button>}
-              {game && !hard && name !== "Auto" && (
+              {game && name !== "Auto" && (
                 <button
                   onClick={() => {
                     if (!s || confirm("Overwrite " + name + "?")) {
@@ -356,7 +340,7 @@ function App() {
           </div>
         );
       })}
-      {game && !hard && <button onClick={() => download(game)}>Export JSON</button>}
+      {game && <button onClick={() => download(game)}>Export JSON</button>}
       <label>
         Import JSON
         <input
@@ -367,12 +351,12 @@ function App() {
             e.target.value = "";
             if (!file) return;
             try {
-              if (file.size > 4e6) throw Error();
+              if (file.size > 64e6) throw Error();
               const g = decode(JSON.parse(await file.text()));
-              if (g.mode === "Hardcore") throw Error();
+
               open(g, true);
             } catch {
-              toast("Invalid or restricted save. Current game unchanged.");
+              toast("Invalid save. Current game unchanged.");
             }
           }}
         />
@@ -424,8 +408,8 @@ function App() {
         return saves;
       case "Settings":
         return settings;
-      case "Achievements":
-        return <Awards g={game} />;
+      case "Hall of Fame":
+        return <Hall games={archives} />;
       case "Encyclopedia":
         return (
           <>
@@ -442,36 +426,31 @@ function App() {
           </>
         );
       case "Market":
-      case "Inventory":
-        return (
-          <Market
-            {...props}
-            inventory={page === "Inventory"}
-            initial={page === "Inventory" ? g.inventory.findIndex(Boolean) : index}
-          />
-        );
-      case "World map":
+        return <Market {...props} initial={index} />;
+      case "Travel":
         return <World {...props} />;
-      case "Banking":
+      case "Assets":
         return <Banking {...props} />;
       case "Organization":
         return <Organization {...props} />;
-      case "Intelligence":
-        return <Intelligence {...props} />;
-      case "Statistics":
-        return <Stats {...props} />;
+      case "Career":
+        return <Career g={g} retire={retire} />;
       default:
-        return <Overview {...props} />;
+        return <Dashboard {...props} />;
     }
   }
   const muted = !options.music && !options.sound;
-  const encounter = inPlay && game?.encounter;
+  const locked = game && restricted(game) && !game.ending;
+  const available = (p: string) =>
+    (!game?.ending && !locked) ||
+    ["Career", "Settings", "Encyclopedia"].includes(p) ||
+    (locked && p === "Dashboard");
   const menuItems = [
     ["New game", Plus],
     ["Continue game", Play],
     ["Load game", FolderOpen],
     ["Encyclopedia", BookOpen],
-    ["Achievements", Trophy],
+    ["Hall of Fame", Trophy],
     ["Settings", Settings],
   ] as const;
   return (
@@ -538,7 +517,7 @@ function App() {
             <Brand />
             <nav>
               {Object.entries(nav).map(([p, Icon]) =>
-                !g.ending || ["Statistics", "Settings", "Encyclopedia"].includes(p) ? (
+                available(p) ? (
                   <button key={p} className={page === p ? "active" : ""} onClick={() => go(p)}>
                     <Icon />
                     {p}
@@ -557,7 +536,6 @@ function App() {
               </div>
               <span>
                 <CalendarDays /> Day {g.day}
-                {g.limit ? " / " + g.limit : ""}
               </span>
               <span className="desktop">
                 <MapPin />
@@ -566,7 +544,7 @@ function App() {
               <b className="good">{money(g.cash)}</b>
               <span title="Health">
                 <HeartPulse className="good" />
-                {g.health}
+                {g.health}/{maxHealth(g)}
               </span>
               <span title="Heat">
                 <Flame className="bad" />
@@ -574,15 +552,17 @@ function App() {
               </span>
               {!g.ending && (
                 <button className="gold" onClick={() => run({ type: "advance" })}>
-                  {g.day === g.limit ? "Finish" : "Next day"} <ArrowRight />
+                  Next day <ArrowRight />
                 </button>
               )}
+              {!g.ending && <Danger g={g} />}{" "}
             </header>
             <main key={page}>{content()}</main>
           </div>
           <div className="bottom">
             {!g.ending &&
               Object.entries(nav)
+                .filter(([p]) => available(p))
                 .slice(0, 4)
                 .map(([p, Icon]) => (
                   <button key={p} className={page === p ? "active" : ""} onClick={() => go(p)}>
@@ -595,46 +575,7 @@ function App() {
               More
             </button>
           </div>
-          {encounter && (
-            <div className="shade">
-              <dialog
-                open
-                aria-label="Encounter"
-                ref={(el) => {
-                  if (el && !el.matches(":modal")) {
-                    el.close();
-                    el.showModal();
-                  }
-                }}
-                onCancel={(e) => e.preventDefault()}
-              >
-                <div className="person">
-                  <img src={portrait(g.npcs[encounter.npc].portrait)} alt="" />
-                  <div>
-                    <small>
-                      Day {g.day} · {g.npcs[encounter.npc].name}
-                    </small>
-                    <h2>{encounter.title}</h2>
-                    <p>{encounter.description}</p>
-                  </div>
-                </div>
-                {encounter.choices.map((a, id) => (
-                  <button
-                    className="full"
-                    key={id}
-                    disabled={!!a.disabled}
-                    onClick={() => run({ type: "choice", id })}
-                  >
-                    {a.label} {a.disabled}
-                  </button>
-                ))}
-                <details>
-                  <summary>Health reference</summary>
-                  <p>{fact(g.day % 23)}</p>
-                </details>
-              </dialog>
-            </div>
-          )}
+          <Moment g={g} key={g.id} retire={retire} run={run} />
         </div>
       )}
       {warning && (

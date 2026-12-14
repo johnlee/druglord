@@ -1,5 +1,7 @@
-# Global Empire
+# Endless career
 
-Start in New York with limited capital and a deadline. A turn is a decision to spend time. Review spreads, price history and supply, commit capital, then stay, recover or travel. Remote quotes remain unknown. Expenses make waiting costly. Build influence through relationships and invest earned skill points as the organization grows. Decisions affecting other people appear again in the legacy report.
+Start solo in New York. Trade, hire, upgrade and bank within a day. Next day, Rest, Hospital or Travel settle one day. Transit is protected until arrival. Hospital and mandatory recovery days are protected. Rest trades a day for extra cooling and healing, with the remaining risk visible. An encounter pauses the clock until a decision resolves it.
 
-Currency amounts, ranks, pressure, supply, social outcomes and events belong solely to the simulation. Separate educational articles remain available regardless of unlock progress.
+Each promotion expands capacity, health, staffing and the map. Global Empire requires Druglord and an established team. Chapters describe actual progress and never impose deadlines. Death or confirmed retirement from day 250 closes the biography. Friction comes from payroll, falling prices, heat and injuries. A free recovery day and paid work allow a fresh start after insolvency.
+
+All rates, equipment scores and injuries are fictional. Public health articles stay separate and freely accessible.

@@ -1,179 +1,288 @@
-import { it, expect, describe } from "vitest";
+import { it, expect } from "vitest";
 import {
   act,
   step,
+  incident,
   newGame,
-  valid,
-  worth,
   used,
-  level,
-  skills,
-  sellPrice,
+  worth,
+  ledger,
+  odds,
+  preview,
+  rescue,
+  strength,
+  options,
+  balance as b,
+  difficulties,
+  chapters,
+  position,
   travel,
   cities,
-  goals,
-  modes,
-  nextXP,
+  sellPrice,
+  maxHealth,
 } from "../src/engine";
-import { encounter, legal } from "../src/engine/events";
-describe("campaign", () => {
-  it("replays an identical seed and action sequence", () => {
-    const play = (seed: string) => {
-      const g = newGame(seed);
-      while (!g.ending) {
-        expect(valid(JSON.parse(JSON.stringify(g)))).toBe(true);
-        step(
-          g,
-          g.encounter ? { type: "choice", id: g.encounter.choices.length - 1 } : { type: "advance" },
-        );
-      }
-      return g;
-    };
-    expect(play("noise")).toEqual(play("noise"));
-    expect(play("other").prices).not.toEqual(play("noise").prices);
-  });
-  it("rejects malformed data", () => {
-    const g = newGame("schema");
-    expect(valid(g)).toBe(true);
-    for (const change of [
-      { cash: NaN },
-      { rank: 20 },
-      { prices: [] },
-      { history: [{}] },
-      { npcs: [null] },
-      { factions: undefined },
-      { version: 2 },
-      { day: 99 },
-      { inventory: [-1] },
-      { city: 40 },
-      { encounter: {} },
-    ])
-      expect(valid({ ...g, ...change })).toBe(false);
-  });
-  it("accounts for stock, spread and quantities without mutating the source", () => {
-    const g = newGame("test");
-    const x = act(g, { type: "buy", id: 0, qty: 2 });
-    expect(used(g)).toBe(0);
-    expect(used(x)).toBe(2);
-    expect(x.stock[0]).toBe(g.stock[0] - 2);
-    const again = act(x, { type: "sell", id: 0, qty: 2 });
-    expect(again.cash).toBe(g.cash - 2 * (g.prices[0] - sellPrice(g, 0)));
-    expect(again.cash).toBeLessThan(g.cash);
-    for (const qty of [-1, 0, 0.5, 1e4, NaN])
-      expect(act(g, { type: "buy", id: 1, qty }).cash).toBe(g.cash);
-  });
-  it("covers bank transfers, loans, assets and specialist wages", () => {
-    const g = newGame("crew"),
-      initial = worth(g);
-    step(g, { type: "deposit", qty: 100 });
-    step(g, { type: "borrow", qty: 800 });
-    step(g, { type: "asset", id: 0 });
-    expect(worth(g)).toBe(initial);
-    step(g, { type: "hire", id: 0 });
-    expect(worth(g)).toBe(initial - g.npcs[0].wage * 3);
-    expect(level(g, skills.indexOf(g.npcs[0].skill))).toBe(1);
-    const saved = JSON.parse(JSON.stringify(g));
-    expect(valid(saved)).toBe(true);
-    step(saved, { type: "dismiss", id: 0 });
-    expect(saved.npcs[0].history).toHaveLength(2);
-  });
-  it("gates cities, promotes and simulates factions during journeys", () => {
-    const g = newGame("world");
-    step(g, { type: "travel", id: 1 });
-    expect(g.city).toBe(0);
-    g.xp = nextXP(g) - 6;
-    step(g, { type: "buy", id: 0, qty: 1 });
-    expect(g.rank).toBe(1);
-    expect(g.points).toBe(2);
-    const before = structuredClone(g.factions);
-    const days = travel(g, 1).days;
-    step(g, { type: "travel", id: 1 });
-    expect(g.city).toBe(1);
-    expect(g.day).toBe(1 + days);
-    expect(g.factions).not.toEqual(before);
-    expect(cities).toHaveLength(40);
-  });
-  it("handles choices, follow-ups and legal records", () => {
-    const g = newGame("story");
-    g.encounter = encounter(g, 0, 0);
-    step(g, { type: "advance" });
-    expect(g.day).toBe(1);
-    step(g, { type: "choice", id: 1 });
-    expect(g.encounter).toBeTruthy();
-    step(g, { type: "choice", id: 0 });
-    expect(g.impact).toBe(8);
-    g.due = [{ day: 2, event: legal + 1, npc: 0 }];
-    step(g, { type: "advance" });
-    expect(g.encounter?.id).toBe(legal + 1);
-    step(g, { type: "choice", id: 0 });
-    expect(g.impact).toBe(16);
-    g.encounter = encounter(g, legal, 0);
-    step(g, { type: "choice", id: 0 });
-    expect(g.crimes).toHaveLength(1);
-  });
-  it("resolves five modes, retirement, death and insolvency", () => {
-    for (const mode of modes) {
-      const g = newGame("mode", mode, "Easy", [goals[0]]);
-      g.day = g.limit || 500;
-      step(g, { type: g.limit ? "advance" : "retire" });
-      expect(g.ending).toMatch(/Victory/);
-      expect(act(g, { type: "advance" })).toEqual(g);
+import { decode } from "../src/schema";
+it("replays the stream through round trips, including encounters", () => {
+  function play(reload: boolean) {
+    let g = newGame("repeat");
+    for (let i = 0; i < 300; i++) {
+      if (reload) g = decode(JSON.parse(JSON.stringify(g)));
+      step(
+        g,
+        g.encounter
+          ? { type: "choice", id: g.encounter.round === 1 && g.health > 90 ? 1 : 0 }
+          : g.report
+            ? { type: "ack" }
+            : g.legendary
+              ? { type: "continue" }
+              : { type: "advance" },
+      );
     }
-    const g = newGame("fall");
-    expect(act(g, { type: "retire" }).ending).toBe("Retired");
-    expect(act({ ...g, health: 0 }, { type: "advance" }).ending).toMatch(/Health/);
-    expect(act({ ...g, debt: 25000 }, { type: "advance" }).ending).toMatch(/Bankruptcy/);
-  });
+    return g;
+  }
+  const g = play(true);
+  expect(g).toEqual(play(false));
+  expect(g.stats.police * g.stats.gang).toBeGreaterThan(0);
 });
-it("allows every city after promotion and clears local quote history", () => {
-  const g = newGame("cities", "Sandbox");
-  g.rank = 4;
+it("matches each inclusive heat band and uses a single previewed draw", () => {
+  const table = [
+    [2, 3],
+    [5, 6],
+    [10, 10],
+    [18, 15],
+    [25, 20],
+    [35, 25],
+  ];
+  for (const difficulty of difficulties)
+    for (let heat = 0; heat <= 100; heat++) {
+      const { police, gang } = odds(heat, difficulty);
+      if (difficulty === "Normal") expect([police, gang]).toEqual(table[Math.floor(heat / 20)]);
+      expect(police + gang).toBeLessThanOrEqual(100);
+      const g = newGame("heat" + heat, difficulty);
+      g.heat = heat;
+      const p = preview(g);
+      const protectedDay = act({ ...g, prison: 1 }, { type: "advance" });
+      expect(protectedDay.encounter).toBeNull();
+      let x = protectedDay.rng;
+      x ^= x << 13;
+      x ^= x >>> 17;
+      x ^= x << 5;
+      const draw = ((x >>> 0) * 100) / 2 ** 32;
+      step(g, { type: "advance" });
+      expect(g.heat).toBe(p.after);
+      expect(g.encounter?.kind).toBe(
+        draw < p.police ? "police" : draw < p.police + p.gang ? "gang" : undefined,
+      );
+    }
+});
+it("prevents same day XP farming and retains spreads and bank accounting", () => {
+  const g = newGame("trades"),
+    initial = worth(g);
+  for (const qty of [-1, 0, 0.5, 1e5, NaN])
+    expect(act(g, { type: "buy", id: 0, qty }).cash).toBe(g.cash);
+  for (const type of ["deposit", "withdraw", "borrow", "repay"] as const) step(g, { type, qty: 50 });
+  expect(worth(g)).toBe(initial);
+  step(g, { type: "buy", id: 0, qty: 2 });
+  step(g, { type: "sell", id: 0, qty: 2 });
+  expect(worth(g)).toBe(initial - 2 * (g.prices[0] - sellPrice(g, 0)));
+  expect(g.xp).toBe(b.tradeXP);
+  g.cash = 0;
+  g.debt = 50000;
+  step(g, { type: "work" });
+  expect(g.cash).toBeGreaterThan(0);
+  expect(g.ending).toBeNull();
+});
+it("settles each journey day once for all destinations", () => {
   for (let id = 1; id < cities.length; id++) {
-    const x = act(g, { type: "travel", id });
-    expect(x.city).toBe(id);
-    expect(x.history.every((h) => h.length === x.day - 1)).toBe(true);
-    expect(valid(x)).toBe(true);
+    const g = newGame("world");
+    g.rank = 4;
+    g.capacity += 20;
+    const { cost, days } = travel(g, id),
+      before = worth(g),
+      net = ledger(g).net;
+    step(g, { type: "travel", id });
+    expect(g.day).toBe(2);
+    expect(worth(g)).toBe(before + net - cost);
+    if (days === 2) {
+      expect(g.encounter).toBeNull();
+      expect(act(g, { type: "rest" })).toEqual(g);
+      step(g, { type: "advance" });
+    }
+    expect(g.city).toBe(id);
+    expect(g.day).toBe(days + 1);
+    expect(g.history[0]).toHaveLength(1);
+    expect(decode(g)).toEqual(g);
   }
 });
-it("keeps faction support local and caps it once per day", () => {
-  const g = newGame("factions");
-  const before = g.factions[0].relation;
-  step(g, { type: "support", id: 0 });
-  step(g, { type: "support", id: 0 });
-  expect(g.factions[0].relation).toBe(before + 8);
-  expect(g.influence).toBe(2);
-});
-it("handles legal forfeiture, imprisonment, and crew collapse", () => {
-  const g = newGame("prison", "Hardcore", "Extreme");
+it("handles repeated arrests, payroll, release and both treatments", () => {
+  const g = newGame("jail");
+  step(g, { type: "hire", id: 0 });
   step(g, { type: "asset", id: 0 });
-  g.inventory[0] = g.capacity;
-  g.heat = 100;
-  g.arrests = 2;
-  g.encounter = encounter(g, legal, 0);
-  step(g, { type: "choice", id: 1 });
-  expect(g.ending).toMatch(/imprisonment/);
-  expect(g.assets[0]).toBe(false);
-  expect(used(g)).toBe(g.capacity);
-  expect(valid(g)).toBe(true);
-  const y = newGame("team");
-  for (const n of y.npcs.filter((n) => n.rank === 0)) {
-    n.hired = true;
-    n.loyalty = 0;
+  for (let i = 1; i <= 7; i++) {
+    g.encounter = incident(g, "police");
+    const day = g.day;
+    step(g, { type: "choice", id: 0 });
+    expect(g.day).toBe(day);
+    expect(g.prison).toBe(Math.min(5, i));
+    step(g, { type: "ack" });
+    while (g.prison) {
+      const net = ledger(g).net,
+        cash = g.cash + g.bank - g.debt;
+      expect(act(g, { type: "dismiss", id: 0 })).toEqual(g);
+      step(g, { type: "advance" });
+      expect(g.encounter).toBeNull();
+      expect(g.cash + g.bank - g.debt).toBe(cash + net);
+    }
+    expect(g.day).toBe(day + Math.min(5, i));
   }
-  step(y, { type: "advance" });
-  expect(y.ending).toMatch(/collapsed/);
+  expect(g.stats.daysInside).toBe(25);
+  g.health = 10;
+  g.heat = 90;
+  g.cash = 5000;
+  const rest = act(g, { type: "rest" }),
+    hospital = act(g, { type: "hospital" });
+  expect(rest.health).toBe(36);
+  expect(rest.heat).toBe(66);
+  expect(hospital.health).toBe(80);
+  expect(hospital.encounter).toBeNull();
+  expect(hospital.cash - rest.cash).toBe(-preview(g, "hospital").cost);
 });
-it("offers story-specific actions and protects mandatory outcomes", () => {
-  const g = newGame("people");
-  g.encounter = encounter(g, 0, 0);
-  step(g, { type: "choice", id: 2 });
-  expect(g.impact).toBe(6);
-  expect(g.health).toBe(95);
-  g.day = g.limit;
-  for (const n of g.npcs) {
-    n.hired = true;
-    n.loyalty = 0;
+it("inherits gear, handles permanent crew death and capacity loss", () => {
+  const g = newGame("crew");
+  step(g, { type: "upgrade" });
+  const solo = strength(g);
+  step(g, { type: "hire", id: 0 });
+  expect(strength(g)).toBeGreaterThan(solo);
+  expect(act(g, { type: "hire", id: 5 }).npcs[5].hired).toBe(false);
+  g.inventory[0] = g.capacity;
+  for (let i = 0; i < 500; i++) {
+    const x = structuredClone(g);
+    x.encounter = incident(x, "gang");
+    x.rng = 100000 + i * 8101;
+    step(x, { type: "choice", id: 2 });
+    if (!x.npcs[0].cause) continue;
+    expect(used(x)).toBeLessThanOrEqual(x.capacity);
+    expect(x.capacity).toBe(b.capacity);
+    expect(x.arrests).toBe(0);
+    step(x, { type: "choice", id: 0 });
+    step(x, { type: "ack" });
+    step(x, { type: "hire", id: 0 });
+    expect(x.npcs[0].hired).toBe(false);
+    expect(x.ending).toBeNull();
+    return;
   }
+  throw Error("No casualty");
+});
+it("checks once at zero, persists recovery, and respects cooldown and cap", () => {
+  const g = newGame("fall");
+  g.day = 251;
+  g.health = 1;
+  g.rank = 4;
+  g.capacity += 20;
+  g.equipment = 8;
+  for (let i = 0; i < 15; i++) Object.assign(g.npcs[i], { hired: true, loyalty: 100, strength: 60 });
+  g.capacity += 60;
+  expect(strength(g)).toBe(1000);
+  expect(position(strength(g))).toBe(1);
+  expect(rescue(g)).toEqual({ chance: 75, hp: 105 });
+  g.encounter = incident(g, "gang");
+  const outcome = (rng: number) => act({ ...g, rng }, { type: "choice", id: 1 });
+  const results = Array.from({ length: 200 }, (_, i) => outcome(100000 + i * 8101));
+  const saved = decode(JSON.parse(JSON.stringify(results.find((x) => x.stats.rescues))));
+  expect(saved.health).toBe(105);
+  expect(rescue(saved).chance).toBe(0);
+  expect(act(saved, { type: "choice", id: 1 })).toEqual(saved);
+  step(saved, { type: "ack" });
+  step(saved, { type: "advance" });
+  expect(saved.recovery).toBe(0);
+  expect(saved.encounter).toBeNull();
+  const dead = results.find((x) => x.ending)!;
+  expect(dead.ending).toContain("Died");
+  expect(act(dead, { type: "advance" })).toEqual(dead);
+});
+it("keeps the biography beyond 1,000 days and gates retirement after incidents", () => {
+  const g = newGame("long");
+  while (g.day < 1002) {
+    if (g.encounter) {
+      expect(act(g, { type: "retire" })).toEqual(g);
+      step(g, { type: "choice", id: 0 });
+    }
+    if (g.report) step(g, { type: "ack" });
+    if (g.day === 250) {
+      expect(g.legendary).toBe(true);
+      step(g, { type: "continue" });
+    }
+    if ([49, 50, 51, 199, 200, 201, 249, 250, 251, 365, 1000].includes(g.day)) {
+      expect(!!act(g, { type: "retire" }).ending).toBe(g.day >= 250);
+      expect(decode(g)).toEqual(g);
+    }
+    step(g, { type: "advance" });
+  }
+  for (const [day, title] of Object.entries(chapters))
+    expect(g.timeline.filter((x) => x.day === +day && x.title === title)).toHaveLength(1);
+  expect(g.milestones).not.toContain("Global Empire");
+  expect(g.ending).toBeNull();
+  expect(maxHealth(g)).toBe(175);
+  g.encounter = incident(g, "police");
+  expect(options(g).chance).toBeGreaterThan(0);
+});
+
+it("uses full heat on ordinary days and applies the extra rest cooling before exposure", () => {
+  const g = newGame("hot");
+  g.heat = 100;
+  expect(preview(g)).toMatchObject({ police: 35, gang: 25, after: 96 });
+  expect(preview(g, "rest")).toMatchObject({ police: 25, gang: 20, after: 76 });
+  expect(preview(g, "hospital")).toMatchObject({ police: 0, gang: 0 });
+});
+it("returns detained staff, promotes them and requires both rank and strength", () => {
+  const g = newGame("duty");
+  step(g, { type: "hire", id: 0 });
+  const n = g.npcs[0];
+  n.detained = 1;
+  n.health = 58;
+  n.xp = 9;
+  expect(strength(g)).toBe(0);
+  g.prison = 2;
   step(g, { type: "advance" });
-  expect(g.ending).toContain("collapsed");
+  expect(strength(g)).toBeGreaterThan(0);
+  expect(n.level).toBe(1);
+  step(g, { type: "advance" });
+  expect(n.level).toBe(2);
+  g.rank = 4;
+  g.capacity += 20;
+  g.cash = 1e6;
+  step(g, { type: "upgrade" });
+  expect(g.milestones).not.toContain("Global Empire");
+  for (let i = 1; i < 15; i++) step(g, { type: "hire", id: i });
+  for (let i = 1; i < 8; i++) step(g, { type: "upgrade" });
+  expect(g.milestones).toContain("Global Empire");
+  expect(g.timeline.filter((x) => x.title === "Global Empire")).toHaveLength(1);
+  expect(g.equipment).toBe(8);
+});
+it("preserves chapter and encounter order at day 250 and the retirement gate", () => {
+  const g = newGame("threshold");
+  g.day = 249;
+  g.heat = 100;
+  let x = act(g, { type: "advance" });
+  for (let i = 2; !x.encounter && i < 100; i++) x = act({ ...g, rng: i }, { type: "advance" });
+  expect(x.legendary).toBe(true);
+  expect(x.encounter).toBeTruthy();
+  step(x, { type: "retire" });
+  expect(x.ending).toBeNull();
+  step(x, { type: "choice", id: 0 });
+  step(x, { type: "ack" });
+  expect(x.legendary).toBe(true);
+  step(x, { type: "retire" });
+  expect(x.ending).toBe("Retired in luxury");
+});
+it("uses the day-specific Second Chance curve and plateaus after 250", () => {
+  const g = newGame("curve");
+  for (const [day, chance, hp] of b.second) {
+    g.day = day;
+    expect(rescue(g)).toEqual({ chance, hp });
+  }
+  const threat = incident(g, "police").danger;
+  g.day = 10000;
+  expect(incident(g, "police").danger).toBe(threat);
+  expect(rescue(g)).toEqual({ chance: 60, hp: 60 });
 });

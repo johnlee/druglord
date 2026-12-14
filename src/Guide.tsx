@@ -1,61 +1,37 @@
-import { ranks, threats, balance, type Game } from "./engine";
+import { balance as b, ranks, difficulties, type Game } from "./engine";
 export function Guide({ g }: { g: Game }) {
   return (
     <section>
       <details>
-        <summary>How to play · attributes & consequences</summary>
-        <h2>Your first turn</h2>
+        <summary>How to play</summary>
+        <h2>Your first day</h2>
         <p>
-          Open the market and select a row. Compare the price with the lower resale quote. Buy with cash,
-          then advance time or travel. Sell from Inventory when the resale value suits you. Quotes,
-          pressure and currencies are invented. All transfers use game credits.
-        </p>
-        <h2>Money & time</h2>
-        <p>
-          Inventory units occupy capacity. A day charges local costs, staff, rank and upkeep, offset by
-          income. Excess wealth has an additional cost. The bank covers cash shortfalls before debt
-          rises. Interest compounds daily. Net worth counts cash, bank, resale inventory and current
-          asset values less debt. Disposing of an asset costs 18% of its value.
+          Choose Market, compare price history and buy a few units. After a day, compare resale with what
+          you paid. Open Inventory in Market to see your holdings. Remote prices stay hidden until
+          arrival. All amounts are fictional credits.
         </p>
         <p>
-          The day counter includes today. Finish settles the last day. Meet all selected goals to win.
-          Retire from Statistics for a legacy report.
-        </p>
-        <h2>Standing</h2>
-        <p>
-          Reputation unlocks favors and contributes to scrutiny. Influence measures your reach for
-          campaign goals. Support a faction to improve its trust and influence your contacts. Its rival
-          will remember. Community impact records your choices.
-        </p>
-        <p>
-          XP opens eight more cities per promotion, expands capacity, unlocks staff and assets, and
-          grants two skill points. Spend them in Organization. Staff add skills and capacity in exchange
-          for wages. Falling loyalty affects decisions and can end your campaign.
+          Only the first trade each day earns {b.tradeXP} XP. A new city earns 5, an encounter{" "}
+          {b.encounterXP} and a day {b.dailyXP}. Each promotion adds 5 capacity, eight destinations and a
+          larger team.
         </p>
         {ranks.map((r, i) => (
           <p key={r}>
-            {r} ·{" "}
-            {Math.round(
-              balance.xp[i] *
-                balance.progress[["Easy", "Normal", "Hard", "Extreme"].indexOf(g.difficulty)],
-            )}{" "}
-            XP
+            {r} · {Math.round(b.xp[i] * b.progress[difficulties.indexOf(g.difficulty)])} XP ·{" "}
+            {b.maxHealth[i]} health · {b.staff[i]} staff
           </p>
         ))}
-        <h2>Pressure</h2>
+        <h2>Staying afloat</h2>
         <p>
-          Trades add heat. Higher heat increases the chance of a fictional Meridian Commission
-          investigation. The record in Intelligence tracks legal decisions. Rest spends a day and 100
-          credits to restore up to 15 health and remove six extra heat.
+          Net worth includes cash, bank, resale inventory and asset values less debt. Shortfalls draw
+          from savings then add debt. Selling an asset costs 18% of its value. Below ₡800 in cash and
+          savings you can work a shift. Dismiss staff to cut expenses.
         </p>
-        {threats.map((t, i) => (
-          <p key={t}>
-            {i * 20}+ heat · {t}
-          </p>
-        ))}
         <p>
-          Defeat follows zero health, three arrests, net worth of −12,500 or less, or a staff of three or
-          more with everyone below 10 loyalty.
+          Trade volume raises heat. Each day cools it by up to {b.cooling}. Rest cools it further. Police
+          and gang encounters can injure you. Accepting a penalty protects your health but police will
+          impose a sentence. At zero health a failed Second Chance ends the career. Reach day 250 to
+          retire from Career.
         </p>
       </details>
     </section>

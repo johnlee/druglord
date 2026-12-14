@@ -10,39 +10,6 @@ export type City = {
   pressure: number;
   rank: number;
 };
-export type Faction = {
-  name: string;
-  leader: string;
-  city: number;
-  resources: number;
-  influence: number;
-  ally: number;
-  rival: number;
-  relation: number;
-  stability: number;
-  history: string[];
-  color: string;
-};
-export type NPC = {
-  name: string;
-  portrait: number;
-  personality: string;
-  skill: string;
-  loyalty: number;
-  history: string[];
-  reputation: number;
-  faction: number;
-  hired: boolean;
-  rank: number;
-  wage: number;
-};
-export type Encounter = {
-  title: string;
-  description: string;
-  npc: number;
-  choices: { label: string; disabled?: string }[];
-  id: number;
-};
 export type Asset = {
   name: string;
   kind: string;
@@ -52,28 +19,50 @@ export type Asset = {
   rank: number;
 };
 export type Game = {
-  version: 1;
+  version: 2;
+  id: string;
+  legacy: boolean;
+  earlier: string[];
+  timeline: Entry[];
+  milestones: string[];
+  equipment: number;
+  prison: number;
+  recovery: number;
+  journey: { id: number; remaining: number; cost: number } | null;
+  cooldown: number;
+  legendary: boolean;
+  report: string;
+  heatNote: string;
+  strengthNote: string;
+  basis: number[];
+  summary: string;
+  stats: {
+    peak: number;
+    best: number;
+    power: number;
+    hires: number;
+    police: number;
+    gang: number;
+    daysInside: number;
+    rescues: number;
+    injuries: number;
+    checks: number;
+  };
+
   seed: string;
   rng: number;
-  mode: string;
   difficulty: string;
   day: number;
-  limit: number;
   city: number;
   visited: number[];
   cash: number;
   bank: number;
   debt: number;
   health: number;
-  reputation: number;
-  influence: number;
   heat: number;
   capacity: number;
   xp: number;
   rank: number;
-  skills: number[];
-  points: number;
-  impact: number;
   inventory: number[];
   prices: number[];
   stock: number[];
@@ -82,29 +71,66 @@ export type Game = {
   assets: boolean[];
   values: number[];
   npcs: NPC[];
-  factions: Faction[];
   log: string[];
   news: string[];
   crimes: string[];
-  achievements: string[];
   unlocked: number[];
   transactions: string[];
   encounter: Encounter | null;
   ending: string | null;
   message: string;
-  cooldown: number[];
-  due: { day: number; event: number; npc: number }[];
   traded: boolean;
   volume: number;
-  supported: number[];
   turnover: number;
   arrests: number;
   fx: number;
   shocks: number[];
-  goals: string[];
 };
 export type Action =
   | { type: "buy" | "sell"; id: number; qty: number }
   | { type: "deposit" | "withdraw" | "borrow" | "repay"; qty: number }
-  | { type: "travel" | "hire" | "dismiss" | "train" | "asset" | "choice" | "support"; id: number }
-  | { type: "advance" | "retire" | "rest" };
+  | { type: "travel" | "hire" | "dismiss" | "asset" | "choice"; id: number }
+  | { type: "advance" | "retire" | "rest" | "hospital" | "work" | "upgrade" | "continue" | "ack" };
+export type Entry = {
+  day: number;
+  city: number;
+  rank: number;
+  health: number;
+  wealth: number;
+  power: number;
+  title: string;
+  detail: string;
+  category: "Milestones" | "Organization" | "Encounters" | "Finances";
+  art: string;
+};
+export type NPC = {
+  name: string;
+  portrait: number;
+  personality: string;
+  loyalty: number;
+  history: string[];
+  hired: boolean;
+  rank: number;
+  wage: number;
+  level: number;
+  xp: number;
+  health: number;
+  strength: number;
+  resilience: number;
+  detained: number;
+  cause: string;
+  days: number;
+  survived: number;
+};
+export type Encounter = {
+  kind: "police" | "gang";
+  title: string;
+  round: number;
+  before: number;
+  loss: number;
+  affected: string[];
+  items: number;
+  startHeat: number;
+  danger: number;
+  participants: number[];
+};
