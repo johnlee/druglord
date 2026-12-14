@@ -144,7 +144,7 @@ export const assets: Asset[] = [
 ];
 export const balance = {
   cash: [6500, 5000, 4200, 3600],
-  debt: 1200,
+  debt: 0,
   capacity: 32,
   volatility: [0.048, 0.056, 0.062, 0.068],
   risk: [0.7, 1, 1.22, 1.45],

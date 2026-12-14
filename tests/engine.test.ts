@@ -23,6 +23,16 @@ import {
   maxHealth,
 } from "../src/engine";
 import { decode } from "../src/schema";
+it("starts debt-free on every difficulty and preserves outstanding loans on reload", () => {
+  for (const difficulty of difficulties) {
+    const g = newGame("opening", difficulty);
+    expect(g.debt).toBe(0);
+    expect(ledger(g).interest).toBe(0);
+    expect(worth(g)).toBe(g.cash);
+    step(g, { type: "borrow", qty: 1200 });
+    expect(decode(JSON.parse(JSON.stringify(g))).debt).toBe(1200);
+  }
+});
 it("replays the stream through round trips, including encounters", () => {
   function play(reload: boolean) {
     let g = newGame("repeat");

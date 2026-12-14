@@ -1,6 +1,6 @@
 # Survival balance
 
-All values are fictional. See `src/engine/data.ts`. Normal starts with ₡5,000 cash, ₡1,200 debt and 32 capacity. XP thresholds are 42, 130, 250 and 350. A day earns 2, a first daily trade 6, a new city 5 and a resolved incident 4. Global Empire requires Druglord and 550 strength. Scores cap at 1,000. Static world benchmarks put 650 in the top ten and 950 at number one.
+All values are fictional. See `src/engine/data.ts`. All new careers start with zero debt. Normal starts with ₡5,000 cash and 32 capacity. Existing careers retain their balances. XP thresholds are 42, 130, 250 and 350. A day earns 2, a first daily trade 6, a new city 5 and a resolved incident 4. Global Empire requires Druglord and 550 strength. Scores cap at 1,000. Static world benchmarks put 650 in the top ten and 950 at number one.
 
 ## Tuning
 
@@ -8,6 +8,8 @@ The Normal spread is 5.5%. Resale rounds down per unit. The first trade adds two
 
 Below ₡800 liquid funds a day of work pays ₡400. Daily interest caps at ₡90 so large debt stays recoverable. Excess wealth overhead fell from 1.5% to 0.2% above ₡20,000, capped at ₡800 to keep large milestones possible. Luxury ownership earns licensing income. A crew member adds four capacity and a vehicle adds eight. Voluntary sales and dismissals require free space. A forced loss removes excess units in catalog order.
 
+
+> The benchmarks below used the previous ₡1,200 starting debt.
 
 ## Market and investment runs · 14 December 2026
 
