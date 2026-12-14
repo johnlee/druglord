@@ -92,6 +92,7 @@ export type Game = {
 };
 export type Command = "Strike" | "Guard" | "Recover" | "Crew assist" | "Run";
 export type BattleState = {
+  lastMove?: Command;
   opponents: number;
   resolve: number;
   stamina: number;

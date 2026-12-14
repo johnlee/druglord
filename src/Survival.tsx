@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 
 import {
   active,
-  battleView,
-  roll,
+  turnEffects,
   type Command,
   team,
   cityCount,
@@ -302,16 +301,24 @@ export function Moment({ g: current, run, retire }: { g: Game; run: Props["run"]
       matchMedia("(prefers-reduced-motion: reduce)").matches;
     setPlay({
       snapshot: g,
-      move,
-      odds: battleView(g).odds,
-      result: roll({ ...g }, 100) + 1,
-      duration: reduced ? 320 : move === "Run" ? 1650 : 460,
+      ...turnEffects(g, move, ally),
+      counter: false,
+      reduced,
+      duration: reduced ? 350 : move === "Run" ? 1650 : 500,
     });
     run({ type: "battle", move, round: g.encounter.round, ally });
   }
   useEffect(() => {
     if (!play) return;
-    const id = setTimeout(() => setPlay(undefined), play.duration);
+    const id = setTimeout(
+      () =>
+        setPlay(
+          !play.counter && play.damage
+            ? { ...play, counter: true, duration: play.reduced ? 550 : 850 }
+            : undefined,
+        ),
+      play.duration,
+    );
     return () => clearTimeout(id);
   }, [play]);
   const e = g.encounter,
@@ -371,7 +378,7 @@ export function Moment({ g: current, run, retire }: { g: Game; run: Props["run"]
           </button>
         </>
       ) : e ? (
-        <Battle g={g} play={play} commit={commit}>
+        <Battle key={e.round} g={g} play={play} commit={commit}>
           {collector ? (
             <Collection g={g} run={run} />
           ) : e && story ? (

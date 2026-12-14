@@ -57,6 +57,73 @@ export function battleView(g: Game, ally?: string) {
   );
   return { ...state, limit, standing, crew, helper, strike, assist, odds, incoming };
 }
+export function counterRange(v: ReturnType<typeof battleView>, move?: Command) {
+  const repeated = move === v.lastMove && (move === "Strike" || move === "Crew assist");
+  const scale = move === "Guard" ? 0.25 : repeated ? 1.5 : 1;
+  return {
+    repeated,
+    scale,
+    low: Math.ceil(v.incoming * scale),
+    high: Math.ceil((v.incoming + 6) * scale),
+  };
+}
+
+// Playback and settlement share the exact same rolls. Reading a turn never advances the live stream.
+export function turnEffects(g: Game, move: Command, ally?: string) {
+  const v = battleView(g, ally);
+  const cursor = { ...g };
+  const aid = move === "Crew assist";
+  const result = move === "Run" ? roll(cursor, 100) + 1 : 0;
+  const escaped = move === "Run" && result <= v.odds;
+  const hit =
+    aid || move === "Strike" ? Math.min(v.resolve, (aid ? v.assist : v.strike) + roll(cursor, 9)) : 0;
+  const remaining = v.resolve - hit;
+  const success = escaped || remaining === 0;
+  const stamina = Math.min(
+    4,
+    v.stamina + (move === "Recover" ? 2 : move === "Guard" ? 1 : aid || move === "Strike" ? -1 : 0),
+  );
+  const heal = move === "Recover" ? Math.min(20, maxHealth(g) - g.health) : 0;
+  const { scale, repeated } = counterRange(v, move);
+  const target = aid ? v.helper : undefined;
+  const damage = success
+    ? 0
+    : Math.min(
+        target ? target.health - 1 : g.health + heal,
+        Math.ceil((v.incoming + roll(cursor, 7)) * scale),
+      );
+  const action =
+    move === "Run"
+      ? "Rolled " + result + " / " + v.odds + " · " + (escaped ? "Escaped" : "Caught")
+      : move === "Guard"
+        ? "Guard · 75% blocked"
+        : move === "Recover"
+          ? "Recover · +" + heal + " HP"
+          : move + " · −" + hit + " resolve";
+  const reply =
+    (repeated ? "Heavy counter" : "Counter") +
+    " · " +
+    (target?.name ?? "You") +
+    " −" +
+    damage +
+    " HP" +
+    (target && target.health - damage < 70 ? " · Injured" : "");
+  return {
+    move,
+    result,
+    odds: v.odds,
+    remaining,
+    stamina,
+    heal,
+    damage,
+    success,
+    escaped,
+    action,
+    reply,
+    rng: cursor.rng,
+  };
+}
+
 export function takeTurn(g: Game, a: Extract<Action, { type: "battle" }>) {
   const e = g.encounter;
   if (!e || e.round !== a.round || !commands.includes(a.move)) return false;
@@ -65,45 +132,24 @@ export function takeTurn(g: Game, a: Extract<Action, { type: "battle" }>) {
   const aid = move === "Crew assist";
   if ((aid || move === "Strike") && !v.stamina) return false;
   if (aid && (!v.helper || (a.ally !== undefined && a.ally !== v.helper.id))) return false;
-  let { stamina, resolve: remaining } = v;
-  let escaped = false;
-  const notes: string[] = [move];
-  if (move === "Run") {
-    const result = roll(g, 100) + 1;
-    escaped = result <= v.odds;
-    notes.push("Rolled " + result + " / " + v.odds, escaped ? "Escaped" : "Caught");
-  } else if (move === "Guard") {
-    stamina = Math.min(4, stamina + 1);
-  } else if (move === "Recover") {
-    stamina = Math.min(4, stamina + 2);
-    const heal = Math.min(20, maxHealth(g) - g.health);
-    g.health += heal;
-    notes.push("+" + heal + " HP");
-  } else {
-    stamina--;
-    const hit = Math.min(remaining, (aid ? v.assist : v.strike) + roll(g, 9));
-    remaining -= hit;
-    notes.push("−" + hit + " resolve");
-  }
-  const success = escaped || remaining === 0;
-  if (!success) {
-    const damage = Math.ceil((v.incoming + roll(g, 7)) * (move === "Guard" ? 0.25 : 1));
+  const { rng, stamina, remaining, success, escaped, heal, damage, action, reply } = turnEffects(
+    g,
+    move,
+    a.ally,
+  );
+  g.rng = rng;
+  g.health += heal;
+  if (damage) {
     if (aid && v.helper) {
-      const n = v.helper,
-        hit = Math.min(n.health - 1, damage);
-      n.health -= hit;
-      const detail = n.name + " −" + hit + " HP" + (n.health < 70 ? " · Injured" : "");
-      notes.push(detail);
-      e.affected.push(detail);
-      record(g, n.history, e.title + " · " + detail);
+      v.helper.health -= damage;
+      e.affected.push(reply);
+      record(g, v.helper.history, e.title + " · " + reply);
     } else {
-      const hit = Math.min(g.health, damage);
-      g.health -= hit;
+      g.health -= damage;
       g.stats.injuries++;
-      notes.push("−" + hit + " HP");
     }
   }
-  const last = notes.join(" · ");
+  const last = damage ? action + " · " + reply : action;
   if (success || !g.health || e.round === roundLimit) {
     const verdict = escaped
       ? ""
@@ -114,7 +160,14 @@ export function takeTurn(g: Game, a: Extract<Action, { type: "battle" }>) {
           : " · Defeated";
     return resolve(g, 1, { success, result: "Round " + e.round + " · " + last + verdict });
   }
-  e.battle = { opponents: v.opponents, resolve: remaining, stamina, intent: roll(g, 3), last };
+  e.battle = {
+    lastMove: move,
+    opponents: v.opponents,
+    resolve: remaining,
+    stamina,
+    intent: roll(g, 3),
+    last,
+  };
   e.round++;
   g.message = last;
   return true;

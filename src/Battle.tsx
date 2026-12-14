@@ -2,6 +2,7 @@ import { useLayoutEffect, useState, useRef, type ReactNode } from "react";
 import { Footprints, HeartPulse, Shield, Users, Zap } from "lucide-react";
 import {
   battleView,
+  counterRange,
   collectionOptions,
   commands,
   intents,
@@ -45,15 +46,19 @@ export function Battle({
   children: ReactNode;
 }) {
   const e = g.encounter!;
-  const [selected, select] = useState<Command>("Strike");
+  const [selected, select] = useState<Command | undefined>(e.round === 1 ? "Strike" : undefined);
   const [ally, choose] = useState<string>();
   const v = battleView(g, ally);
   const activeMove =
     (selected === "Crew assist" && (!v.helper || (ally !== undefined && v.helper.id !== ally))) ||
     (!v.stamina && (selected === "Strike" || selected === "Crew assist"))
-      ? "Guard"
+      ? undefined
       : selected;
   const selectedPortrait = activeMove === "Crew assist" ? v.helper?.portrait : undefined;
+  const counter = play?.counter;
+  const range = counterRange(v, activeMove);
+  const playerHP =
+    g.health + (counter ? play.heal - (play.move === "Crew assist" ? 0 : play.damage) : 0);
   const canvas = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const state = battleView(g);
@@ -111,11 +116,11 @@ export function Battle({
             {v.standing} {v.standing === 1 ? "opponent" : "opponents"}
           </span>
         </div>
-        <Meter label="Resolve" value={v.resolve} total={v.limit} />
-        <div className="battle-intent">
-          <strong>{intents[v.intent]}</strong>
+        <Meter label="Resolve" value={counter ? play.remaining : v.resolve} total={v.limit} />
+        <div className="battle-intent" data-heavy={range.repeated}>
+          <strong>{range.repeated ? "Heavy counter" : intents[v.intent]}</strong>
           <span>
-            {v.incoming}–{v.incoming + 6} damage
+            {range.low}–{range.high} damage
           </span>
         </div>
       </div>
@@ -128,11 +133,13 @@ export function Battle({
             heading + " · " + v.standing + " against you and " + v.crew.length + " active crew"
           }
         />
-        <div className="battle-feedback" role="status">
+        <div className="battle-feedback" role="status" data-counter={!!counter}>
           {play
-            ? play.move === "Run"
-              ? "Running…"
-              : play.move
+            ? counter
+              ? play.reply
+              : play.move === "Run"
+                ? "Running…"
+                : play.action
             : v.last || (e.kind === "collector" ? "Payment due" : e.title)}
         </div>
       </div>
@@ -159,9 +166,11 @@ export function Battle({
           })}
         </div>
         <div className="battle-explain">
-          <small>{lastRound ? "Final round" : "Your turn"}</small>
-          <h3>{activeMove}</h3>
-          {activeMove === "Crew assist" && v.crew.length > 1 && (
+          <small>
+            {counter ? "Opponent’s turn" : play ? "Your move" : lastRound ? "Final round" : "Your turn"}
+          </small>
+          <h3>{counter ? heading : (activeMove ?? "Choose a move")}</h3>
+          {!play && activeMove === "Crew assist" && v.crew.length > 1 && (
             <select
               aria-label="Choose crew member"
               disabled={!!play}
@@ -175,19 +184,39 @@ export function Battle({
               ))}
             </select>
           )}
-          <p>{descriptions[activeMove]}</p>
-          <div>{lastRound ? "Clear resolve or escape now to avoid a setback." : outcome}</div>
-          <button className="gold" disabled={!!play} onClick={() => commit(activeMove, v.helper?.id)}>
+          <p>
+            {counter
+              ? play.reply
+              : activeMove
+                ? descriptions[activeMove]
+                : "Select a command to see its effect before confirming."}
+          </p>
+          <div className={range.repeated ? "heavy-warning" : ""}>
+            {range.repeated
+              ? "Repeated attack · 50% stronger counter"
+              : lastRound
+                ? "Clear resolve or escape now to avoid a setback."
+                : outcome}
+          </div>
+          <button
+            className="gold"
+            disabled={!!play || !activeMove}
+            onClick={() => activeMove && commit(activeMove, v.helper?.id)}
+          >
             {play
-              ? "Resolving…"
-              : activeMove === "Run"
-                ? "Run · " + v.odds + "%"
-                : "Confirm " + activeMove}
+              ? counter
+                ? "Countering…"
+                : "Resolving…"
+              : !activeMove
+                ? "Select command"
+                : activeMove === "Run"
+                  ? "Run · " + v.odds + "%"
+                  : "Confirm " + activeMove}
           </button>
         </div>
         <div className="battle-party">
           <small>Your side · {v.crew.length + 1}</small>
-          <Meter label="You" value={g.health} total={maxHealth(g)} />
+          <Meter label="You" value={playerHP} total={maxHealth(g)} />
           <div className="battle-stamina">
             Stamina{" "}
             <span aria-label={v.stamina + " of 4"}>
@@ -208,7 +237,15 @@ export function Battle({
                   }}
                 >
                   <img src={portrait(n.portrait)} alt="" />
-                  <Meter label={n.name} value={n.health} total={100} />
+                  <Meter
+                    label={n.name}
+                    value={
+                      counter && play.move === "Crew assist" && n === v.helper
+                        ? n.health - play.damage
+                        : n.health
+                    }
+                    total={100}
+                  />
                 </button>
               ))}
             </div>
@@ -227,10 +264,12 @@ export function Battle({
         <details>
           <summary>Battle rules · Second Chance {rescue(g).chance}%</summary>
           <p>
-            Empty resolve or escape in {roundLimit} rounds. Fewer opponents lower damage. Power raises
-            Strike damage and resilience softens incoming hits. Run depends on health, stamina, active
-            crew, opposition and intent. Select a crew portrait for assistance. Below 70 HP, a member
-            sits out. At zero HP you need Second Chance to survive.
+            Empty resolve or escape in {roundLimit} rounds. Surviving opponents counter after each move.
+            Repeating Strike or Crew Assist adds 50% to the counter. Choose a fresh command each round.
+            Fewer opponents lower damage. Power raises Strike damage and resilience softens incoming
+            hits. Run depends on health, stamina, active crew, opposition and intent. Select a crew
+            portrait for assistance. Below 70 HP, a member sits out. At zero HP you need Second Chance to
+            survive.
           </p>
           <p>{outcome} Quick decisions are available before your first command.</p>
         </details>

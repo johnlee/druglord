@@ -5,6 +5,8 @@ import {
   newGame,
   incident,
   battleView,
+  counterRange,
+  turnEffects,
   roundLimit,
   type Encounter,
   type Game,
@@ -127,3 +129,29 @@ it("honors stamina, blocks stale or incompatible inputs and validates saved roun
   turn(g, "Guard");
   expect(battleView(g).stamina).toBe(3);
 });
+
+for (const move of ["Strike", "Crew assist"] as const)
+  it("telegraphs a stronger reply to repeated " + move + " and resets on guard", () => {
+    const g = encounter("collector", 3);
+    turn(g, move);
+    const saved = decode(JSON.parse(JSON.stringify(g)));
+    const v = battleView(saved);
+    expect(v.lastMove).toBe(move);
+    const baseline = structuredClone(saved);
+    delete baseline.encounter!.battle!.lastMove;
+    const normal = turnEffects(baseline, move);
+    const enhanced = turnEffects(saved, move);
+    expect(enhanced.damage).toBe(Math.ceil(1.5 * normal.damage));
+    expect(enhanced.reply).toContain("Heavy counter");
+    expect(counterRange(v, move).low).toBeLessThanOrEqual(enhanced.damage);
+    expect(counterRange(v, move).high).toBeGreaterThanOrEqual(enhanced.damage);
+    expect(saved).toEqual(g);
+    turn(g, "Guard");
+    expect(counterRange(battleView(g), move).repeated).toBe(false);
+    expect(() =>
+      decode({
+        ...g,
+        encounter: { ...g.encounter, battle: { ...g.encounter?.battle, lastMove: "invalid" } },
+      }),
+    ).toThrow();
+  });

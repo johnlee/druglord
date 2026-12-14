@@ -513,3 +513,35 @@ for (const kind of ["police", "gang", "collector"] as const)
     await expect(page.getByRole("dialog")).toContainText("Rolled");
     expect(errors).toEqual([]);
   });
+
+test("counterattack locks input and requires another command before confirming", async ({ page }) => {
+  const g = newGame("counter");
+  g.encounter = incident(g, "gang");
+  await restore(page, g);
+  const dialog = page.locator("dialog.battle");
+  const confirm = dialog.locator(".battle-explain button");
+  const spam = () =>
+    confirm.evaluate((el) => {
+      for (let i = 0; i < 15; i++) (el as HTMLButtonElement).click();
+    });
+  await confirm.dblclick();
+  await expect(confirm).toBeDisabled();
+  await spam();
+  await expect(dialog.locator(".battle-feedback")).toContainText("Counter");
+  await expect(confirm).toBeDisabled();
+  await spam();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: "output/battle-qa/counter.jpg" });
+  await expect(dialog.locator(".battle-head")).toContainText("Round 2");
+  await expect(confirm).toBeDisabled();
+  await spam();
+  await expect(dialog.locator(".battle-head")).toContainText("Round 2");
+  await button(page, "Strike").click();
+  await expect(dialog.locator(".battle-intent")).toContainText("Heavy counter");
+  await expect(dialog.locator(".battle-explain")).toContainText("50% stronger");
+  await button(page, "Guard").click();
+  await expect(dialog.locator(".battle-intent")).not.toContainText("Heavy counter");
+  await button(page, "Confirm Guard").click();
+  await expect(dialog.locator(".battle-head")).toContainText("Round 3");
+  await expect(confirm).toBeDisabled();
+});

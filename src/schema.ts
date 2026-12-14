@@ -1,6 +1,7 @@
 import {
   newGame,
   roundLimit,
+  commands,
   resolveLimit,
   assets,
   market,
@@ -204,6 +205,7 @@ export function valid(g: Game) {
           e.battle.resolve < 1 ||
           !integer(e.battle.stamina, 4) ||
           !integer(e.battle.intent, 2) ||
+          (e.battle.lastMove !== undefined && !commands.includes(e.battle.lastMove)) ||
           typeof e.battle.last !== "string") ||
       e.round < 1 ||
       j ||

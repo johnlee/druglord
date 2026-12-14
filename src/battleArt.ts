@@ -106,7 +106,7 @@ function chase(ctx: CanvasRenderingContext2D, f: number, roll: number, odds: num
   );
 }
 
-import type { Encounter, Command } from "./engine";
+import type { Encounter, turnEffects } from "./engine";
 const costumes = [
   4, 3, 0, 8, 0, 1, 9, 5, 2, 6, 9, 10, 2, 4, 10, 0, 1, 7, 8, 3, 2, 10, 9, 3, 2, 8, 7, 5, 4, 3, 9, 6, 11,
   7, 8, 2, 3, 0, 1, 11, 6, 4, 8, 7, 1,
@@ -117,7 +117,11 @@ scene.src = "./images/duels.webp";
 cast.src = "./images/lineup.webp";
 const rows = { collector: 0, police: 1, gang: 2 };
 const extra = { collector: 14, police: 12, gang: 16 };
-export type Playback = { move: Command; result: number; odds: number; duration: number };
+export type Playback = ReturnType<typeof turnEffects> & {
+  counter: boolean;
+  duration: number;
+  reduced: boolean;
+};
 export function paintBattle(
   canvas: HTMLCanvasElement,
   kind: Encounter["kind"],
@@ -157,6 +161,8 @@ export function paintBattle(
     c.drawImage(cast, (id % 6) * 209, Math.floor(id / 6) * 418, 209, 416, -w / 2, -h, w, h);
     c.restore();
   }
+  let impactX = 956,
+    impactY = 222;
   function assemble() {
     if (stopped || !scene.naturalWidth || !cast.naturalWidth) return;
     c.drawImage(scene, 0, rows[kind] * 418, 1254, 416, 0, 0, 1250, 470);
@@ -203,6 +209,8 @@ export function paintBattle(
     const selected = portraits.findIndex((p) => p === selectedPortrait);
     if (selected >= 0) {
       const [x, y, h] = slots[selected];
+      impactX = x;
+      impactY = y - h * 0.56;
       c.save();
       c.translate(x, y - h - 8);
       c.beginPath();
@@ -224,7 +232,44 @@ export function paintBattle(
     if (stopped) return;
     const f = play ? Math.min(1, (now - start) / play.duration) : 0;
     ctx.drawImage(bg, 0, 0);
-    if (play?.move === "Run") chase(ctx, f, play.result, play.odds, portraits.length);
+    if (play?.counter) {
+      const blocked = play.move === "Guard";
+      const color = blocked ? "#72d7ff" : "#ff7058";
+      const reach = Math.min(1, f / 0.34);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineCap = "round";
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 16;
+      ctx.globalAlpha = Math.max(0, 1 - f * 1.9);
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(301, 222);
+      ctx.lineTo(301 + (impactX - 301) * reach, 222 + (impactY - 222) * reach);
+      ctx.stroke();
+      if (reach === 1) {
+        const progress = (f - 0.34) / 0.66;
+        ctx.translate(impactX, impactY);
+        ctx.globalAlpha = Math.max(0, 1 - progress);
+        for (let i = 0; i < 16; i++) {
+          ctx.rotate(Math.PI / 8);
+          ctx.beginPath();
+          const radius = 30 + progress * 105;
+          ctx.moveTo(radius, 0);
+          ctx.lineTo(radius + (i % 2 ? 25 : 58), 0);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, 62 + progress * 93, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = Math.min(1, 3 * (1 - progress));
+        ctx.fillStyle = "#fff";
+        ctx.textAlign = "center";
+        ctx.font = "bold 64px system-ui";
+        ctx.fillText("−" + play.damage, 0, 8 - 76 * progress);
+      }
+      ctx.restore();
+    } else if (play?.move === "Run") chase(ctx, f, play.result, play.odds, portraits.length);
     else if (play) {
       const guard = play.move === "Guard",
         heal = play.move === "Recover";

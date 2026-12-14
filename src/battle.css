@@ -385,3 +385,12 @@ dialog.battle {
 .battle-roster button {
   scroll-snap-align: start;
 }
+.battle-feedback[data-counter="true"] {
+  background: #321711f5;
+  border-color: #ff9678;
+  color: #ffddcc;
+}
+.battle-intent[data-heavy="true"] strong,
+.battle-explain .heavy-warning {
+  color: #ff9f82;
+}

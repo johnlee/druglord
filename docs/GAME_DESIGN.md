@@ -24,6 +24,8 @@ Police, rival gangs and collectors share five commands and a limit of eight roun
 - Crew Assist costs one stamina. Choose a portrait or select a name. The helper's strength, experience, health and loyalty affect the result. The helper absorbs the response and leaves the active lineup below 70 HP.
 - Run compares a seeded roll of 1–100 with the displayed chance. Health, stamina, active crew, remaining opponents, threat and intent affect that chance. A failed attempt uses the turn and exposes the player to damage.
 
+Each command plays first, followed by a separate counter if the opponent still has resolve and the player has not escaped. Repeating Strike or repeating Crew Assist makes the second and subsequent consecutive counters 50% stronger, rounded up. Switching moves removes the bonus. The command panel previews the adjusted range, including Guard's reduction. Input stays locked during playback. After the opening turn, each round requires a new selection before confirmation.
+
 Clearing resolve or escaping ends that encounter. Running out of rounds results in a setback. Normal financial losses, police-only sentencing and Second Chance rules apply. A collector battle never clears a debt. Each further unpaid visit arrives on the normal escalating schedule.
 
 ## Unpaid debt
