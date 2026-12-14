@@ -20,7 +20,7 @@ export function Memorial({ g }: { g: Game }) {
       <h2>Memorial · {dead.length}</h2>
       {!dead.length && <p>No recorded losses.</p>}
       {dead.map((n) => (
-        <div key={n.name} className="person line">
+        <div key={n.id} className="person line">
           <img src={portrait(n.portrait)} alt="" />
           <div>
             <h2>{n.name}</h2>
@@ -119,7 +119,7 @@ export function Career({ g, retire }: { g: Game; retire?: () => void }) {
               {g.npcs
                 .filter((n) => n.history.length)
                 .map((n) => (
-                  <div key={n.name}>
+                  <div key={n.id}>
                     <h2>{n.name}</h2>
                     <Feed items={n.history} />
                   </div>

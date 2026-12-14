@@ -1,0 +1,729 @@
+import { useState, useRef, useEffect, type CSSProperties } from "react";
+import {
+  ArrowRight,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  CalendarDays,
+  History,
+  ChevronDown,
+  Crown,
+  MapPin,
+  HeartPulse,
+  Flame,
+  BedDouble,
+  Hospital,
+  Wallet,
+  Landmark,
+  HandCoins,
+  ChartNoAxesCombined,
+  Coins,
+  Boxes,
+  Radio,
+  Search,
+  SlidersHorizontal,
+  ChevronRight,
+} from "lucide-react";
+import {
+  cities,
+  goods,
+  ranks,
+  nextXP,
+  used,
+  worth,
+  maxHealth,
+  preview,
+  ledger,
+  travel,
+  tradeHeat,
+  sellPrice,
+  live,
+  maxBuy,
+  offset,
+  tier,
+  tiers,
+  balance as b,
+  quoteHistory,
+  type Game,
+} from "./engine";
+import { money, cityArt, Popup, signed, Feed, type Props } from "./screens";
+import { Sigil } from "./education";
+
+const columns = [
+  "Commodity",
+  "Buy price",
+  "30 days",
+  "Day %",
+  "Held",
+  "P/L",
+  "Tier",
+  "Resale price",
+  "Average cost",
+];
+const order = [0, 18, 8, 4, 11, 2, 13, 19, 6, 1, 3, 5, 7, 9, 10, 12, 14, 15, 16, 17, 20, 21, 22];
+export const localView = (city: number) => ({
+  city,
+  search: "",
+  held: false,
+  sort: -1,
+  asc: true,
+  highlight: -1,
+});
+type View = ReturnType<typeof localView>;
+const color = (n: number) => (n > 0 ? "up" : n < 0 ? "down" : "dim");
+const pct = (n: number) => (n > 0 ? "+" : "") + n.toFixed(1) + "%";
+const average = (n: number) => "₡" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+function Banner({ g, go, run, inventory }: Props & { inventory: () => void }) {
+  const p = preview(g);
+  const net = ledger(g).net;
+  const stats = [
+    ["Cash", money(g.cash), Wallet],
+    ["Bank", money(g.bank), Landmark],
+    ["Debt", money(g.debt), HandCoins],
+    ["Net worth", money(worth(g)), ChartNoAxesCombined],
+    ["Daily income", signed(net), Coins],
+    ["Capacity", used(g) + " / " + g.capacity, Boxes],
+  ] as const;
+  return (
+    <div className="panorama" style={{ "--sky": cityArt(g.city) } as CSSProperties}>
+      <div className="cover">
+        <div>
+          <div className="label gold">
+            <MapPin /> Current location
+          </div>
+          <h1>{cities[g.city].name}</h1>
+          <button className="rank" onClick={() => go("Organization")}>
+            <Crown />
+            {ranks[g.rank]}
+            <span className="bar">
+              <i style={{ width: Math.min(100, (g.xp / nextXP(g)) * 100) + "%" }} />
+            </span>
+            <small>
+              {g.xp}
+              {g.rank < 4 ? " / " + nextXP(g) : ""} XP
+            </small>
+            <ChevronRight />
+          </button>
+        </div>
+        <div className="vitals">
+          <div className="pair">
+            {(
+              [
+                ["Health", g.health, maxHealth(g), HeartPulse, "up"],
+                ["Heat", g.heat, 100, Flame, "down"],
+              ] as const
+            ).map(([name, n, max, Icon, c]) => (
+              <div key={name}>
+                <div className="flex">
+                  <Icon className={c} />
+                  {name}
+                  <b>
+                    {n}/{max}
+                  </b>
+                </div>
+                <div className="bar">
+                  <i style={{ width: (n / max) * 100 + "%", background: "var(--" + c + ")" }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <p>
+            Next day · Police {p.police}% / Gang {p.gang}%
+          </p>
+          <div className="flex care">
+            <button aria-label="Rest" title="Rest" onClick={() => run({ type: "rest" })}>
+              <BedDouble />
+              <span>Rest</span>
+            </button>
+            <button aria-label="Hospital" title="Hospital" onClick={() => run({ type: "hospital" })}>
+              <Hospital />
+              <span>Hospital</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className={stats.some(([, value]) => value.length >= 10) ? "money wide" : "money"}>
+        {stats.map(([label, v, Icon], i) => (
+          <button key={label} className="stat" onClick={i === 5 ? inventory : () => go("Assets")}>
+            <Icon />
+            <span>
+              <small>{label}</small>
+              <b className={i === 0 ? "up" : i === 4 ? color(net) : ""}>{v}</b>
+            </span>
+          </button>
+        ))}
+      </div>
+      {g.cash + g.bank < b.workThreshold && (
+        <button className="foot" onClick={() => run({ type: "work" })}>
+          Work · +{money(b.work)} <ArrowRight />
+        </button>
+      )}
+    </div>
+  );
+}
+function rowData(g: Game, city: number, id: number) {
+  const data = quoteHistory(g, city, id);
+  const price = data.at(-1)!,
+    sell = sellPrice(g, id, price);
+  const change = data.length > 1 ? (price / data.at(-2)! - 1) * 100 : null;
+  const qty = g.inventory[id],
+    basis = g.basis[id];
+  const profit = qty && basis ? qty * (sell - basis) : null;
+  const values = [
+    goods[id],
+    price,
+    data.length > 1 ? price / data[0] : null,
+    change,
+    qty,
+    profit,
+    tier(id),
+    sell,
+    basis || null,
+  ];
+  return { id, data, price, sell, change, qty, basis, profit, values };
+}
+type Row = ReturnType<typeof rowData>;
+function Trend({ g, city, row, large = false }: { g: Game; city: number; row: Row; large?: boolean }) {
+  const [hover, select] = useState(-1);
+  const { data, id, change } = row;
+  const hi = Math.max(...data),
+    lo = Math.min(...data);
+  const index = hover < 0 ? data.length - 1 : hover;
+  const day = (i: number) => g.day - data.length + 1 + i;
+  const marker = (i: number) =>
+    g.events.find(
+      (e) => e.city === city && e.good === id && e.start <= day(i) && e.start + e.duration > day(i),
+    );
+  const x = (i: number) => 3 + (134 * (i + 30 - data.length)) / 29;
+  const y = (v: number) => (hi === lo ? 23 : 41 - ((v - lo) / (hi - lo)) * 36);
+  const d = data.map((v, i) => (i ? "L" : "M") + x(i) + " " + y(v)).join(" ");
+  const gradient = "fill" + id + (large ? "detail" : "");
+  if (!large && change === null) return <small>Opening quote</small>;
+  return (
+    <>
+      {large && (
+        <p>
+          Day {day(index)} · {money(data[index])} {marker(index)?.cause}{" "}
+          {data.length === 1 ? " · No earlier quotes" : ""}
+        </p>
+      )}
+      <svg
+        className={color(change ?? 0)}
+        viewBox="0 0 140 46"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        onPointerMove={
+          large
+            ? (ev) => {
+                const rect = ev.currentTarget.getBoundingClientRect();
+                select(
+                  Math.max(
+                    0,
+                    Math.min(
+                      data.length - 1,
+                      Math.round(((((ev.clientX - rect.left) / rect.width) * 140 - 3) / 134) * 29) -
+                        (30 - data.length),
+                    ),
+                  ),
+                );
+              }
+            : undefined
+        }
+      >
+        <defs>
+          <linearGradient id={gradient} x2="0" y2="1">
+            <stop stopColor="currentColor" stopOpacity=".23" />
+            <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {data.length < 30 && (
+          <path
+            d={"M0 24H" + x(0)}
+            stroke="#637076"
+            strokeDasharray="2 3"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
+        <path d={d + "V46H" + x(0) + "Z"} fill={"url(#" + gradient + ")"} />
+        <path
+          d={d}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          vectorEffect="non-scaling-stroke"
+        />
+        {large &&
+          data.map(
+            (_, i) => marker(i) && <circle key={i} cx={x(i)} cy={y(data[i])} r="1" fill="#efbf7c" />,
+          )}
+        <circle cx={x(index)} cy={y(data[index])} r={large ? 1.6 : 2.6} fill="currentColor" />
+      </svg>
+      {large && (
+        <>
+          <input
+            type="range"
+            aria-label="Quote day"
+            min={0}
+            max={data.length - 1}
+            value={index}
+            onChange={(e) => select(+e.target.value)}
+          />
+          <p>{data.length} / 30 quotes · Dashes indicate missing days · Gold marks event days</p>
+        </>
+      )}
+    </>
+  );
+}
+type Ticket = { id: number; type: "buy" | "sell"; qty: number };
+function TradingRow({
+  g,
+  run,
+  row,
+  remote,
+  ticket,
+  stage,
+  chart,
+  event,
+  highlight,
+  city,
+  flash,
+}: {
+  g: Game;
+  run: Props["run"];
+  row: Row;
+  remote: boolean;
+  ticket?: Ticket;
+  stage: (a?: Ticket) => void;
+  chart: () => void;
+  event: boolean;
+  highlight: boolean;
+  city: number;
+  flash: boolean;
+}) {
+  const [input, set] = useState("1");
+  const { id, price, sell, change, qty, basis, profit } = row;
+  const name = goods[id];
+  const button = (type: Ticket["type"], all: boolean) => {
+    const limit = type === "buy" ? maxBuy(g, id) : qty;
+    const q = all ? limit : +input;
+    const label = type === "buy" ? (all ? "Max Buy" : "Buy") : all ? "Sell All" : "Sell";
+    return (
+      <button
+        aria-label={label + " " + name}
+        title={label + " " + name}
+        disabled={remote || !Number.isSafeInteger(q) || q < 1 || q > limit}
+        onClick={() => stage({ id, type, qty: q })}
+      >
+        {all ? (type === "buy" ? "Max" : "All") : label}
+      </button>
+    );
+  };
+  return (
+    <div
+      id={"quote-" + id}
+      className={
+        "line item" +
+        (event ? " event" : "") +
+        (highlight ? " highlighted" : "") +
+        (flash && change ? " flash" : "")
+      }
+    >
+      <button className="name" onClick={chart}>
+        <Sigil index={id} />
+        <span>
+          <b>{name.replace("Methamphetamine", "Metham­phetamine")}</b>
+          <small>
+            {tiers[tier(id)]}
+            {event && <span className="gold"> · Event</span>}
+          </small>
+        </span>
+      </button>
+      <div className="num" key={"price" + g.day}>
+        {money(price)}
+        <small>{money(sell)}</small>
+      </div>
+      <button
+        className="trend"
+        key={"chart" + g.day}
+        aria-label={name + " 30-day chart"}
+        onClick={chart}
+      >
+        <Trend g={g} row={row} city={city} />
+      </button>
+      <div className={"change " + color(change ?? 0)}>{change === null ? "—" : pct(change)}</div>
+      <div className="pos">
+        <span className="mobile sub">Held</span>
+        {qty}
+        <small>{qty ? (basis ? "@ " + average(basis) : "Unknown") : "—"}</small>
+      </div>
+      <div className={"gain " + color(profit ?? 0)}>
+        <span className="mobile sub">P/L</span>
+        {profit === null
+          ? qty
+            ? "Unknown"
+            : "—"
+          : (profit > 0 ? "+" : profit < 0 ? "−" : "") + average(Math.abs(profit))}
+      </div>
+      <div className="trade">
+        <input
+          type="number"
+          min={1}
+          inputMode="numeric"
+          aria-label={name + " quantity"}
+          value={input}
+          disabled={remote}
+          onChange={(e) => {
+            stage(undefined);
+            set(e.target.value);
+          }}
+        />
+        <div>
+          {button("buy", false)}
+          {button("buy", true)}
+        </div>
+        <div>
+          {button("sell", false)}
+          {button("sell", true)}
+        </div>
+      </div>
+      {ticket && (
+        <div className="review" aria-live="polite">
+          <span>
+            {ticket.type === "buy" ? "Buy" : "Sell"} {ticket.qty} × {name} ·{" "}
+            {signed(ticket.qty * (ticket.type === "buy" ? -price : sell))} · Heat {g.heat} →{" "}
+            {tradeHeat(g, ticket.qty)} · Stock {g.stock[id]}
+          </span>
+          <button onClick={() => stage(undefined)}>Cancel</button>
+          <button
+            onClick={() => {
+              stage(undefined);
+              run({ ...ticket, city });
+            }}
+          >
+            Confirm {ticket.type}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+export function Market({
+  g,
+  go,
+  run,
+  view,
+  setView,
+}: Props & { view: View; setView: (v: View) => void }) {
+  const [modal, show] = useState(""),
+    [ticket, stage] = useState<Ticket>(),
+    [selected, pick] = useState(0);
+  const previous = useRef(g.day);
+  const [flash, animate] = useState(false);
+  useEffect(() => {
+    if (previous.current === g.day) return;
+    previous.current = g.day;
+    stage(undefined);
+    animate(true);
+    const timer = setTimeout(() => animate(false), 700);
+    return () => clearTimeout(timer);
+  }, [g.day]);
+  const { city, sort, asc, highlight, held, search } = view;
+  const remote = city !== g.city;
+  const patch = (p: Partial<View>) => {
+    stage(undefined);
+    setView({ ...view, ...p });
+  };
+  const focus = (id: number) =>
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(id < 0 ? ".toolbar" : "#quote-" + id + " .name");
+      el?.scrollIntoView({ block: "center" });
+      el?.focus({ preventScroll: true });
+    });
+  const rows = order
+    .filter((i) => (!held || g.inventory[i]) && goods[i].toLowerCase().includes(search.toLowerCase()))
+    .map((i) => rowData(g, city, i));
+  if (sort >= 0)
+    rows.sort((a, b) => {
+      const x = a.values[sort],
+        y = b.values[sort];
+      return x === y ? 0 : x === null ? 1 : y === null ? -1 : (x > y ? 1 : -1) * (asc ? 1 : -1);
+    });
+  const events = live(g).reverse();
+  const stories = (limit: number) => (
+    <>
+      {!events.length && <p className="empty">Quiet markets today</p>}
+      {events.slice(0, limit).map((e) => {
+        const price = g.history.at(-1)![offset(e.city, e.good)];
+        const change = (price / e.baseline - 1) * 100;
+        return (
+          <button
+            className="news"
+            key={e.city}
+            onClick={() => {
+              show("");
+              patch({ ...localView(e.city), highlight: e.good });
+              focus(e.good);
+            }}
+          >
+            <img alt="" src={"./images/" + e.city + ".webp"} />
+            <div>
+              <div className="flex spread">
+                <b>{cities[e.city].name}</b>
+                <b title="Since event began" className={color(change)}>
+                  {pct(change)}
+                </b>
+              </div>
+              <small>
+                {goods[e.good]} · {e.scale > 0 ? "Shortage" : "Surplus"}
+              </small>
+              <small>{e.cause}</small>
+              <small>
+                {e.city === g.city ? "Local" : travel(g, e.city).days + "d travel"} · ~
+                {e.duration + e.start - g.day}d left
+              </small>
+            </div>
+          </button>
+        );
+      })}
+    </>
+  );
+  const activity = (n: number) => (
+    <>
+      {!g.activity.length && <Feed items={g.log.slice(0, n)} />}
+      {g.activity.slice(0, n).map(({ day, title, amount }, i) => (
+        <div className="activity" key={i}>
+          <span className={color(amount)}>{amount > 0 ? "↙" : amount < 0 ? "↗" : <CalendarDays />}</span>
+          <div>
+            {title}
+            <small>Day {day}</small>
+          </div>
+          <b className={color(amount)}>{amount ? signed(amount) : ""}</b>
+        </div>
+      ))}
+    </>
+  );
+  const sorts = (i: number) => patch({ sort: i, asc: i !== sort || !asc });
+  const detail = rowData(g, city, selected);
+  const location = (
+    <label className="select flex">
+      <MapPin />
+      {cities[city].name}
+      <ChevronDown />
+      <select
+        aria-label="Market city"
+        value={city}
+        onChange={(e) => patch({ city: +e.target.value, highlight: -1 })}
+      >
+        {cities.map(({ name }, i) => (
+          <option key={name} value={i}>
+            {name}
+            {i === g.city ? " · Here" : ""}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  return (
+    <>
+      <Banner
+        g={g}
+        run={run}
+        go={go}
+        inventory={() => {
+          patch({ ...localView(g.city), held: true });
+          focus(-1);
+        }}
+      />
+      <div className="mobile quick">
+        <button onClick={() => show("World news")}>
+          <Radio />
+          World news <span className="gold">{events.length}</span>
+        </button>
+        <button onClick={() => show("Recent activity")}>
+          <History />
+          Recent activity
+        </button>
+      </div>
+      <div className="grid">
+        <section>
+          <div className="toolbar flex" tabIndex={-1}>
+            <h2>Market</h2>
+            {location}
+            <label className="search flex">
+              <Search />
+              <input
+                type="search"
+                placeholder="Search"
+                aria-label="Search goods"
+                value={search}
+                onChange={(e) => patch({ search: e.target.value })}
+              />
+            </label>
+            <button
+              className={"sorter " + (sort >= 0 || search ? "sorted" : "")}
+              aria-label="Search and sort"
+              title="Search and sort"
+              onClick={() => show("Search and sort")}
+            >
+              <SlidersHorizontal />
+            </button>
+            <div className="seg flex">
+              {["All", "Held"].map((t, i) => (
+                <button
+                  key={t}
+                  aria-pressed={held === !!i}
+                  className={held === !!i ? "on" : ""}
+                  onClick={() => patch({ held: !!i })}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+          {remote && (
+            <div id="remote">
+              View only · You are in {cities[g.city].name}
+              <button onClick={() => patch(localView(g.city))}>Return to local market</button>
+              <button onClick={() => go("Travel", city)}>
+                Travel to {cities[city].name} <ArrowRight />
+              </button>
+            </div>
+          )}
+          {(sort >= 0 || search) && (
+            <div className="filters" aria-live="polite">
+              {search && <button onClick={() => patch({ search: "" })}>{search} ×</button>}
+              {sort >= 0 && (
+                <button onClick={() => sorts(sort)}>
+                  {columns[sort]} {asc ? "↑" : "↓"}
+                </button>
+              )}
+              <button onClick={() => patch({ sort: -1, search: "" })}>Reset</button>
+            </div>
+          )}
+          <div className="line titles">
+            {columns.slice(0, 6).map((t, i) => {
+              const Icon = sort === i ? (asc ? ArrowUp : ArrowDown) : ArrowUpDown;
+              return (
+                <button
+                  aria-label={"Sort by " + t}
+                  key={t}
+                  className={sort === i ? "sorted" : ""}
+                  onClick={() => sorts(i)}
+                >
+                  {i === 1 ? "Buy / Sell" : t}
+                  <Icon />
+                </button>
+              );
+            })}
+            <span>Quantity　/　Trade</span>
+          </div>
+          {rows.map((row) => (
+            <TradingRow
+              key={city + "-" + row.id}
+              {...{ row, city, remote, run, g, stage, flash }}
+              ticket={ticket?.id === row.id ? ticket : undefined}
+              chart={() => {
+                pick(row.id);
+                show(goods[row.id]);
+              }}
+              event={events.some((e) => e.city === city && e.good === row.id)}
+              highlight={highlight === row.id}
+            />
+          ))}
+          {!rows.length && (
+            <p className="empty">
+              No matching goods.{" "}
+              <button onClick={() => patch({ search: "", held: false })}>Show all</button>
+            </p>
+          )}
+        </section>
+        <aside>
+          <section>
+            <h2 className="flex">
+              <Radio />
+              World news <span className="count">{events.length} active</span>
+            </h2>
+            {stories(3)}
+            <button className="foot" onClick={() => show("World news")}>
+              Compare markets <ArrowRight />
+            </button>
+          </section>
+          <section>
+            <h2 className="flex">
+              <History />
+              Recent activity
+            </h2>
+            {activity(4)}
+            <button className="foot" onClick={() => show("Recent activity")}>
+              View activity <ArrowRight />
+            </button>
+          </section>
+        </aside>
+      </div>
+      {modal && (
+        <Popup title={modal} close={() => show("")}>
+          {modal === "World news" ? (
+            <>
+              <p>
+                Change since onset, or against the opening baseline. Travel may require a higher rank.
+              </p>
+              {stories(events.length)}
+            </>
+          ) : modal === "Recent activity" ? (
+            <>
+              <button className="foot" onClick={() => show("Ledger")}>
+                Detailed ledger
+              </button>
+              {activity(100)}
+              {g.log.length > 0 && (
+                <details>
+                  <summary>Action log</summary>
+                  <Feed items={g.log} />
+                </details>
+              )}
+            </>
+          ) : modal === "Ledger" ? (
+            <Feed items={g.transactions} />
+          ) : modal === "Search and sort" ? (
+            <>
+              <label>
+                Search
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => patch({ search: e.target.value })}
+                />
+              </label>
+              <p>Select again to reverse order</p>
+              {columns.map((t, i) => (
+                <button key={t} className="foot" onClick={() => sorts(i)}>
+                  {t} {sort === i ? (asc ? "↑" : "↓") : "↕"}
+                </button>
+              ))}
+            </>
+          ) : (
+            <>
+              <p>
+                {cities[city].name} · Buy {money(detail.price)} · Resale {money(detail.sell)}
+                {!remote
+                  ? " · Stock " +
+                    g.stock[selected] +
+                    " · " +
+                    cities[city].currency +
+                    " " +
+                    Math.round(g.fx * detail.price)
+                  : ""}
+              </p>
+              <div className="bigChart">
+                <Trend row={detail} g={g} city={city} large />
+              </div>
+              <button className="foot" onClick={() => go("Encyclopedia", selected)}>
+                Health reference · {goods[selected]}
+              </button>
+            </>
+          )}
+        </Popup>
+      )}
+    </>
+  );
+}

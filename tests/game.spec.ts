@@ -1,4 +1,4 @@
-import { newGame, incident, type Game } from "../src/engine";
+import { newGame, incident, step, type Game } from "../src/engine";
 import { test, expect, type Page } from "@playwright/test";
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).filter({ visible: true });
@@ -12,7 +12,11 @@ async function start(page: Page) {
   await expect(button(page, "Next day")).toBeVisible();
 }
 async function resolve(page: Page) {
-  if (await page.locator("dialog").count()) await page.locator("dialog button:enabled").last().click();
+  await page.locator("dialog .gold").click();
+  if (await page.locator("dialog.decision,dialog .decision").count()) {
+    await page.locator("dialog .decision").first().click();
+    await button(page, "Close report").click();
+  }
 }
 test("travel, save slots, file recovery and offline reload", async ({ page, context }) => {
   await start(page);
@@ -28,6 +32,7 @@ test("travel, save slots, file recovery and offline reload", async ({ page, cont
   const path = await (await file).path();
   await button(page, "Next day").click();
   await resolve(page);
+  await button(page, "Settings").click();
   await button(page, "Load").last().click();
   await button(page, "Settings").click();
   await page.locator("input[type=file]").setInputFiles(path);
@@ -55,14 +60,23 @@ for (const width of [360, 390, 768, 844, 1440])
     await page.goto("/");
     const shot = async (name: string) => {
       await page.waitForTimeout(300);
-      await page.screenshot({ path: "output/" + width + name + ".jpg" });
+      await page.screenshot({ path: "output/market-qa/" + width + name + ".jpg" });
       expect(await page.evaluate(() => document.documentElement.scrollWidth), name).toBeLessThanOrEqual(
         width,
       );
     };
     await shot("Menu");
     await start(page);
-    await shot("Dashboard");
+    await expect(page.locator("h1")).toHaveText("New York");
+    expect(
+      await page.locator(".cover").evaluate(async (el) => {
+        const img = new Image();
+        img.src = getComputedStyle(el).backgroundImage.match(/url\("([^"]+)"/)?.[1] ?? "";
+        await img.decode();
+        return img.naturalWidth;
+      }),
+    ).toBeGreaterThan(100);
+    await expect(button(page, "Dashboard")).toHaveCount(0);
     for (const name of [
       "Market",
       "Travel",
@@ -85,9 +99,11 @@ test("mobile purchases, inventory resale, discovery and offline continuation", a
   await page.setViewportSize({ width: 360, height: 720 });
   await start(page);
   await button(page, "Market").click();
-  await page.getByRole("button", { name: /Buy 1 ·/ }).click();
-  await button(page, "Inventory").click();
-  await page.getByRole("button", { name: /Sell 1 ·/ }).click();
+  await button(page, "Buy Cocaine").click();
+  await button(page, "Confirm buy").click();
+  await button(page, "Held").click();
+  await button(page, "Sell All Cocaine").click();
+  await button(page, "Confirm sell").click();
   await expect(page.getByText(/No matching goods/)).toBeVisible();
   await button(page, "More").click();
   await button(page, "Encyclopedia").click();
@@ -128,19 +144,17 @@ test("Chromium accepts the install manifest and caches the world", async ({ page
     const requests = await (await caches.open(all[0])).keys();
     return requests.filter((req) => req.url.includes("/images/")).length;
   });
-  expect(cached).toBe(60);
+  expect(cached).toBe(118);
 });
 
 async function restore(page: Page, game: Game) {
   await page.goto("/");
   await button(page, "Load game").click();
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "career.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify({ game })),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "career.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ game })),
+  });
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
 }
 test("offline mid-encounter restore and one-day release", async ({ page, context }) => {
@@ -149,8 +163,7 @@ test("offline mid-encounter restore and one-day release", async ({ page, context
   g.encounter = incident(g, "police");
   g.rng = 12345;
   await restore(page, g);
-  await page.getByRole("button", { name: /Take a chance/ }).click();
-  await expect(page.getByText(/Round 2/)).toBeVisible();
+  await expect(page.getByText(/Accept penalty/)).toBeVisible();
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
   const state = () =>
     page.evaluate(() =>
@@ -161,15 +174,16 @@ test("offline mid-encounter restore and one-day release", async ({ page, context
   await context.setOffline(true);
   await page.reload();
   await button(page, "Continue game").click();
-  await expect(page.getByText(/Round 2/)).toBeVisible();
+  await expect(page.getByText(/Accept penalty/)).toBeVisible();
   expect(await state()).toEqual(before);
   await page.waitForTimeout(450);
-  await page.screenshot({ path: "output/390Encounter.jpg" });
+  await page.screenshot({ path: "output/market-qa/390Encounter.jpg" });
   await page.getByRole("button", { name: /Accept penalty/ }).click();
   await button(page, "Close report").click();
   await expect(page.getByRole("heading", { name: "In prison" })).toBeVisible();
-  await page.screenshot({ path: "output/390Prison.jpg" });
-  await button(page, "Next day").dblclick();
+  await page.screenshot({ path: "output/market-qa/390Prison.jpg" });
+  await button(page, "Next day").click();
+  await page.locator("dialog .gold").dblclick();
   await expect(page.getByText("Day 2", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "New York" })).toBeVisible();
 });
@@ -179,6 +193,7 @@ test("Legendary continuation, cancelled retirement, archive and new game", async
   g.prison = 1;
   await restore(page, g);
   await button(page, "Next day").click();
+  await resolve(page);
   await expect(page.getByRole("dialog")).toContainText("Legendary");
   await button(page, "Continue Empire").click();
   await button(page, "Career").click();
@@ -188,7 +203,7 @@ test("Legendary continuation, cancelled retirement, archive and new game", async
   page.once("dialog", (d) => d.accept());
   await button(page, "Retire in Luxury").click();
   await page.waitForTimeout(450);
-  await page.screenshot({ path: "output/retirement.jpg" });
+  await page.screenshot({ path: "output/market-qa/retirement.jpg" });
   await button(page, "View retrospective").click();
   await expect(page.getByRole("heading", { name: "Retrospective" })).toBeVisible();
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
@@ -206,7 +221,7 @@ test("death is permanent and archived once", async ({ page }) => {
   g.encounter = incident(g, "gang");
   g.rng = 12345;
   await restore(page, g);
-  await page.getByRole("button", { name: /Take a chance/ }).click();
+  await page.getByRole("button", { name: /Fight/ }).click();
   await expect(page.getByRole("dialog")).toContainText("Died");
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
   await page.reload();
@@ -219,7 +234,8 @@ test("promotion and organization controls", async ({ page }) => {
   g.xp = 40;
   await restore(page, g);
   await button(page, "Market").click();
-  await page.locator(".sideTrade .gold").click();
+  await button(page, "Buy Cocaine").click();
+  await button(page, "Confirm buy").click();
   await button(page, "Organization").first().click();
   await page
     .getByRole("button", { name: /Hire ·/ })
@@ -227,5 +243,148 @@ test("promotion and organization controls", async ({ page }) => {
     .click();
   await page.getByRole("button", { name: /Upgrade ·/ }).click();
   await expect(page.getByText(/1 active · 1\/3 employed/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Pistol/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Tier 1/ })).toBeVisible();
+});
+test("full charts, sort, remote loans and offline event", async ({ page, context }) => {
+  const g = newGame("views");
+  g.cash = 50000;
+  for (let i = 0; i < 37; i++) step(g, { type: "hospital" });
+  await restore(page, g);
+  await page.setViewportSize({ width: 1440, height: 1160 });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "output/market-qa/reference.png" });
+  await button(page, "Cocaine 30-day chart").click();
+  await page.getByLabel("Quote day").press("ArrowLeft");
+  await expect(page.getByRole("dialog")).toContainText("Day 37");
+  await page.keyboard.press("Escape");
+  await button(page, "Sort by Buy price").click();
+  const first = await page.locator(".item .num").first().innerText();
+  await button(page, "Sort by Buy price").click();
+  expect(await page.locator(".item .num").first().innerText()).not.toBe(first);
+  await page.getByLabel("Market city").selectOption("5");
+  await expect(button(page, "Max Buy Cocaine")).toBeDisabled();
+  await page.locator(".stat").first().click();
+  await button(page, "Borrow").click();
+  await button(page, "Return to market").click();
+  await expect(page.getByLabel("Market city")).toHaveValue("5");
+  await button(page, "Travel to Toronto").click();
+  await expect(page.getByLabel("Destination", { exact: true })).toHaveValue("5");
+  await button(page, "Market").click();
+  await button(page, "Return to local market").click();
+  const news = page.locator("aside .news").first();
+  const title = await news.innerText();
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await button(page, "Continue game").click();
+  expect(await news.innerText()).toBe(title);
+  await news.click();
+  await expect(page.locator(".highlighted")).toHaveCount(1);
+  await page.setViewportSize({ width: 390, height: 850 });
+  await button(page, "Market").click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: "output/market-qa/mobile-news.png" });
+});
+
+test("max, partial sale and view controls preserve intraday data", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await start(page);
+  const prices = () => page.locator(".item .num").allInnerTexts();
+  const initial = await prices();
+  await button(page, "Max Buy Cannabis").click();
+  await expect(page.locator(".review")).toContainText("Heat 0 →");
+  await button(page, "Confirm buy").click();
+  expect(await prices()).toEqual(initial);
+  await button(page, "Held").click();
+  await page.getByLabel("Search goods").fill("Can");
+  await button(page, "Sort by Held").click();
+  await page.getByLabel("Cannabis quantity", { exact: true }).fill("2");
+  await button(page, "Sell Cannabis").click();
+  await button(page, "Confirm sell").click();
+  await expect(page.locator(".filters")).toContainText("Held ↑");
+  await expect(page.locator(".item")).toHaveCount(1);
+  await button(page, "Sell All Cannabis").click();
+  await button(page, "Confirm sell").click();
+  await expect(page.locator(".item")).toHaveCount(0);
+  await button(page, "Rest").click();
+  await expect(page.getByRole("dialog")).toContainText("Health");
+  await button(page, "Close").click();
+  await expect(page.locator(".date")).toHaveText("Day 1");
+  await button(page, "Hospital").click();
+  await resolve(page);
+  await expect(page.locator(".date")).toHaveText("Day 2");
+  await expect(page.locator(".trend svg")).toHaveCount(23);
+  await expect(page.locator(".item .num").first()).toHaveCSS("animation-name", "none");
+  await button(page, "More").click();
+  await button(page, "How to play").click();
+  await expect(page.getByText("Your first day")).toBeVisible();
+});
+
+test("large type, long city and commodity names, business controls and loan return", async ({
+  page,
+}) => {
+  const g = newGame("type");
+  g.city = 12;
+  g.visited.push(12);
+  g.cash = 1e9;
+  step(g, { type: "hospital" });
+  await restore(page, g);
+  await button(page, "Settings").click();
+  await page.getByLabel("Larger type").check();
+  await button(page, "Market").click();
+  for (const width of [320, 390, 768, 844, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: width === 844 ? 390 : 850 });
+    await page.waitForTimeout(100);
+    await page.screenshot({ path: "output/market-qa/large-" + width + ".png" });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      String(width),
+    ).toBeLessThanOrEqual(width);
+  }
+  await button(page, "Assets").click();
+  const card = page.locator(".catalog section").filter({ hasText: "Vending machines" });
+  await card.getByRole("button", { name: /Buy/ }).click();
+  await card.getByRole("button", { name: /Upgrade/ }).click();
+  await button(page, "Owned").click();
+  await expect(card).toContainText("Level 1");
+  await card.getByRole("button", { name: /Sell/ }).click();
+  await expect(page.getByText("No holdings in this category.")).toBeVisible();
+});
+
+test("all sort fields reverse with a keyboard and keep search results", async ({ page }) => {
+  const g = newGame("ordering");
+  g.cash = 50000;
+  step(g, { type: "hospital" });
+  for (const [id, qty] of [
+    [0, 2],
+    [18, 3],
+    [11, 1],
+  ])
+    step(g, { type: "buy", id, qty });
+  await restore(page, g);
+  await button(page, "Held").click();
+  for (const name of [
+    "Commodity",
+    "Tier",
+    "Buy price",
+    "Resale price",
+    "30 days",
+    "Day %",
+    "Held",
+    "Average cost",
+    "P/L",
+  ]) {
+    await button(page, "Search and sort").click();
+    const field = page.getByRole("dialog").getByRole("button", { name: name + " ↕", exact: true });
+    await field.press("Enter");
+    await page.keyboard.press("Escape");
+    const labels = () => page.locator(".item .name b").allTextContents();
+    const ordered = await labels();
+    expect(ordered).toHaveLength(3);
+    await button(page, name + " ↑").press("Enter");
+    expect(await labels()).toEqual(ordered.reverse());
+  }
+  await page.getByLabel("Search goods").fill("MDMA");
+  await expect(page.locator(".item")).toHaveCount(1);
 });

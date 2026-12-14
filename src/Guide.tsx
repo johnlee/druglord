@@ -2,13 +2,13 @@ import { balance as b, ranks, difficulties, type Game } from "./engine";
 export function Guide({ g }: { g: Game }) {
   return (
     <section>
-      <details>
-        <summary>How to play</summary>
+      <div>
         <h2>Your first day</h2>
         <p>
           Choose Market, compare price history and buy a few units. After a day, compare resale with what
-          you paid. Open Inventory in Market to see your holdings. Remote prices stay hidden until
-          arrival. All amounts are fictional credits.
+          you paid. Use Held to see inventory. Compare any city or open a news story. Only local trades
+          are available. Quotes change once per day. Charts keep the last 30 days. Tap a name for details
+          and the health reference. All amounts are fictional credits.
         </p>
         <p>
           Only the first trade each day earns {b.tradeXP} XP. A new city earns 5, an encounter{" "}
@@ -29,11 +29,11 @@ export function Guide({ g }: { g: Game }) {
         </p>
         <p>
           Trade volume raises heat. Each day cools it by up to {b.cooling}. Rest cools it further. Police
-          and gang encounters can injure you. Accepting a penalty protects your health but police will
-          impose a sentence. At zero health a failed Second Chance ends the career. Reach day 250 to
+          and gang encounters can injure you. Accepting a police penalty protects your health but police
+          will impose a sentence. At zero health a failed Second Chance ends the career. Reach day 250 to
           retire from Career.
         </p>
-      </details>
+      </div>
     </section>
   );
 }

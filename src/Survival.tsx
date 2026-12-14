@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { HeartPulse, Flame, Users, ArrowUpRight } from "lucide-react";
+
 import {
   active,
   team,
@@ -10,10 +10,9 @@ import {
   strength,
   condition,
   ranks,
-  used,
+  ratings,
   cities,
   threat,
-  worth,
   ledger,
   options,
   preview,
@@ -25,8 +24,8 @@ import {
   restricted,
   type Game,
 } from "./engine";
-import { cityArt, portrait, Feed, Facts, money, type Props } from "./screens";
-import { Guide } from "./Guide";
+import { cityArt, portrait, Feed, money, type Props } from "./screens";
+
 import { art, Memorial } from "./Career";
 
 export function Danger({ g }: { g: Game }) {
@@ -37,11 +36,10 @@ export function Danger({ g }: { g: Game }) {
     </span>
   );
 }
-export function Dashboard({ g, go, run }: Props) {
+export function Interlude({ g }: Props) {
   const p = preview(g),
     l = ledger(g),
-    city = cities[g.city],
-    save = rescue(g);
+    city = cities[g.city];
   if (restricted(g)) {
     const journey = g.journey;
     return (
@@ -80,116 +78,7 @@ export function Dashboard({ g, go, run }: Props) {
       </>
     );
   }
-  return (
-    <>
-      <div className="hero home" style={{ backgroundImage: cityArt(g.city) }}>
-        <small>
-          {city.region} · Day {g.day}
-        </small>
-        <h1>{city.name}</h1>
-        <p>{city.description}</p>
-        <div className="actions">
-          <button className="gold" onClick={() => go("Market")}>
-            Open market <ArrowUpRight />
-          </button>
-          <button onClick={() => go("Organization")}>Manage crew</button>
-        </div>
-      </div>
-      <div className="split">
-        <div className="stack">
-          <section>
-            <div className="row wrap">
-              <h2>
-                <HeartPulse />
-                {g.health} / {maxHealth(g)} · {condition(g)}
-              </h2>
-              <h2>
-                <Flame />
-                Heat {g.heat} / 100
-              </h2>
-            </div>
-            <p>
-              {threat(g)} · {g.heatNote}
-            </p>
-            <div className="forecast">
-              <Danger g={g} />
-              <p>
-                Health +{p.heal} · Cools to {p.after} · {money(l.net)} after income and expenses
-              </p>
-            </div>
-            <div className="dayChoices">
-              {(["rest", "hospital", "work"] as const).map((type) => {
-                const f = preview(g, type);
-                if (type === "work" && g.cash + g.bank >= b.workThreshold) return null;
-                return (
-                  <button key={type} disabled={g.cash < f.cost} onClick={() => run({ type })}>
-                    <strong>
-                      {type === "rest"
-                        ? "Rest · Free"
-                        : type === "work"
-                          ? "Work · +" + money(b.work)
-                          : "Hospital · " + money(f.cost)}
-                    </strong>
-                    <span>
-                      1 day · Health +{f.heal} · Cools to {f.after}
-                    </span>
-                    <span>
-                      Police {f.police}% · Gang {f.gang}%
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <p>
-              Second Chance ·{" "}
-              {g.cooldown
-                ? g.cooldown + " days until available"
-                : save.chance + "% at zero health · restores " + save.hp}
-            </p>
-          </section>
-          <section>
-            <h2>Recent activity</h2>
-            <p>{g.summary}</p>
-            <Feed items={g.log.slice(0, 4)} />
-          </section>
-          <Guide g={g} />
-        </div>
-        <div className="stack">
-          <section>
-            <small>Rank {g.rank + 1} / 5</small>
-            <h2>{ranks[g.rank]}</h2>
-            <progress aria-label="Rank progress" value={g.xp} max={nextXP(g)} />
-            <p>
-              {g.xp} XP{" "}
-              {g.rank < 4 ? " · " + nextXP(g) + " for " + ranks[g.rank + 1] : " · Highest rank"}
-            </p>
-            <h2>
-              <Users />
-              Strength {strength(g)} / 1,000
-            </h2>
-            <p>
-              {active(g).length} active · {team(g).length} employed · Equipment {g.equipment} ·{" "}
-              {g.arrests} arrests
-            </p>
-            <p>
-              {g.milestones.includes("Global Empire")
-                ? "Global Empire earned"
-                : "Global Empire requires Druglord and " + b.empire + " strength."}
-            </p>
-            <h2>Net worth {money(worth(g))}</h2>
-            <p>
-              Bank {money(g.bank)} · Debt {money(g.debt)} · Capacity {used(g)}/{g.capacity}
-            </p>
-          </section>
-          <section>
-            <h2>World news</h2>
-            <Feed items={g.news.slice(0, 4)} />
-          </section>
-          <Facts g={g} go={go} />
-        </div>
-      </div>
-    </>
-  );
+  return null;
 }
 export function Organization({ g, run }: Props) {
   const count = team(g).length,
@@ -199,6 +88,35 @@ export function Organization({ g, run }: Props) {
   return (
     <>
       <h1>Organization</h1>
+      <section style={{ marginBottom: "1rem" }}>
+        <h2>
+          {ranks[g.rank]} · {g.xp} XP {g.rank < 4 ? " / " + nextXP(g) : " · Highest rank"}
+        </h2>
+        <progress aria-label="Rank progress" value={Math.min(g.xp, nextXP(g))} max={nextXP(g)} />
+        <p>
+          Health {g.health}/{maxHealth(g)} · {condition(g)} · Heat {g.heat}/100 · {threat(g)} ·{" "}
+          {g.arrests} arrests
+        </p>
+        <p>
+          {g.heatNote} · <Danger g={g} />
+        </p>
+        <p>
+          Second Chance ·{" "}
+          {g.cooldown
+            ? g.cooldown + " days until available"
+            : rescue(g).chance + "% at zero health · restores " + rescue(g).hp}
+        </p>
+        {(["police", "gang"] as const).map((k) => (
+          <p key={k} className="capitalize">
+            {k} · Strength {ratings(g, k).power} · Resilience {ratings(g, k).resilience}
+          </p>
+        ))}
+        <p>
+          {g.milestones.includes("Global Empire")
+            ? "Global Empire earned"
+            : "Global Empire requires Druglord and " + b.empire + " strength."}
+        </p>
+      </section>
       <div className="split">
         <div className="stack">
           <section>
@@ -229,7 +147,7 @@ export function Organization({ g, run }: Props) {
                 if (n.cause || n.hired === !!group) return null;
                 const locked = n.rank > g.rank;
                 return (
-                  <div className="person line" key={id}>
+                  <div className="person line" key={n.id}>
                     <img src={portrait(n.portrait)} alt="" />
                     <div>
                       <small>
@@ -273,13 +191,21 @@ export function Organization({ g, run }: Props) {
             <div className="scene" style={{ backgroundImage: art("gear") }} />
             <small>Shared equipment · {g.equipment} / 8</small>
             <h2>
-              {equipment[g.equipment]} · +{g.equipment * b.gearPower}
+              Tier {g.equipment} · +{g.equipment * b.gearPower}
             </h2>
-            <p>Applies to the entire organization, including future hires.</p>
+            <p>
+              Shared by all current and future hires ·{" "}
+              {equipment
+                .slice(0, g.equipment + 1)
+                .slice(g.equipment ? 1 : 0)
+                .join(", ")}
+              .
+            </p>
             {equipment[next] ? (
               <>
                 <p>
-                  Next · {equipment[next]} · Requires {ranks[b.gearRank[next]]} · +{b.gearPower} rating
+                  Tier {next} · {equipment[next]} · Requires {ranks[b.gearRank[next]]} · +{b.gearPower}{" "}
+                  rating
                 </p>
                 <button
                   className="gold full"
@@ -364,56 +290,74 @@ export function Moment({ g, run, retire }: { g: Game; run: Props["run"]; retire:
         <>
           <h2>{e.title}</h2>
           <p>
-            {
-              (e.kind === "police"
-                ? [
-                    "The Meridian Commission opens a case. A ruling is due tonight.",
-                    "An inquiry interrupts the night shift. The Commission has raised its estimate of the losses.",
-                    "The hearing room falls quiet. The final ruling is one decision away.",
-                  ]
-                : [
-                    "A local gang claims a share of the market. The exchange falls silent.",
-                    "The lights go out above the exchange. A second demand arrives before the street goes dark.",
-                    "The night market is closing. The last few voices in the crowd fall silent.",
-                  ])[e.round - 1]
-            }
+            {e.kind === "police"
+              ? "The Meridian Commission opens a case. A ruling is due tonight."
+              : "A local gang claims a share of the market. The exchange falls silent."}
           </p>
           <small>
-            Round {e.round} / {b.rounds} · Threat {e.danger}
+            {g.difficulty} · Threat {e.danger} · {ranks[g.rank]}
           </small>
           <p>
-            Health {g.health}/{maxHealth(g)} · {active(g).length} active · Strength {strength(g)} · Heat{" "}
-            {g.heat}
+            Health {g.health}/{maxHealth(g)} · {active(g).length} active · Strength{" "}
+            {story.choices[0].power} · Resilience {story.choices[0].resilience}
           </p>
-          {e.round > 1 && (
-            <p className="bad">
-              {g.message} {e.affected.join(" · ")}
+          {(e.loss > 0 || e.items > 0 || e.affected.length > 0) && (
+            <p>
+              Earlier losses · {money(e.loss)} · {e.items} units · {e.affected.join(" · ")}
             </p>
           )}
-          <button className="full" onClick={() => run({ type: "choice", id: 0 })}>
-            Accept penalty · {money(story.fine)} {used(g) > 0 ? "and stock loss" : ""} · No injury
-            {e.kind === "police" ? " · Arrest " + Math.min(b.maxPrison, g.arrests + 1) + " d" : ""}
-          </button>
-          <button className="full" onClick={() => run({ type: "choice", id: 1 })}>
-            Take a chance · {story.chance}% clear · Otherwise −{story.damage} health
-          </button>
-          <button
-            className="full"
-            disabled={!active(g).length}
-            onClick={() => run({ type: "choice", id: 2 })}
-          >
-            Crew support · {story.support}% clear · Otherwise −{story.crewDamage} health and crew at risk
-          </button>
+          {story.choices.map((c, id) => (
+            <button
+              key={id}
+              className="full decision"
+              disabled={!c.available}
+              onClick={() => run({ type: "choice", id })}
+            >
+              <strong>
+                {c.label} {c.chance ? " · " + c.chance + "% clear" : ""}
+              </strong>
+              {id === 2 && (
+                <span>
+                  {c.hire
+                    ? c.hire.name +
+                      " · " +
+                      money(c.fee) +
+                      " now · " +
+                      money(c.hire.wage) +
+                      "/day · " +
+                      team(g).length +
+                      "/" +
+                      b.staff[g.rank] +
+                      " staff, needs one slot"
+                    : "No recruit available"}
+                </span>
+              )}
+              <span>
+                {c.chance ? "On loss · " : ""}
+                {money(c.loss)} · {c.items} units ·{" "}
+                {c.injury ? c.injury + "% risk of −" + c.damage + " health" : "No injury"}
+                {c.staffRisk ? " · " + c.staffRisk + "% staff risk" : ""}
+              </span>
+            </button>
+          ))}
           <p>
-            A failed attempt costs up to{" "}
-            {money(Math.min(g.cash, Math.ceil(story.fine * b.incident.failure)))} and can cost stock or
-            injure staff.{" "}
             {e.kind === "police"
-              ? "A third failure brings arrest."
-              : "The dispute ends after round three."}{" "}
-            Clear −{Math.min(g.heat, b.incident.clearHeat)} heat · Penalty −
+              ? "Any penalty or setback brings arrest for " +
+                Math.min(b.maxPrison, g.arrests + 1) +
+                " d. "
+              : ""}
+            Clear −{Math.min(g.heat, b.incident.clearHeat)} heat · Setback −
             {Math.min(g.heat, b.incident.penaltyHeat)} heat · Second Chance {rescue(g).chance}%
           </p>
+          <details>
+            <summary>How odds work</summary>
+            <p>
+              Difficulty scales threat. Rank and strength improve clearance. Resilience lowers injury
+              risk and damage. Active crew contribute in proportion to health and loyalty. Equipment
+              boosts both scores. Hiring adds a permanent employee immediately. Staff at risk may be
+              injured or lost.
+            </p>
+          </details>
         </>
       ) : g.report ? (
         <>

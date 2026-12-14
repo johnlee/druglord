@@ -109,18 +109,44 @@ export const cities: City[] = rows.map(([name, lat, lon, currency, rate, descrip
   pressure: 1 + ((i * 7) % 5),
   region: regions[[8, 14, 22, 30, 36, 40].findIndex((n) => i < n)],
 }));
+const businesses: [string, string, number, number][] = [
+  ["Small business", "Vending machines", 1500, 15],
+  ["Small business", "Food truck", 4000, 45],
+  ["Small business", "Laundromat", 8000, 85],
+  ["Business", "Coffee shop", 15000, 165],
+  ["Business", "Restaurant", 35000, 380],
+  ["Business", "Nightclub", 75000, 850],
+  ["Commercial", "Parking garage", 120000, 1200],
+  ["Commercial", "Shopping center", 500000, 4500],
+  ["Real estate", "Rental apartment", 25000, 150],
+  ["Real estate", "Apartment building", 250000, 1750],
+  ["Real estate", "Office tower", 1000000, 7500],
+  ["Hospitality", "Boutique hotel", 400000, 3800],
+  ["Hospitality", "Luxury resort", 2500000, 22000],
+  ["Entertainment", "Sports franchise", 10000000, 80000],
+  ["Entertainment", "Casino resort", 25000000, 225000],
+  ["Technology", "Software company", 5000000, 55000],
+  ["Technology", "Data center", 15000000, 125000],
+  ["Infrastructure", "Solar farm", 3000000, 24000],
+  ["Infrastructure", "Telecommunications company", 50000000, 400000],
+  ["Corporate", "Multinational conglomerate", 250000000, 2000000],
+];
 export const assets: Asset[] = [
   { name: "Night Courier", kind: "Vehicle", price: 1400, upkeep: 12, income: 16, rank: 0 },
   { name: "Echo Café", kind: "Business", price: 2500, upkeep: 20, income: 56, rank: 1 },
   { name: "The Atrium", kind: "Property", price: 5200, upkeep: 36, income: 94, rank: 2 },
   { name: "Blue Index", kind: "Investment", price: 7000, upkeep: 5, income: 65, rank: 3 },
   { name: "Obsidian Collection", kind: "Luxury", price: 12000, upkeep: 60, income: 290, rank: 4 },
+  ...businesses.map(([kind, name, price, net]) => {
+    const upkeep = Math.ceil(net * 0.25);
+    return { kind, name, price, upkeep, income: net + upkeep, rank: 0 };
+  }),
 ];
 export const balance = {
   cash: [6500, 5000, 4200, 3600],
   debt: 1200,
   capacity: 32,
-  volatility: [0.25, 0.29, 0.34, 0.39],
+  volatility: [0.048, 0.056, 0.062, 0.068],
   risk: [0.7, 1, 1.22, 1.45],
   progress: [0.85, 1, 1.1, 1.2],
   xp: [0, 42, 130, 250, 350],
@@ -131,11 +157,14 @@ export const balance = {
   highWorthThreshold: 20000,
   highWorthRate: 0.002,
   highWorthCap: 800,
-  priceMemory: 0.32,
+
   dailyXP: 2,
   tradeXP: 6,
   encounterXP: 4,
-  base: goods.map((_, i) => 54 + ((i * 137 + 72) % 330)),
+  base: [
+    684, 214, 456, 118, 516, 567, 305, 792, 348, 185, 321, 245, 230, 328, 206, 149, 99, 168, 92, 143, 88,
+    280, 126,
+  ],
   loan: 6000,
 
   maxHealth: [100, 110, 125, 150, 175],
@@ -152,17 +181,9 @@ export const balance = {
     base: { police: 37, gang: 29 },
     heat: 0.24,
     day: 0.09,
-    damageReduction: 0.00083,
-    baseChance: 57,
-    dangerPenalty: 0.42,
-    powerBonus: 0.058,
-    roundBonus: 6,
-    crewBonus: 15,
-    crewDamage: 0.6,
     fine: 0.12,
     failure: 0.35,
-    crewRisk: 0.65,
-    soloRisk: 0.18,
+
     detain: 0.35,
     clearHeat: 8,
     penaltyHeat: 20,
@@ -201,7 +222,7 @@ export const balance = {
   rescueCap: 75,
   legendary: 250,
   maxPrison: 5,
-  rounds: 3,
+
   gearCost: [0, 150, 300, 450, 650, 950, 1300, 2000, 3000],
   gearRank: [0, 0, 0, 1, 1, 2, 2, 3, 4],
   gearPower: 30,
@@ -210,8 +231,8 @@ export const balance = {
 };
 export const equipment = [
   "Unarmed",
-  "Pistol",
-  "Revolver",
+  "Pistol or revolver",
+  "Protective gear",
   "Shotgun",
   "Submachine Gun",
   "Rifle",

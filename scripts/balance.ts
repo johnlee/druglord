@@ -6,11 +6,13 @@ import {
   worth,
   used,
   team,
-  active,
   restricted,
-  strength,
   maxHealth,
   options,
+  cities,
+  sellPrice,
+  travel,
+  offset,
 } from "../src/engine";
 const count = Number(process.argv[2] || 200);
 const quantiles = (values: number[]) => {
@@ -35,6 +37,7 @@ for (const difficulty of difficulties)
       while (!g.ending && g.day < 250) {
         const stage = stages[g.day < 50 ? 0 : g.day < 200 ? 1 : 2];
         const { injuries, checks, rescues } = g.stats;
+        let destination = -1;
         if (!restricted(g)) {
           for (let id = 0; id < g.inventory.length; id++)
             if (g.inventory[id]) step(g, { type: "sell", id, qty: g.inventory[id] });
@@ -50,29 +53,60 @@ for (const difficulty of difficulties)
               if (!g.assets[id] && g.rank >= [0, 1, 2, 3, 4][id] && g.cash > g.values[id] + 4500)
                 step(g, { type: "asset", id });
           }
-          const id = g.prices.reduce((m, p, k) => (p / b.base[k] < g.prices[m] / b.base[m] ? k : m), 0);
-          const qty = Math.min(g.stock[id], g.capacity - used(g), Math.floor(g.cash / g.prices[id]));
-          if (qty > 0) step(g, { type: "buy", id, qty });
+          if (policy === "builder" || policy === "bold") {
+            // Compare displayed quotes only. Tomorrow's price remains unknown.
+            let best = 0,
+              item = -1,
+              units = 0;
+            const today = g.history.at(-1)!;
+            for (let city = 0; city < cities.length; city++) {
+              if (city === g.city || cities[city].rank > g.rank) continue;
+              const { cost, days } = travel(g, city);
+              for (let id = 0; id < g.prices.length; id++) {
+                const qty = Math.min(
+                  g.stock[id],
+                  g.capacity,
+                  Math.floor((g.cash - cost) / g.prices[id]),
+                );
+                const estimate =
+                  (qty * (sellPrice(g, id, today[offset(city, id)]) - g.prices[id]) - cost) / days;
+                if (qty > 0 && estimate > best) {
+                  best = estimate;
+                  destination = city;
+                  item = id;
+                  units = qty;
+                }
+              }
+            }
+            if (item >= 0) step(g, { type: "buy", id: item, qty: units });
+          }
+          if (destination < 0) {
+            const id = g.prices.reduce(
+              (m, p, k) => (p / b.base[k] < g.prices[m] / b.base[m] ? k : m),
+              0,
+            );
+            const qty = Math.min(g.stock[id], g.capacity - used(g), Math.floor(g.cash / g.prices[id]));
+            if (qty > 0) step(g, { type: "buy", id, qty });
+          }
         }
         const rest =
           policy !== "solo" &&
           policy !== "bold" &&
           (g.health < maxHealth(g) * 0.6 || g.heat > (policy === "cautious" ? 38 : 80));
-        step(g, {
-          type: restricted(g)
-            ? "advance"
-            : rest
-              ? "rest"
-              : !used(g) && g.cash < 500
-                ? "work"
-                : "advance",
-        });
+        if (destination >= 0 && !rest) step(g, { type: "travel", id: destination });
+        else
+          step(g, {
+            type: restricted(g)
+              ? "advance"
+              : rest
+                ? "rest"
+                : !used(g) && g.cash < 500
+                  ? "work"
+                  : "advance",
+          });
         while (g.encounter) {
-          const safe =
-            policy === "cautious" ||
-            (policy === "builder" &&
-              (g.health <= options(g).damage || (g.encounter.round === 3 && strength(g) < 400)));
-          step(g, { type: "choice", id: safe ? 0 : active(g).length ? 2 : 1 });
+          const safe = policy === "cautious" || (policy === "builder" && g.health <= options(g).damage);
+          step(g, { type: "choice", id: safe ? 0 : 1 });
         }
         if (g.report) step(g, { type: "ack" });
         if (g.legendary) step(g, { type: "continue" });

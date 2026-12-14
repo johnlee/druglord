@@ -19,6 +19,7 @@ import {
   travel,
   cities,
   sellPrice,
+  quoteHistory,
   maxHealth,
 } from "../src/engine";
 import { decode } from "../src/schema";
@@ -110,7 +111,7 @@ it("settles each journey day once for all destinations", () => {
     }
     expect(g.city).toBe(id);
     expect(g.day).toBe(days + 1);
-    expect(g.history[0]).toHaveLength(1);
+    expect(quoteHistory(g, id, 0)).toHaveLength(days + 1);
     expect(decode(g)).toEqual(g);
   }
 });
@@ -155,11 +156,11 @@ it("inherits gear, handles permanent crew death and capacity loss", () => {
   expect(strength(g)).toBeGreaterThan(solo);
   expect(act(g, { type: "hire", id: 5 }).npcs[5].hired).toBe(false);
   g.inventory[0] = g.capacity;
-  for (let i = 0; i < 500; i++) {
+  for (let i = 0; i < 2000; i++) {
     const x = structuredClone(g);
     x.encounter = incident(x, "gang");
     x.rng = 100000 + i * 8101;
-    step(x, { type: "choice", id: 2 });
+    step(x, { type: "choice", id: 1 });
     if (!x.npcs[0].cause) continue;
     expect(used(x)).toBeLessThanOrEqual(x.capacity);
     expect(x.capacity).toBe(b.capacity);

@@ -19,6 +19,9 @@ it("preserves legacy resources and histories and clears obsolete decisions", () 
   const old = {
     ...g,
     version: 1,
+    history: g.prices.map((p) => [p]),
+    assets: Array(5).fill(false),
+    values: g.values.slice(0, 5),
     mode: "Classic",
     limit: 30,
     day: 23,
@@ -32,7 +35,7 @@ it("preserves legacy resources and histories and clears obsolete decisions", () 
   old.npcs[0].hired = true;
   const upgraded = decode({ game: old });
   expect(upgraded).toMatchObject({
-    version: 2,
+    version: 3,
     day: 23,
     rank: 1,
     arrests: 2,

@@ -14,3 +14,11 @@ Integrated Dashboard, Market and Inventory, Travel, Organization, Assets, Career
 Validated 15 unit and integration tests and 13 Chromium journeys, lint, production build, the skill client setup capture and 3,200 simulations. Inspected desktop, tablet and phone screens including landscape. Verified offline mid-round RNG and decision restoration, double click, release and both archive paths. Physical device checks and human playtesting remain open.
 
 Final benchmark uses the recorded Global Empire timeline day, including promotions in custody. The Normal builder median was day 41. Migration mappings, balance tables, art prompts, health review and device limitations are in docs.
+
+Prompt03 requested Market as home. Reviewed both earlier briefs, the v2 decoder, design references and offline save paths. Moving to a 30-day world buffer and independent seeded world and asset streams. Current local quotes survive migration.
+
+Integrated the Market home, day confirmations, illustrated assets and one-decision encounters. The initial screenshot check caught a panorama URL resolving from the CSS bundle. Changed it to a document-relative absolute URL and added image decoding to layout tests. A test with snapshots from the older engine identified obsolete shock data in v2 imports. Rechecked ten day-61 saves with pending decisions. The first 22 engine and storage tests passed. Added large-type stress checks after finding overlapping phone labels.
+
+Prompt03 validated 14 December 2026. All 23 unit and integration checks and 17 Chromium journeys passed, along with lint and production build. Verified keyboard reversal of all nine sort fields, reduced motion, long names, day confirmations, business controls and offline reload with active news and pending incidents. Inspected desktop, tablet, landscape and phone screenshots under output/market-qa. Used the skill client with a DOM coordinate fallback for the home capture. Updated the large-text layout and the business-first catalog.
+
+The 2,000 market runs, 3,200 survival runs and eight additional investment runs are documented in docs/GAME_BALANCING.md. Normal builders reached Global Empire on median day 37 among achievers. The 30-day sample count stayed at or below 27,600. Physical device and human validation remain in docs/BACKLOG.md. No new health claims or changes to the educational catalog.

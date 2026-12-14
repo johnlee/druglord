@@ -5,3 +5,11 @@ Start solo in New York. Trade, hire, upgrade and bank within a day. Next day, Re
 Each promotion expands capacity, health, staffing and the map. Global Empire requires Druglord and an established team. Chapters describe actual progress and never impose deadlines. Death or confirmed retirement from day 250 closes the biography. Friction comes from payroll, falling prices, heat and injuries. A free recovery day and paid work allow a fresh start after insolvency.
 
 All rates, equipment scores and injuries are fictional. Public health articles stay separate and freely accessible.
+
+## Market as home
+
+The banner and financial strip always describe the player's location. Each market has a daily quote for every commodity. Orders alter cash, heat, supply and units held. The same price stays in effect until settlement. Compare cities for free and use a story to inspect its affected row. News shows change since onset, while the daily column compares consecutive days. On day one a story compares the affected quote with that day's unmodified baseline. An opening quote has no daily change.
+
+Buy and resale prices use the current difficulty spread. The average acquisition cost weights each purchase by units and follows the player between cities. Selling preserves the average of the remaining units. Potential gain uses the full quantity at the selected city's resale value. Max Buy respects money, capacity and stock. An inline confirmation previews the exact order. A separate Next day confirmation settles travel, care, work or ordinary play.
+
+World events run independently of personal incidents. One decision resolves each incident. Choosing reinforcements hires a named recruit immediately, including the joining cost and ongoing salary. Active strength raises clearance odds and resilience reduces injury probability and damage. Rank improves clearance. Only police can impose a sentence. The larger business catalog provides an optional source of income with variable values and upgrade costs.

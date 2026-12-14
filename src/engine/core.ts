@@ -1,3 +1,4 @@
+import { holding } from "./portfolio";
 import type { Game, NPC, Entry } from "./types";
 import { balance as b, assets, cities, difficulties, threats, ranks, chapters, goods } from "./data";
 const { min, max, round, floor, abs } = Math;
@@ -18,14 +19,14 @@ export function record(g: Game, a: string[], line: string, cap = 500) {
   if (a.length > cap) a.pop();
 }
 export const used = (g: Game) => sum(g.inventory);
-export const sellPrice = (g: Game, id: number) =>
-  floor(g.prices[id] * (1 - b.spread - b.spreadAdjustment[diff(g)]));
+export const sellPrice = (g: Game, id: number, price = g.prices[id]) =>
+  floor(price * (1 - b.spread - b.spreadAdjustment[diff(g)]));
 export const worth = (g: Game) =>
   g.cash +
   g.bank -
   g.debt +
   sum(g.inventory.map((q, i) => q * sellPrice(g, i))) +
-  sum(g.values.map((v, i) => (g.assets[i] ? v : 0)));
+  sum(g.values.map((v, i) => g.assets[i] * v));
 export const threat = (g: Game) => threats[min(4, floor(g.heat / 20))];
 export const nextXP = (g: Game) => round(b.xp[min(4, g.rank + 1)] * b.progress[diff(g)]);
 export function travel(g: Game, id: number) {
@@ -34,30 +35,6 @@ export function travel(g: Game, id: number) {
   const distance = Math.hypot(a.lat - c.lat, min(abs(a.lon - c.lon), 360 - abs(a.lon - c.lon)));
   return { cost: b.fare + round(distance * 1.8), days: distance < 75 ? 1 : 2 };
 }
-export function market(g: Game, reset = false) {
-  const city = cities[g.city],
-    d = diff(g);
-  g.fx = +(city.rate * (0.9 + 0.2 * random(g))).toFixed(3);
-  if (reset) g.history = goods.map(() => []);
-  const shock = roll(g, goods.length);
-  const shift = roll(g, 2) ? 1 : -1;
-  if (!reset)
-    record(g, g.news, city.name + " · " + goods[shock] + (shift === 1 ? " shortage" : " surplus"), 60);
-  for (let i = 0; i < goods.length; i++) {
-    const cycle = 1 + 0.12 * Math.sin(g.day / 6 + i) + 0.1 * Math.sin(g.city * 5 + i);
-    const base = b.base[i] * cycle * (1 + min(0.5, 0.001 * g.day)) * (g.fx / city.rate);
-    const supply = reset ? 0 : clamp((g.stock[i] - 20) * 0.007, -0.15, 0.15);
-    g.shocks[i] = (reset ? 0 : g.shocks[i] * 0.45) + (shock === i ? shift * 0.32 : 0);
-    const noise = (random(g) * 2 - 1) * b.volatility[d];
-    const quote = base * clamp(1 + noise + g.shocks[i] - supply, 0.45, 1.65);
-    const memory = g.history[i].length ? b.priceMemory : 0;
-    g.prices[i] = max(15, round(memory * (g.prices[i] ?? 0) + (1 - memory) * quote));
-    g.stock[i] = clamp(12 + roll(g, 21) - round(22 * g.shocks[i]), 2, 50);
-    g.history[i].push(g.prices[i]);
-    if (g.history[i].length > 60) g.history[i].shift();
-  }
-}
-
 export const team = (g: Game) => g.npcs.filter((n) => n.hired);
 export const status = (n: NPC) =>
   n.cause
@@ -90,8 +67,8 @@ export const credits = (x: number) => "₡" + round(x).toLocaleString("en-US");
 export function ledger(g: Game) {
   const payroll = sum(team(g).map((n) => n.wage));
   const interest = min(b.interestCap, Math.ceil(g.debt * b.interest));
-  const income = sum(assets.map((a, i) => (g.assets[i] ? a.income : 0)));
-  const upkeep = sum(assets.map((a, i) => (g.assets[i] ? a.upkeep : 0)));
+  const income = sum(assets.map((a, i) => g.assets[i] * holding(g, i).income));
+  const upkeep = sum(assets.map((a, i) => g.assets[i] * a.upkeep));
   const overhead =
     cities[g.city].expense +
     9 * g.rank +
@@ -182,24 +159,39 @@ export function capacity(g: Game) {
   for (let i = 0; excess > 0 && i < goods.length; i++) {
     const lost = min(g.inventory[i], excess);
     g.inventory[i] -= lost;
+    if (!g.inventory[i]) g.basis[i] = 0;
     excess -= lost;
   }
   return note;
 }
+const names = [
+  ["Luca Marco Pietro Enzo Paolo Matteo", "Romano Conti Rossi Russo Moretti Gallo"],
+  ["Maya Lena Nina Rosa Sofia Luna", "Reyes Silva Ortiz Vega Soto Díaz"],
+  ["Emi Yui Hana Mei Ren Yuki", "Sato Mori Ito Abe Kato Ono"],
+  ["Elias Sara Noor Karim Omar Leila", "Haddad Khalil Saleh Mansour Nasser Daher"],
+  ["Kwame Ama Kofi Yaa Kojo Adwoa", "Mensah Asare Owusu Osei Boateng Addo"],
+  ["Anil Diya Rohan Asha Neha Aditya", "Rao Sharma Shah Desai Patel Mehta"],
+  ["Claire Marc Anaïs Louis Hugo Jules", "Durand Bernard Petit Moreau Robert Blanc"],
+  ["Evan Morgan Taylor Quinn Robin Jordan", "Hayes Reed Brooks Blake Hart Wells"],
+].map((pair) => pair.map((s) => s.split(" ")));
+export function identity(g: Game, i: number, existing = g.npcs) {
+  const taken = new Set(existing.map((n) => n.name));
+  const faces = new Set(existing.filter((n) => !n.cause).map((n) => n.portrait));
+  let portrait = roll(g, 45);
+  while (faces.has(portrait)) portrait = (portrait + 1) % 45;
+  const [first, last] = pick(g, names);
+  let name = pick(g, first) + " " + pick(g, last);
+  for (let retry = 0; taken.has(name); retry++) {
+    name = pick(g, first) + " " + pick(g, last);
+    if (retry >= 8)
+      name +=
+        " " + Array.from({ length: 1 + Math.floor((retry - 8) / 8) }, () => pick(g, last)).join(" ");
+  }
+  return { name, portrait, id: "crew-" + i };
+}
 export function recruit(g: Game, i: number, rank: number): NPC {
-  const first = pick(
-    g,
-    "Eden Alex Rowan Sam Ray Ren Jamie Jordan Kai Taylor Val Robin Riley Morgan Quinn Jules".split(" "),
-  );
-  const last = pick(
-    g,
-    "Vale Bell Xu Cruz Park Blake Han Morse Knox Grey Duval Chen Reed Moss Song".split(" "),
-  );
-  let name = first + " " + last;
-  if (g.npcs.some((n) => n.name === name)) name += " " + (i + 1);
   return {
-    name,
-    portrait: i % 12,
+    ...identity(g, i),
     personality: pick(g, ["Quiet", "Candid", "Loyal", "Ambitious", "Patient"]),
     loyalty: 70 + roll(g, 21),
     history: [],

@@ -1,3 +1,10 @@
+# 1.1 · Market redesign
+
+- Replaced Dashboard with Market, direct order previews, 40-city comparison, weighted costs, interactive charts and a shared Next day confirmation.
+- Added seeded world news and price recovery, 20 additional businesses, portfolio upgrades and 33 additional portraits.
+- Simplified encounters to one decision, including immediate hiring. Preserved old slots, archives, active decisions and equipment ratings through snapshot v3.
+- Expanded balance runs, responsive checks and offline tests. See docs/GAME_BALANCING.md for the measured results.
+
 # Version 1 · Survival redesign
 
 - Replaced timed campaigns, skills, factions and achievements with one endless career, rank benefits, daily danger previews and a visual timeline.

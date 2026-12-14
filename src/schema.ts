@@ -1,5 +1,9 @@
 import {
   newGame,
+  assets,
+  market,
+  offset,
+  identity,
   type Game,
   type NPC,
   used,
@@ -30,6 +34,8 @@ const integer = (x: number, max = Number.MAX_SAFE_INTEGER) =>
   Number.isSafeInteger(x) && x >= 0 && x <= max;
 const pattern = {
   ...sample,
+  activity: [{ day: 0, title: "", amount: 0 }],
+  events: [{ city: 0, good: 0, start: 0, duration: 0, scale: 0, curve: 0, baseline: 0, cause: "" }],
   visited: [0],
   unlocked: [0],
   timeline: [
@@ -50,7 +56,7 @@ const pattern = {
 export function valid(g: Game) {
   if (
     !matches({ ...g, journey: null, ending: null, encounter: null }, pattern) ||
-    g.version !== 2 ||
+    g.version !== 3 ||
     !g.id ||
     !difficulties.includes(g.difficulty)
   )
@@ -75,25 +81,53 @@ export function valid(g: Game) {
     return false;
   if (g.ending !== null && typeof g.ending !== "string") return false;
   if (
-    g.assets.length !== 5 ||
-    g.values.length !== 5 ||
+    g.assets.length !== assets.length ||
+    g.upgrades.length !== assets.length ||
+    !g.assets.every(
+      (q, i) => integer(q, i < 5 ? 1 : 1e9) && integer(g.upgrades[i], i < 5 || !q ? 0 : 3),
+    ) ||
+    g.values.length !== assets.length ||
     !g.values.every((v) => integer(v) && v > 0) ||
     !g.worthHistory.length ||
     g.worthHistory.length > 365
   )
     return false;
   if (
-    ![g.basis, g.inventory, g.stock, g.history, g.prices, g.shocks].every((a) => a.length === 23) ||
-    !g.history.every((h) => h.length && h.length <= 60) ||
+    ![g.basis, g.inventory, g.stock, g.prices].every((a) => a.length === 23) ||
+    !g.history.length ||
+    g.history.length > Math.min(g.day, 30) ||
+    !g.history.every(
+      (h, j) => h.length === 920 && h.every((v) => integer(v) && (v > 0 || j < g.history.length - 1)),
+    ) ||
+    !g.prices.every((v, i) => v === g.history.at(-1)![offset(g.city, i)]) ||
+    !g.basis.every((v) => v >= 0) ||
+    g.events.length > 1200 ||
+    g.activity.length > 100 ||
+    !g.events.every(
+      (e) =>
+        integer(e.city, 39) &&
+        integer(e.good, 22) &&
+        integer(e.start, g.day) &&
+        e.start >= 1 &&
+        integer(e.duration, 8) &&
+        e.duration >= 3 &&
+        e.baseline > 0 &&
+        e.curve > 0 &&
+        e.scale > -0.9 &&
+        e.scale < 2,
+    ) ||
     !g.prices.every((v) => integer(v) && v > 0) ||
     ![...g.inventory, ...g.stock].every((v) => integer(v))
   )
     return false;
   if (
     g.npcs.length < 12 ||
+    new Set(g.npcs.map((n) => n.id)).size !== g.npcs.length ||
+    new Set(g.npcs.filter((n) => !n.cause).map((n) => n.portrait)).size !==
+      g.npcs.filter((n) => !n.cause).length ||
     !g.npcs.every(
       (n) =>
-        integer(n.portrait, 11) &&
+        integer(n.portrait, 44) &&
         integer(n.rank, 4) &&
         integer(n.health, 100) &&
         integer(n.loyalty, 100) &&
@@ -141,7 +175,7 @@ export function valid(g: Game) {
     }) ||
       !e.participants.every((i) => integer(i, g.npcs.length - 1)) ||
       !["police", "gang"].includes(e.kind) ||
-      !integer(e.round, b.rounds) ||
+      !integer(e.round, 1) ||
       e.round < 1 ||
       j ||
       g.prison ||
@@ -209,7 +243,6 @@ function migrate(old: Legacy) {
     "turnover",
     "arrests",
     "fx",
-    "shocks",
   ] as const)
     Object.assign(g, { [key]: old[key] });
   g.unlocked = old.version === 0 ? [] : old.unlocked;
@@ -222,6 +255,7 @@ function migrate(old: Legacy) {
     const { name, portrait, personality, loyalty, history, hired, rank, wage } = n;
     Object.assign(g.npcs[i], { name, portrait, personality, loyalty, history, hired, rank, wage });
   });
+  upgrade(g);
   g.stats.peak = Math.max(worth(g), ...g.worthHistory);
   g.stats.power = strength(g);
   g.stats.best = position(g.stats.power);
@@ -229,10 +263,59 @@ function migrate(old: Legacy) {
   g.legendary = g.day >= b.legendary && !g.ending;
   return g;
 }
+function upgrade(g: Game) {
+  if (
+    ![5, assets.length].includes(g.assets.length) ||
+    g.values.length !== g.assets.length ||
+    g.history.length !== 23 ||
+    !g.history.every((h) => h.length && h.length <= 60)
+  )
+    throw Error("Invalid legacy snapshot");
+  g.version = 3;
+  Reflect.deleteProperty(g, "shocks");
+  if (typeof g.seed !== "string" || !integer(g.rng, 2 ** 32 - 1) || !g.rng)
+    throw Error("Invalid cursor");
+  g.assets = assets.map((_, i) => Number(g.assets[i] ?? 0));
+  g.values = assets.map((a, i) => g.values[i] ?? a.price);
+  g.upgrades = assets.map(() => 0);
+  g.activity = [];
+  g.events = [];
+  if (g.encounter) g.encounter.round = 1;
+  g.basis = g.basis.map((v, i) => (g.inventory[i] ? v : 0));
+  const series = g.history;
+  g.history = [];
+  for (let age = Math.min(29, g.day - 1, Math.max(...series.map((h) => h.length)) - 1); age > 0; age--) {
+    const row = Array(920).fill(0);
+    series.forEach((h, i) => {
+      row[offset(g.city, i)] = h.at(-age - 1) ?? 0;
+    });
+    g.history.push(row);
+  }
+  const fx = g.fx;
+  market(g, true);
+  g.fx = fx;
+  const cursor = g.rng;
+  const assigned: NPC[] = [];
+  for (const [i, n] of g.npcs.entries()) {
+    n.id = "crew-" + i;
+    if (!n.cause && assigned.some((other) => !other.cause && other.portrait === n.portrait)) {
+      if (assigned.filter((x) => !x.cause).length >= 45) throw Error("Invalid roster");
+      n.portrait = identity(g, i, assigned).portrait;
+    }
+    assigned.push(n);
+  }
+  g.rng = cursor;
+  return g;
+}
 export function decode(input: unknown): Game {
   if (!input || typeof input !== "object") throw Error("Unknown file");
   const raw = ("game" in input ? input.game : input) as Game | Legacy;
-  const game = raw.version === 0 || raw.version === 1 ? migrate(raw) : (raw as Game);
+  const game =
+    raw.version === 0 || raw.version === 1
+      ? migrate(structuredClone(raw))
+      : raw.version === 2
+        ? upgrade(structuredClone(raw) as Game)
+        : (raw as Game);
   if (!valid(game)) throw Error("Invalid save");
   return game;
 }

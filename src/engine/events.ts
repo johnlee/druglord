@@ -1,7 +1,10 @@
+import { activity } from "./markets";
 import type { Game, Encounter } from "./types";
 import { balance as b, cities } from "./data";
 import {
   active,
+  team,
+  status,
   clamp,
   credits,
   diff,
@@ -92,28 +95,75 @@ function secondChance(g: Game, e: Encounter) {
     " · 1 recovery day"
   );
 }
+export function ratings(g: Game, kind: Encounter["kind"], crew = active(g)) {
+  const police = kind === "police";
+  let power = g.equipment * b.gearPower,
+    resilience = power * 0.7;
+  for (const n of crew) {
+    const weight = (n.health * n.loyalty) / 10000;
+    power += (n.strength + n.level) * weight * (police ? 1.55 : 1.8);
+    resilience += (n.resilience + n.level) * weight * (police ? 2 : 2.2);
+  }
+  return { power: Math.round(power), resilience: Math.round(resilience) };
+}
 export function options(g: Game) {
-  const e = g.encounter!;
-  const power = strength(g);
+  const e = g.encounter!,
+    police = e.kind === "police";
+  const count = team(g).length;
+  const recruit = g.npcs.find((n) => !n.hired && status(n) === "Available" && n.rank <= g.rank);
   const fine = Math.ceil((g.cash + g.bank) * rules.fine) + e.danger * 2;
-  const damage = Math.max(4, Math.round(e.danger * (1 - power * rules.damageReduction)));
-  const chance = clamp(
-    Math.round(
-      rules.baseChance -
-        e.danger * rules.dangerPenalty +
-        power * rules.powerBonus +
-        rules.roundBonus * (e.round - 1),
-    ),
-    12,
-    92,
-  );
-  return {
-    fine,
-    damage,
-    chance,
-    support: Math.min(95, chance + rules.crewBonus),
-    crewDamage: Math.ceil(damage * rules.crewDamage),
-  };
+  const units = g.inventory.find(Boolean) ?? 0;
+  const choices = (
+    police
+      ? ["Accept penalty", "Appeal", "Hire reinforcements"]
+      : ["Run", "Fight", "Hire reinforcements"]
+  ).map((label, id) => {
+    const hire = id === 2 ? recruit : undefined;
+    const fee = hire ? hire.wage * 3 : 0;
+    const crew = active(g);
+    if (hire) crew.push(hire);
+    const { power, resilience } = ratings(g, e.kind, crew);
+    const accept = police && id === 0;
+    const chance = accept
+      ? 0
+      : Math.round(
+          1000 /
+            (1 +
+              Math.exp(
+                e.danger * 0.022 -
+                  0.72 -
+                  g.rank * 0.22 -
+                  (2.8 * power) / (power + 440) -
+                  [0, 0.36, 0.84][id],
+              )),
+        ) / 10;
+    const protection = resilience / (resilience + 300);
+    const injury = accept ? 0 : Math.round([50, 94, 72][id] * (1 - 0.86 * protection));
+    const damage = accept
+      ? 0
+      : Math.max(4, Math.round(e.danger * [0.76, 1, 0.85][id] * (1 - 0.86 * protection)));
+    const loss = accept
+      ? fine
+      : Math.max(0, Math.min(g.cash - fee, Math.ceil(fine * (id ? rules.failure : 0.65))));
+    const staffRisk =
+      accept || !crew.length ? 0 : Math.round([14, 37, 24][id] * (1 - 0.65 * protection));
+    const available = id !== 2 || (!!hire && count < b.staff[g.rank] && g.cash >= fee);
+    return {
+      label,
+      hire,
+      fee,
+      available,
+      chance,
+      damage,
+      injury,
+      staffRisk,
+      loss,
+      items: Math.ceil(units / (id ? 5 : 3)),
+      power,
+      resilience,
+    };
+  });
+  return { fine, choices, chance: choices[1].chance, damage: choices[1].damage };
 }
 function casualty(g: Game, e: Encounter) {
   const n = pick(g, active(g));
@@ -138,43 +188,45 @@ function casualty(g: Game, e: Encounter) {
 }
 export function resolve(g: Game, id: number) {
   const e = g.encounter!;
-  const police = e.kind === "police",
-    support = id === 2;
-  if (id > 2 || (support && !active(g).length)) return;
-  const { fine, damage, chance, support: boost, crewDamage } = options(g);
-  const success = id !== 0 && random(g) * 100 < (support ? boost : chance);
+  const choice = options(g).choices[id];
+  if (!choice?.available) return false;
+  const { hire, fee, loss, items, injury, damage, staffRisk, chance } = choice;
+  const police = e.kind === "police";
+  if (hire) {
+    hire.hired = true;
+    g.stats.hires++;
+    g.cash -= fee;
+    e.participants.push(g.npcs.indexOf(hire));
+    e.affected.push("Hired " + hire.name + " · " + credits(fee));
+    record(g, hire.history, "Joined during " + e.title);
+    entry(g, "Hired " + hire.name, credits(fee), "Organization", "p" + hire.portrait);
+    capacity(g);
+  }
+  const success = random(g) * 100 < chance;
+  let result =
+    choice.label + " · " + (success ? "Cleared" : !id && police ? "Penalty accepted" : "Setback");
   const before = used(g);
-  let result = success
-    ? e.round === 1
-      ? "Cleared"
-      : "Cleared after " + e.round + " rounds"
-    : id === 0
-      ? "Penalty accepted"
-      : "Setback";
   if (!success) {
-    const loss = id === 0 ? fine : Math.min(g.cash, Math.ceil(fine * rules.failure));
     e.loss += loss;
     g.cash -= loss;
     const item = g.inventory.findIndex(Boolean);
-    if (item >= 0) g.inventory[item] -= Math.ceil(g.inventory[item] / (id === 0 ? 3 : 5));
-    if (id !== 0) {
-      const hit = Math.min(g.health, support ? crewDamage : damage);
+    if (item >= 0) {
+      g.inventory[item] -= items;
+      if (!g.inventory[item]) g.basis[item] = 0;
+    }
+    if (random(g) * 100 < injury) {
+      const hit = Math.min(g.health, damage);
       g.health -= hit;
       g.stats.injuries++;
       result += " · −" + hit + " health";
-      if (active(g).length && random(g) < (support ? rules.crewRisk : rules.soloRisk)) casualty(g, e);
     }
+    if (random(g) * 100 < staffRisk) casualty(g, e);
     e.items += before - used(g);
-    if (police && (!id || (g.health > 0 && e.round === b.rounds))) {
+    if (police && g.health > 0) {
       g.arrests++;
       g.prison = Math.min(g.arrests, b.maxPrison);
       result += " · Arrest " + g.arrests + " · Imprisoned " + g.prison + " d";
       record(g, g.crimes, e.title + " · " + result);
-    }
-    if (id && g.health > 0 && e.round < b.rounds) {
-      e.round++;
-      g.message = result + " · Lost " + credits(loss) + " · " + e.items + " units lost so far";
-      return;
     }
   }
   const recovery = g.health === 0 ? secondChance(g, e) : "";
@@ -207,5 +259,8 @@ export function resolve(g: Game, id: number) {
   );
   g.report = title + " — " + detail;
   g.message = g.report;
+  activity(g, (police ? "Police" : "Gang") + " · " + result, -e.loss - fee);
+  record(g, g.transactions, g.report);
   g.encounter = null;
+  return true;
 }

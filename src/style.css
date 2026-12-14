@@ -283,68 +283,13 @@ footer svg {
   min-height: 100svh;
   background: #0c1114f2;
 }
-.shell {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-}
-aside {
-  background: #10171a;
-  border-right: 1px solid var(--line);
-  padding: 2.1rem 1rem;
-  position: sticky;
-  top: 0;
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  overflow: auto;
-}
-aside .brand {
-  margin: 0 auto 2.1rem;
-}
-nav {
-  flex: 1;
-}
-aside button {
-  width: 100%;
-  background: transparent;
-  justify-content: flex-start;
-  border: none;
-  padding: 0.77rem 1rem;
-  gap: 1rem;
-  color: #bbc5c9;
-  margin: 0.12rem 0;
-}
-aside button.active {
-  box-shadow: inset 3px 0 var(--gold);
-}
-header,
 .row,
 .actions,
 .metrics,
-.quote,
-.person,
-header span {
+.person {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-}
-header {
-  background: #0f1518f5;
-  z-index: 4;
-  position: sticky;
-  top: 0;
-  padding: 0.94rem 3vw;
-  border-bottom: 1px solid var(--line);
-  gap: 2vw;
-  font-weight: 750;
-  backdrop-filter: blur(14px);
-}
-header b {
-  margin-left: auto;
-}
-header span {
-  gap: 0.45rem;
-  white-space: nowrap;
 }
 main {
   max-width: 1420px;
@@ -487,45 +432,6 @@ progress {
 .feed p:first-child {
   border: none;
 }
-.quote,
-button.quote {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 4rem 4rem 2.7rem;
-  gap: 0.4rem;
-  text-align: right;
-  background: none;
-  border: none;
-  border-bottom: 1px solid var(--line);
-  width: 100%;
-  padding: 0.85rem 0.25rem;
-  border-radius: 0;
-}
-.quote small {
-  display: block;
-  letter-spacing: 0.06em;
-}
-.quote > *:first-child {
-  text-align: left;
-  display: flex;
-  gap: 0.65rem;
-  align-items: center;
-  overflow-wrap: anywhere;
-}
-.quote svg {
-  flex: none;
-  color: var(--gold);
-}
-.sideTrade {
-  position: sticky;
-  top: 105px;
-}
-.split:has(.sideTrade) > .stack {
-  position: sticky;
-  top: 105px;
-}
-.trade label input {
-  width: 110px;
-}
 .world {
   width: 100%;
   background: #091417 url(/world.svg) top / 100% auto no-repeat;
@@ -588,11 +494,7 @@ dialog details {
   bottom: auto;
   pointer-events: auto;
 }
-.mobile,
-.bottom,
-.inlineTrade {
-  display: none;
-}
+
 .large {
   font-size: 115%;
 }
@@ -613,64 +515,7 @@ dialog details {
     transition: none !important;
   }
 }
-@media (max-width: 1120px) {
-  .shell {
-    grid-template-columns: 184px minmax(0, 1fr);
-  }
-  aside {
-    padding: 1.4rem 0.5rem;
-  }
-  aside .brand {
-    font-size: 2.2rem;
-  }
-  main,
-  header {
-    padding-left: 2vw;
-    padding-right: 2vw;
-  }
-  .split {
-    grid-template-columns: minmax(0, 1fr) minmax(290px, 0.8fr);
-  }
-}
 @media (max-width: 980px) {
-  .shell {
-    display: block;
-  }
-  aside {
-    display: none;
-    position: fixed;
-    z-index: 12;
-    width: min(84vw, 300px);
-    box-shadow: 0 0 0 100vw #000a;
-    padding-top: max(1rem, env(safe-area-inset-top));
-  }
-  aside.show,
-  .mobile,
-  .bottom {
-    display: flex;
-  }
-  .bottom {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 7;
-    background: #11191d;
-    border-top: 1px solid var(--line);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  .bottom button {
-    flex-direction: column;
-    font-size: 0.72rem;
-    gap: 4px;
-    flex: 1;
-    border: none;
-    background: none;
-    padding: 0.6rem 0;
-  }
-  header {
-    padding-top: max(0.6rem, env(safe-area-inset-top));
-  }
   main {
     padding-bottom: calc(6rem + env(safe-area-inset-bottom));
   }
@@ -679,18 +524,8 @@ dialog details {
   .split {
     grid-template-columns: minmax(0, 1fr);
   }
-  .desktop,
-  .sideTrade {
+  .desktop {
     display: none;
-  }
-  .inlineTrade {
-    display: block;
-  }
-  .split:has(.sideTrade) > .stack {
-    position: static;
-  }
-  .trade {
-    background: #101719;
   }
   .titleScreen {
     background-position: 67% center;
@@ -719,24 +554,7 @@ dialog details {
   .choices {
     max-width: 85vw;
   }
-  header {
-    gap: 2.2vw;
-    font-size: clamp(0.67rem, 2.9vw, 0.86rem);
-    padding-bottom: 0.6rem;
-  }
-  header span {
-    gap: 0.2rem;
-  }
-  header svg.lucide {
-    width: 1rem;
-  }
-  header button.gold {
-    padding: 0.5rem 0.65rem;
-    gap: 0.3rem;
-  }
-  header button svg {
-    display: none !important;
-  }
+
   main {
     padding-top: 1rem;
   }
@@ -752,14 +570,7 @@ dialog details {
   section {
     padding: 1rem;
   }
-  .quote,
-  button.quote {
-    grid-template-columns: minmax(0, 1fr) 3rem 3rem 2rem;
-    font-size: 0.82rem;
-  }
-  .quote > *:first-child {
-    gap: 0.35rem;
-  }
+
   .row input {
     width: 55%;
   }
@@ -782,13 +593,7 @@ dialog details {
   .choices button {
     min-height: 6.4svh;
   }
-  header b {
-    margin-left: 0;
-  }
-  header {
-    justify-content: space-between;
-    gap: 0.28rem;
-  }
+
   .hero {
     padding: 0.95rem;
   }
@@ -828,52 +633,15 @@ dialog details {
   }
 }
 
-header {
-  flex-wrap: wrap;
-  row-gap: 4px;
-  padding-block: 0.6rem;
-}
 .risk {
   color: var(--gold);
   font-size: 0.84rem;
 }
-header .risk {
-  flex-basis: 100%;
-  justify-content: flex-end;
-  font-size: 0.75rem;
-}
+
 .wrap {
   flex-wrap: wrap;
 }
-.forecast {
-  padding: 0.7rem 1rem;
-  background: #0c1418;
-  border-left: 2px solid var(--gold);
-  margin-bottom: 0.9rem;
-}
-.forecast p {
-  margin: 0;
-}
-.dayChoices {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
-  gap: 0.6rem;
-}
-.dayChoices button {
-  flex-direction: column;
-  gap: 0.18rem;
-  align-items: flex-start;
-  padding: 0.8rem;
-  font-size: 0.84rem;
-}
-.dayChoices span {
-  color: var(--dim);
-  font-size: 0.78rem;
-}
-.dayChoices strong {
-  color: var(--gold);
-  font-size: 0.94rem;
-}
+
 .upgrades {
   grid-row: 1;
   grid-column: 2;
@@ -933,41 +701,7 @@ dialog::backdrop {
   .upgrades {
     grid-column: 1;
   }
-  header .risk {
-    justify-content: center;
-    font-size: 0.71rem;
-  }
-  header span.desktop {
-    display: none;
-  }
-  .hero.home {
-    min-height: 0;
-    padding: 1rem;
-    margin-bottom: 0.7rem;
-  }
-  .home h1 {
-    font-size: 3rem;
-  }
-  .home p {
-    margin-block: 0.3rem;
-    font-size: 0.82rem;
-  }
-  .home .actions {
-    margin: 0.3rem 0 0;
-  }
-  .dayChoices {
-    grid-template-columns: 1fr 1fr;
-    gap: 0.4rem;
-  }
-  .dayChoices button {
-    padding: 0.55rem;
-  }
-  .dayChoices span {
-    font-size: 0.73rem;
-  }
-  .dayChoices strong {
-    font-size: 0.84rem;
-  }
+
   .person img {
     max-width: 24%;
   }
@@ -979,37 +713,8 @@ dialog::backdrop {
   dialog .scene {
     height: 70px;
   }
-  header {
-    position: relative;
-  }
-  .hero.home {
-    padding: 1rem;
-    min-height: 0;
-  }
-  .home h1 {
-    font-size: 2.7rem;
-  }
-  .hero.home p {
-    margin: 0.2rem 0;
-  }
-  .home .actions {
-    margin: 0.25rem 0;
-  }
+
   .titleScreen {
     padding-block: 4rem;
-  }
-}
-@media (max-width: 370px) {
-  header button.gold {
-    padding: 0.35rem;
-  }
-  .bottom button {
-    font-size: 0.63rem;
-  }
-  .quote svg {
-    display: none;
-  }
-  .dayChoices {
-    grid-template-columns: 1fr;
   }
 }

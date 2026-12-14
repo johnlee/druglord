@@ -19,7 +19,10 @@ export type Asset = {
   rank: number;
 };
 export type Game = {
-  version: 2;
+  version: 3;
+  events: MarketEvent[];
+  activity: { day: number; title: string; amount: number }[];
+  upgrades: number[];
   id: string;
   legacy: boolean;
   earlier: string[];
@@ -68,7 +71,7 @@ export type Game = {
   stock: number[];
   history: number[][];
   worthHistory: number[];
-  assets: boolean[];
+  assets: number[];
   values: number[];
   npcs: NPC[];
   log: string[];
@@ -84,12 +87,11 @@ export type Game = {
   turnover: number;
   arrests: number;
   fx: number;
-  shocks: number[];
 };
 export type Action =
-  | { type: "buy" | "sell"; id: number; qty: number }
+  | { type: "buy" | "sell"; city?: number; id: number; qty: number }
   | { type: "deposit" | "withdraw" | "borrow" | "repay"; qty: number }
-  | { type: "travel" | "hire" | "dismiss" | "asset" | "choice"; id: number }
+  | { type: "travel" | "hire" | "dismiss" | "improve" | "divest" | "asset" | "choice"; id: number }
   | { type: "advance" | "retire" | "rest" | "hospital" | "work" | "upgrade" | "continue" | "ack" };
 export type Entry = {
   day: number;
@@ -103,7 +105,18 @@ export type Entry = {
   category: "Milestones" | "Organization" | "Encounters" | "Finances";
   art: string;
 };
+export type MarketEvent = {
+  city: number;
+  good: number;
+  start: number;
+  duration: number;
+  scale: number;
+  curve: number;
+  cause: string;
+  baseline: number;
+};
 export type NPC = {
+  id: string;
   name: string;
   portrait: number;
   personality: string;

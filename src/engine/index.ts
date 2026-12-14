@@ -1,15 +1,12 @@
 import type { Game, Action } from "./types";
 import { balance as b, assets, cities, difficulties, goods, ranks, equipment } from "./data";
 import {
-  active,
   capacity,
   chapter,
-  clamp,
   credits,
   develop,
   entry,
   ledger,
-  market,
   nextXP,
   once,
   position,
@@ -27,18 +24,25 @@ import {
   worth,
 } from "./core";
 import { incident, resolve } from "./events";
+import { activity, market } from "./markets";
+import { holding, revalue } from "./portfolio";
+export * from "./portfolio";
+export * from "./markets";
 export * from "./data";
 export * from "./types";
 export * from "./core";
 export * from "./events";
-const { min, max, round, floor } = Math;
+const { min, max } = Math;
 export function newGame(seed: string, difficulty = "Normal", id = seed + "-" + difficulty): Game {
   const d = difficulties.indexOf(difficulty);
   if (d < 0) throw Error("Invalid difficulty");
   let rng = 2166136261;
   for (const c of seed) rng = Math.imul(rng ^ c.charCodeAt(0), 16777619) >>> 0;
   const g: Game = {
-    version: 2,
+    version: 3,
+    events: [],
+    activity: [],
+    upgrades: assets.map(() => 0),
     id,
     legacy: false,
     earlier: [],
@@ -86,7 +90,7 @@ export function newGame(seed: string, difficulty = "Normal", id = seed + "-" + d
     stock: [],
     history: [],
     worthHistory: [],
-    assets: assets.map(() => false),
+    assets: assets.map(() => 0),
     values: assets.map((a) => a.price),
     npcs: [],
     log: [],
@@ -102,10 +106,10 @@ export function newGame(seed: string, difficulty = "Normal", id = seed + "-" + d
     turnover: 0,
     arrests: 0,
     fx: 1,
-    shocks: [],
   };
   for (let i = 0; i < 18; i++) g.npcs.push(recruit(g, i, i % 5));
-  market(g, true);
+  market(g);
+  activity(g, "Arrived in New York");
   g.stats.peak = worth(g);
   g.worthHistory.push(worth(g));
   chapter(g);
@@ -161,11 +165,14 @@ function tick(g: Game, action: string) {
   g.xp += b.dailyXP;
   g.traded = false;
   g.volume = 0;
+  activity(g, label + " · daily net", net - p.cost);
+  record(g, g.transactions, g.summary);
   g.day++;
   develop(g);
   const arrival = journey && --journey.remaining === 0;
   if (arrival) {
     g.city = journey.id;
+    activity(g, "Arrived in " + cities[g.city].name);
     g.journey = null;
     if (!g.visited.includes(g.city)) {
       g.visited.push(g.city);
@@ -175,14 +182,8 @@ function tick(g: Game, action: string) {
     if (cities[g.city].currency !== "USD") once(g, "First international trip", g.message);
     if (g.visited.length === 40) once(g, "All 40 cities visited", g.message);
   }
-  market(g, !!arrival);
-  for (let i = 0; i < assets.length; i++)
-    g.values[i] = clamp(
-      round(g.values[i] * (0.95 + 0.1 * random(g))),
-      assets[i].price * 0.6,
-      assets[i].price * 2,
-    );
-
+  market(g);
+  revalue(g);
   g.worthHistory.push(worth(g));
   if (g.worthHistory.length > 365) g.worthHistory.shift();
   if (action === "hospital") entry(g, "Hospital stay", g.message, "Milestones", "hospital");
@@ -268,26 +269,24 @@ export function step(g: Game, a: Action) {
     case "buy":
     case "sell": {
       const buy = a.type === "buy";
+      if (a.city !== undefined && a.city !== g.city) return fail("Remote markets are view-only");
       if (!goods[i]) return fail("Unknown item");
       const total = q * (buy ? g.prices[i] : sellPrice(g, i));
       if (buy && (g.cash < total || used(g) + q > g.capacity || g.stock[i] < q))
         return fail("Check cash, stock and capacity");
       if (!buy && g.inventory[i] < q) return fail("Insufficient holdings");
 
-      if (buy) g.basis[i] = (g.basis[i] * g.inventory[i] + total) / (g.inventory[i] + q);
-      const profit = !buy && g.basis[i] > 0 && sellPrice(g, i) > g.basis[i];
+      if (buy && (!g.inventory[i] || g.basis[i] > 0))
+        g.basis[i] = (g.basis[i] * g.inventory[i] + total) / (g.inventory[i] + q);
+      const profit = !buy && g.basis[i] > 0 ? total - g.basis[i] * q : 0;
       g.cash += buy ? -total : total;
       g.inventory[i] += buy ? q : -q;
+      if (!g.inventory[i]) g.basis[i] = 0;
+      activity(g, (buy ? "Bought " : "Sold ") + q + " " + goods[i], buy ? -total : total);
       g.stock[i] += buy ? -q : q;
       g.turnover += total;
 
-      if (profit)
-        once(
-          g,
-          "First profitable trade",
-          goods[i] + " · " + credits(total - g.basis[i] * q),
-          "Finances",
-        );
+      if (profit > 0) once(g, "First profitable trade", goods[i] + " · " + credits(profit), "Finances");
       const heat = tradeHeat(g, q);
       if (g.heat !== heat) g.heatNote = "Trading · " + g.heat + " → " + heat;
       g.heat = heat;
@@ -320,27 +319,33 @@ export function step(g: Game, a: Action) {
         g.cash += q;
       }
       g.message = a.type + " · " + credits(q);
+      activity(g, a.type, ["deposit", "repay"].includes(a.type) ? -q : q);
       record(g, g.transactions, g.message);
       break;
-    case "asset": {
-      if (!assets[i] || assets[i].rank > g.rank) return fail("Rank locked");
-      if (g.assets[i] && i === 0 && used(g) > g.capacity - b.vehicleCapacity)
+    case "asset":
+    case "divest":
+    case "improve": {
+      const asset = assets[i];
+      if (!asset || asset.rank > g.rank) return fail("Rank locked");
+      const { qty, level, purchase, upgrade, resale } = holding(g, i);
+      const sell = a.type === "divest",
+        improve = a.type === "improve";
+      if ((sell || improve) && !qty) return fail("No holdings");
+      if (!sell && !improve && qty && i < 5) return fail("Already owned");
+      if (improve && (i < 5 || level >= 3)) return fail("Unavailable");
+      if (sell && i === 0 && used(g) > g.capacity - b.vehicleCapacity)
         return fail("Free capacity before selling");
-      if (!g.assets[i] && g.cash < g.values[i]) return fail("Insufficient funds");
-      g.assets[i] = !g.assets[i];
-      g.cash += g.assets[i] ? -g.values[i] : floor(0.82 * g.values[i]);
-
+      const amount = sell ? resale : improve ? -upgrade : -purchase;
+      if (g.cash + amount < 0) return fail("Insufficient funds");
+      g.cash += amount;
+      if (improve) g.upgrades[i]++;
+      else g.assets[i] += sell ? -1 : 1;
+      if (!g.assets[i]) g.upgrades[i] = 0;
       capacity(g);
-      g.message = (g.assets[i] ? "Acquired " : "Sold ") + assets[i].name;
-
-      entry(
-        g,
-        g.message,
-        credits(g.assets[i] ? g.values[i] : floor(0.82 * g.values[i])),
-        "Finances",
-        "assets",
-      );
-      record(g, g.transactions, g.message);
+      g.message = (sell ? "Sold " : improve ? "Improved " : "Acquired ") + asset.name;
+      activity(g, g.message, amount);
+      entry(g, g.message, credits(amount), "Finances", "assets");
+      record(g, g.transactions, g.message + " · " + credits(amount));
       break;
     }
     case "travel": {
@@ -349,6 +354,7 @@ export function step(g: Game, a: Action) {
       const { cost, days } = travel(g, i);
       if (cost > g.cash) return fail("Insufficient funds");
       g.cash -= cost;
+      activity(g, "Fare to " + cities[i].name, -cost);
       record(g, g.transactions, "Fare · " + credits(cost));
       g.journey = { id: i, remaining: days, cost };
       tick(g, a.type);
@@ -369,6 +375,7 @@ export function step(g: Game, a: Action) {
       }
       g.message = (hire ? "Hired " : "Dismissed ") + n.name;
       record(g, n.history, g.message);
+      activity(g, g.message, hire ? -n.wage * 3 : 0);
       entry(
         g,
         g.message,
@@ -385,12 +392,13 @@ export function step(g: Game, a: Action) {
       g.cash -= b.gearCost[next];
       g.equipment = next;
       g.message = (next === 8 ? "Maximum equipment · " : "Upgrade · ") + equipment[next];
+      activity(g, g.message, -b.gearCost[next]);
       entry(g, g.message, credits(b.gearCost[next]), "Organization", "gear");
       break;
     }
     case "choice":
-      if (!g.encounter || i > 2 || (i === 2 && !active(g).length)) return;
-      resolve(g, i);
+      if (!g.encounter || i > 2) return;
+      if (!resolve(g, i)) return;
       break;
     case "hospital":
     case "rest":
@@ -415,7 +423,8 @@ export function step(g: Game, a: Action) {
 }
 export function act(g: Game, a: Action): Game {
   // Entries are append-only. Share historical snapshots across React updates.
-  const copy = structuredClone({ ...g, timeline: [], earlier: [] }) as Game;
+  const copy = structuredClone({ ...g, history: [], timeline: [], earlier: [] }) as Game;
+  copy.history = g.history.slice();
   copy.timeline = g.timeline.slice();
   copy.earlier = g.earlier;
   step(copy, a);

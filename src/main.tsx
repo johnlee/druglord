@@ -7,18 +7,14 @@ import {
   Trophy,
   Settings,
   ChevronRight,
-  Globe2,
-  Store,
+  Plane,
+  ChartNoAxesCombined,
   Wallet,
   Users,
-  ChartSpline,
-  House,
-  HeartPulse,
-  Flame,
+  History,
   ArrowRight,
   MapPin,
   Menu,
-  X,
   Plus,
   Volume2,
   VolumeX,
@@ -33,7 +29,6 @@ import "./style.css";
 import {
   newGame,
   restricted,
-  maxHealth,
   act,
   cities,
   difficulties,
@@ -41,21 +36,25 @@ import {
   type Game,
   type Action,
 } from "./engine";
-import { World, Market, Banking, money } from "./screens";
-import { Dashboard, Danger, Organization, Moment } from "./Survival";
+import { World, Popup, money } from "./screens";
+import { Assets } from "./Assets";
+import { Day } from "./Day";
+import { Guide } from "./Guide";
+import { Market, localView } from "./Market";
+import "./market.css";
+import { Interlude, Organization, Moment } from "./Survival";
 import { Hall, Career } from "./Career";
 import { Encyclopedia } from "./education";
 import { hall, list, save, erase, decode, download } from "./storage";
 import { tone, audio, sunset } from "./sound";
 const nav = {
-  Dashboard: House,
-  Market: Store,
-  Travel: Globe2,
+  Market: ChartNoAxesCombined,
+  Travel: Plane,
 
   Organization: Users,
   Assets: Wallet,
 
-  Career: ChartSpline,
+  Career: History,
   Encyclopedia: BookOpen,
   Settings,
 };
@@ -125,6 +124,9 @@ function App() {
     [notice, notify] = useState(""),
     [options, change] = useState(prefs),
     [update, offer] = useState<ServiceWorker>();
+  const [view, viewMarket] = useState(localView(0));
+  const [day, plan] = useState<Action>();
+  const [help, guide] = useState(false);
   const timer = useRef(0);
   const [archives, setArchives] = useState<Game[]>([]);
   const lastAction = useRef({ at: -1000, type: "" });
@@ -150,6 +152,7 @@ function App() {
     timer.current = window.setTimeout(() => notify(""), 3400);
   }
   function go(p: string, id = -1) {
+    if (p === "Market" && id >= 0) viewMarket(localView(id));
     if (p === "Menu") play(false);
     if (p === "Hall of Fame") hall().then(setArchives).catch(error);
     setPage(p);
@@ -178,9 +181,14 @@ function App() {
       return;
     persist(g);
     play(true);
-    go(g.ending ? "Career" : "Dashboard");
+    viewMarket(localView(g.city));
+    go(g.ending ? "Career" : "Market");
   }
   function run(a: Action) {
+    if (["advance", "travel", "work", "hospital", "rest"].includes(a.type)) plan(a);
+    else commit(a);
+  }
+  function commit(a: Action) {
     if (!game) return;
     const now = performance.now();
     if (
@@ -193,8 +201,10 @@ function App() {
 
     const next = act(game, a);
     persist(next);
+    if (next.day !== game.day || next.city !== game.city) viewMarket(localView(next.city));
     if (next.ending) go("Career");
-    else if (next.city !== game.city || restricted(next) || restricted(game)) go("Dashboard");
+    else if (next.day !== game.day || restricted(next) || restricted(game) || a.type === "ack")
+      go("Market");
     if (next.ending === "Retired in luxury") sunset();
     else if (next.encounter) tone([165, 110]);
     else if (next.rank > game.rank || next.ending) tone([330, 440, 660]);
@@ -265,6 +275,9 @@ function App() {
                 npcs: game.npcs.filter((n) => n.hired),
                 log: game.log.slice(0, 3),
                 history: undefined,
+                events: undefined,
+                activity: undefined,
+                marketView: view,
                 worthHistory: undefined,
               }
             : {}),
@@ -426,17 +439,21 @@ function App() {
           </>
         );
       case "Market":
-        return <Market {...props} initial={index} />;
+        return restricted(g) ? (
+          <Interlude {...props} />
+        ) : (
+          <Market {...props} view={view} setView={viewMarket} />
+        );
       case "Travel":
-        return <World {...props} />;
+        return <World {...props} initial={index} />;
       case "Assets":
-        return <Banking {...props} />;
+        return <Assets {...props} />;
       case "Organization":
         return <Organization {...props} />;
       case "Career":
         return <Career g={g} retire={retire} />;
       default:
-        return <Dashboard {...props} />;
+        return null;
     }
   }
   const muted = !options.music && !options.sound;
@@ -444,7 +461,22 @@ function App() {
   const available = (p: string) =>
     (!game?.ending && !locked) ||
     ["Career", "Settings", "Encyclopedia"].includes(p) ||
-    (locked && p === "Dashboard");
+    (locked && p === "Market");
+  const tabs = Object.entries(nav)
+    .filter(([p]) => available(p))
+    .map(([p, Icon]) => (
+      <button
+        key={p}
+        aria-label={p}
+        title={p}
+        className={["Settings", "Encyclopedia"].includes(p) ? "utility" : "tab"}
+        aria-current={page === p ? "page" : undefined}
+        onClick={() => go(p)}
+      >
+        <Icon />
+        <span>{p}</span>
+      </button>
+    ));
   const menuItems = [
     ["New game", Plus],
     ["Continue game", Play],
@@ -493,7 +525,7 @@ function App() {
             </div>
           </div>
           <footer>
-            <span>V 1.0　 /　 FICTIONAL SIMULATION {cached ? " · OFFLINE READY" : ""}</span>
+            <span>V 1.1　 /　 FICTIONAL SIMULATION {cached ? " · OFFLINE READY" : ""}</span>
             <span>
               <MapPin /> New York　·　40.71° N　74.00° W
             </span>
@@ -509,72 +541,71 @@ function App() {
           </main>
         </div>
       ) : (
-        <div className="shell">
-          <aside className={drawer ? "show" : ""}>
-            <button aria-label="Close navigation" className="mobile" onClick={() => toggle(false)}>
-              <X />
-            </button>
-            <Brand />
+        <div className="play">
+          <div className="mast">
             <nav>
-              {Object.entries(nav).map(([p, Icon]) =>
-                available(p) ? (
-                  <button key={p} className={page === p ? "active" : ""} onClick={() => go(p)}>
-                    <Icon />
-                    {p}
-                  </button>
-                ) : null,
-              )}
-            </nav>
-            <button onClick={() => go("Menu")}>
-              <ChevronLeft /> Main menu
-            </button>
-          </aside>
-          <div className="workspace">
-            <header>
-              <div className="sync" aria-live="polite" data-testid="save-state">
-                {pending ? "Saving…" : warning ? "Check storage" : "Saved"}
+              <button className="wordmark" aria-label="Main menu" onClick={() => go("Menu")}>
+                <Brand />
+              </button>
+              {tabs}
+              <button className="more" aria-label="More" title="More" onClick={() => toggle(true)}>
+                <Menu />
+              </button>
+              <div className="date">
+                <CalendarDays />
+                Day {g.day}
               </div>
-              <span>
-                <CalendarDays /> Day {g.day}
-              </span>
-              <span className="desktop">
-                <MapPin />
-                {cities[g.city].name}
-              </span>
-              <b className="good">{money(g.cash)}</b>
-              <span title="Health">
-                <HeartPulse className="good" />
-                {g.health}/{maxHealth(g)}
-              </span>
-              <span title="Heat">
-                <Flame className="bad" />
-                {g.heat}
-              </span>
               {!g.ending && (
                 <button className="gold" onClick={() => run({ type: "advance" })}>
                   Next day <ArrowRight />
                 </button>
               )}
-              {!g.ending && <Danger g={g} />}{" "}
-            </header>
-            <main key={page}>{content()}</main>
+            </nav>
+            <span
+              className={pending || warning ? "sync" : "sr-only"}
+              aria-live="polite"
+              data-testid="save-state"
+            >
+              {pending ? "Saving…" : warning ? "Check storage" : "Saved"}
+            </span>
           </div>
-          <div className="bottom">
-            {!g.ending &&
-              Object.entries(nav)
-                .filter(([p]) => available(p))
-                .slice(0, 4)
-                .map(([p, Icon]) => (
-                  <button key={p} className={page === p ? "active" : ""} onClick={() => go(p)}>
-                    <Icon />
-                    {p}
-                  </button>
-                ))}
-            <button onClick={() => toggle(true)}>
-              <Menu />
-              More
-            </button>
-          </div>
+          <main className={page === "Market" && !locked ? "exchange" : ""} key={page}>
+            {content()}
+          </main>
+          <div className="dock">{tabs.filter((t) => t.props.className === "tab")}</div>
+          {drawer && (
+            <Popup title="More" close={() => toggle(false)}>
+              <div className="actions">
+                <button
+                  onClick={() => {
+                    toggle(false);
+                    guide(true);
+                  }}
+                >
+                  How to play
+                </button>
+                <button onClick={() => go("Encyclopedia")}>Encyclopedia</button>
+                <button onClick={() => go("Settings")}>Settings</button>
+                <button onClick={() => go("Menu")}>Main menu</button>
+              </div>
+            </Popup>
+          )}
+          {help && (
+            <Popup title="How to play" close={() => guide(false)}>
+              <Guide g={g} />
+            </Popup>
+          )}
+          {day && (
+            <Day
+              g={g}
+              action={day}
+              close={() => plan(undefined)}
+              commit={() => {
+                plan(undefined);
+                commit(day);
+              }}
+            />
+          )}
           <Moment g={g} key={g.id} retire={retire} run={run} />
         </div>
       )}
