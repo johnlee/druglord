@@ -177,6 +177,24 @@ export function Encyclopedia({ initial, unlocked, onRead }: Props) {
             <p>{item.context}</p>
             <h3>Dependence & withdrawal</h3>
             <p>{item.withdrawal}</p>
+            <details>
+              <summary>Medical costs by diagnosis</summary>
+              <p>
+                A US study estimated the extra medical spending per person in 2018 for people with a
+                diagnosed substance use disorder and employer-sponsored insurance outside Medicare. These
+                averages describe diagnosis groups. Individual costs and out-of-pocket bills vary.
+              </p>
+              <ul>
+                <li>Cannabis · $9,205</li>
+                <li>Hallucinogens · $3,029</li>
+                <li>Opioids · $11,871</li>
+                <li>Sedatives · $7,120</li>
+                <li>Stimulants · $5,183</li>
+              </ul>
+              <a href="https://stacks.cdc.gov/view/cdc/125207" target="_blank" rel="noreferrer">
+                Medical costs study · Table 4 <ExternalLink size={14} />
+              </a>
+            </details>
             <div>
               {item.refs.map((id) => (
                 <Link key={id} id={id} />

@@ -5,7 +5,7 @@ import {
   cityCount,
   team,
   active,
-  credits as money,
+  dollars as money,
   cities,
   ranks,
   strength,
@@ -100,8 +100,9 @@ export function Career({ g, retire }: { g: Game; retire?: () => void }) {
             </p>
             <Chart data={g.worthHistory} title="Net worth" />
             <p>
-              Police {s.police} · Gang {s.gang} · Arrests {g.arrests} · Prison days {s.daysInside} ·
-              Second Chances {s.rescues}
+              Police {s.police} · Gang {s.gang} · Collector{" "}
+              {g.timeline.filter((x) => x.title === "Debt collector").length} · Arrests {g.arrests} ·
+              Prison days {s.daysInside} · Second Chances {s.rescues}
             </p>
             <p>
               {s.hires} hires · {g.npcs.filter((n) => n.cause).length} deaths · {active(g).length}/

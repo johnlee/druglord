@@ -6,7 +6,7 @@ import {
   team,
   status,
   clamp,
-  credits,
+  dollars,
   diff,
   entry,
   record,
@@ -23,6 +23,19 @@ import {
 
 const rules = b.incident;
 export function incident(g: Game, kind: Encounter["kind"]): Encounter {
+  if (kind === "collector")
+    return {
+      kind,
+      title: "Debt collector",
+      danger: b.collection[g.collection?.stage ?? 0].risk,
+      participants: [],
+      round: 1,
+      before: g.health,
+      loss: 0,
+      affected: [],
+      items: 0,
+      startHeat: g.heat,
+    };
   const local = ["Velvet", "Indigo", "Amber", "Silver", "Glass", "Quiet"][(g.city + roll(g, 6)) % 6];
   const title =
     kind === "police"
@@ -76,7 +89,7 @@ function secondChance(g: Game, e: Encounter) {
   if (g.day >= 100) stories.push("Miracle Recovery · The lights come back into focus.");
   if (g.day >= 200) stories.push("Untouchable · You wake to voices in the corridor.");
   if (g.day >= b.legendary) stories.push("Living Legend · An old friend waits at your bedside.");
-  const fee = Math.min(g.cash, b.hospital * (1 + g.rank));
+  const fee = Math.min(g.cash, b.hospital);
   g.cash -= fee;
   e.loss += fee;
   g.stats.rescues++;
@@ -91,7 +104,7 @@ function secondChance(g: Game, e: Encounter) {
     " Restored " +
     hp +
     " from zero · " +
-    credits(fee) +
+    dollars(fee) +
     " · 1 recovery day"
   );
 }
@@ -186,8 +199,84 @@ function casualty(g: Game, e: Encounter) {
   record(g, n.history, e.title + " · " + note);
   e.affected.push(n.name + " " + note);
 }
+export function collectionOptions(g: Game) {
+  const rule = b.collection[g.collection?.stage ?? 0];
+  const funds = g.cash + g.bank;
+  const half = Math.ceil(g.debt / 2);
+  return {
+    wait: rule.wait,
+    choices: [
+      {
+        label: "Pay in full",
+        payment: g.debt,
+        available: funds >= g.debt,
+        risk: 0,
+        damage: 0,
+        collapse: 0,
+      },
+      {
+        label: "Leave unpaid",
+        payment: 0,
+        available: true,
+        risk: rule.risk,
+        damage: rule.damage,
+        collapse: rule.collapse,
+      },
+      {
+        label: "Pay half",
+        payment: half,
+        available: half < g.debt && funds >= half,
+        risk: Math.floor(rule.risk / 2),
+        damage: rule.damage,
+        collapse: Math.floor(rule.collapse / 2),
+      },
+      {
+        label: "Negotiate",
+        payment: 0,
+        available: true,
+        risk: Math.ceil(rule.risk / 2),
+        damage: rule.damage * 2,
+        collapse: rule.collapse ? 20 : 0,
+      },
+    ],
+  };
+}
+function resolveCollector(g: Game, e: Encounter, id: number) {
+  const { choices, wait } = collectionOptions(g);
+  const choice = choices[id];
+  if (!choice?.available || !g.collection || !g.debt) return false;
+  const { payment, damage, risk, collapse } = choice;
+  const cash = Math.min(g.cash, payment);
+  g.cash -= cash;
+  g.bank -= payment - cash;
+  g.debt -= payment;
+  const detail = [choice.label, dollars(payment) + " paid", dollars(g.debt) + " remaining"];
+  if (g.debt) {
+    g.collection = {
+      due: g.day + wait,
+      stage: Math.min(g.collection.stage + 1, b.collection.length - 1),
+    };
+    const draw = random(g) * 100;
+    if (draw < collapse + risk) {
+      const hit = draw < collapse ? g.health : Math.min(g.health, damage);
+      g.health -= hit;
+      g.stats.injuries++;
+      detail.push("−" + hit + " health");
+      if (!g.health) detail.push(secondChance(g, e));
+    } else detail.push("No injury");
+    if (!g.ending) detail.push("Next visit on day " + g.collection.due);
+  } else detail.push("Visits stopped");
+  g.report = e.title + " · " + detail.join(" · ");
+  g.message = g.report;
+  entry(g, e.title, detail.join(" · "), "Encounters", "assets");
+  activity(g, e.title + " · " + choice.label, -payment - e.loss);
+  record(g, g.transactions, g.report);
+  g.encounter = null;
+  return true;
+}
 export function resolve(g: Game, id: number) {
   const e = g.encounter!;
+  if (e.kind === "collector") return resolveCollector(g, e, id);
   const choice = options(g).choices[id];
   if (!choice?.available) return false;
   const { hire, fee, loss, items, injury, damage, staffRisk, chance } = choice;
@@ -197,9 +286,9 @@ export function resolve(g: Game, id: number) {
     g.stats.hires++;
     g.cash -= fee;
     e.participants.push(g.npcs.indexOf(hire));
-    e.affected.push("Hired " + hire.name + " · " + credits(fee));
+    e.affected.push("Hired " + hire.name + " · " + dollars(fee));
     record(g, hire.history, "Joined during " + e.title);
-    entry(g, "Hired " + hire.name, credits(fee), "Organization", "p" + hire.portrait);
+    entry(g, "Hired " + hire.name, dollars(fee), "Organization", "p" + hire.portrait);
     capacity(g);
   }
   const success = random(g) * 100 < chance;
@@ -243,7 +332,7 @@ export function resolve(g: Game, id: number) {
     "Health " + e.before + " → " + g.health,
     e.before - g.health >= 40 || recovery ? "Serious injury" : "",
     ...e.affected,
-    "Lost " + credits(e.loss) + " · " + e.items + " units",
+    "Lost " + dollars(e.loss) + " · " + e.items + " units",
     "Heat " + e.startHeat + " → " + g.heat,
     recovery,
     !g.prison && !recovery ? "No days lost" : "",

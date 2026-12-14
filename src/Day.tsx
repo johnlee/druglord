@@ -1,4 +1,13 @@
-import { preview, ledger, cities, travel, type Action, type Game } from "./engine";
+import {
+  collectionDue,
+  balance,
+  preview,
+  ledger,
+  cities,
+  travel,
+  type Action,
+  type Game,
+} from "./engine";
 import { Popup, money, signed } from "./screens";
 export function Day({
   g,
@@ -14,6 +23,9 @@ export function Day({
   const trip = action.type === "travel" ? travel(g, action.id) : undefined;
   const p = preview(g, action.type, trip?.days);
   const l = ledger(g);
+  const shortfall = Math.max(0, (trip?.cost ?? 0) + p.cost - g.cash - l.net - l.interest);
+  const draw = Math.min(shortfall, g.bank);
+  const nextDebt = g.debt + l.interest + shortfall - draw;
   return (
     <Popup title={"Day " + g.day + " → " + (g.day + 1)} close={close}>
       <h2 className="capitalize">
@@ -37,13 +49,27 @@ export function Day({
         · Health +{p.heal} · Heat {g.heat} → {p.after}
       </p>
       <p>
-        Risk at {p.riskHeat} heat · Police {p.police}% · Gang {p.gang}%
+        {p.collector ? (
+          <b className="down">Debt collector tomorrow · Risk of injury or death</b>
+        ) : (
+          <>
+            Risk at {p.riskHeat} heat · Police {p.police}% · Gang {p.gang}%
+          </>
+        )}
       </p>
       <p>
         Income {money(l.income)} · Payroll {money(l.payroll)} · Upkeep {money(l.upkeep)} · Overhead{" "}
         {money(l.overhead)} · Interest {money(l.interest)}
       </p>
-      <button className="gold full" disabled={g.cash < p.cost} onClick={commit}>
+      {(shortfall > 0 || g.debt > 0) && (
+        <p>
+          From savings {money(draw)} · Debt {money(g.debt)} → {money(nextDebt)}
+          {nextDebt > 0 && !p.collector && (
+            <> · Collector due day {g.debt ? collectionDue(g) : g.day + 1 + balance.collectionGrace}</>
+          )}
+        </p>
+      )}
+      <button className="gold full" disabled={g.cash < p.cost + (trip?.cost ?? 0)} onClick={commit}>
         Next day · {signed(l.net - p.cost - (trip?.cost ?? 0))} net
       </button>
     </Popup>

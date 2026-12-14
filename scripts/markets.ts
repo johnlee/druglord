@@ -75,7 +75,9 @@ for (const diff of difficulties) {
               ? "rest"
               : "advance",
       });
-      if (g.encounter) {
+      if (g.encounter?.kind === "collector")
+        step(g, { type: "choice", id: g.cash + g.bank >= g.debt ? 0 : 1 });
+      else if (g.encounter) {
         const k = [
           g.encounter.kind,
           g.rank,
@@ -134,7 +136,11 @@ for (let i = 0; i < 8; i++) {
       if (id !== undefined) step(g, { type: "asset", id });
     }
     step(g, { type: restricted(g) ? "advance" : g.cash < 800 ? "work" : "rest" });
-    if (g.encounter) step(g, { type: "choice", id: 0 });
+    if (g.encounter)
+      step(g, {
+        type: "choice",
+        id: g.encounter.kind === "collector" && g.cash + g.bank < g.debt ? 1 : 0,
+      });
     if (g.report) step(g, { type: "ack" });
     if (g.legendary) step(g, { type: "continue" });
     if (g.ending) break;

@@ -1,13 +1,24 @@
+import { sources, reviewed } from "./engine/benchmarks";
 import { useState, type ReactNode } from "react";
 import { ArrowUpRight, BookOpen, Globe2 } from "lucide-react";
-import { cities, goods, ranks, preview, travel, balance, type Game, type Action } from "./engine";
+import {
+  dollars as money,
+  cities,
+  goods,
+  ranks,
+  preview,
+  travel,
+  balance,
+  type Game,
+  type Action,
+} from "./engine";
 import { fact } from "./education";
 export type Props = {
   g: Game;
   run: (action: Action) => void;
   go: (screen: string, index?: number) => void;
 };
-export const money = (value: number) => "₡" + Math.round(value).toLocaleString("en-US");
+export { money };
 export const portrait = (id: number) => "./images/p" + id + ".webp";
 export const cityArt = (id: number) =>
   "url(" + new URL("./images/" + id + ".webp", document.baseURI).href + ")";
@@ -84,11 +95,37 @@ export function Facts({ g, go }: Pick<Props, "g" | "go">) {
     </section>
   );
 }
+function CostSources() {
+  return (
+    <details>
+      <summary>How costs are estimated</summary>
+      <p>
+        Daily living costs use{" "}
+        <a className="link" href={sources.budget} target="_blank" rel="noreferrer">
+          MIT’s New York County budget
+        </a>{" "}
+        for one adult, scaled by the local cost of living including rent.
+      </p>
+      <p>
+        Estimated fares use straight-line flight distance and{" "}
+        <a className="link" href={sources.yield} target="_blank" rel="noreferrer">
+          Delta’s 2025 average passenger revenue per mile
+        </a>
+        . One day covers up to 12 hours at{" "}
+        <a className="link" href={sources.speed} target="_blank" rel="noreferrer">
+          cruising speed
+        </a>
+        . Actual routes, prices and schedules vary.
+      </p>
+      <p>All amounts in US dollars. Reviewed {reviewed}.</p>
+    </details>
+  );
+}
 export function World({ g, run, go, initial }: Props & { initial: number }) {
   const [id, pick] = useState(initial < 0 ? g.city : initial),
     c = cities[id],
-    { cost, days } = travel(g, id),
-    arrival = preview(g, "travel", 1, Math.max(0, g.heat - (days - 1) * balance.cooling));
+    { cost, days, km, hours } = travel(g, id),
+    arrival = preview(g, "travel", 1, Math.max(0, g.heat - (days - 1) * balance.cooling), days);
   return (
     <>
       <h1>Travel</h1>
@@ -131,7 +168,13 @@ export function World({ g, run, go, initial }: Props & { initial: number }) {
           <h2>{c.name}</h2>
           <p>{c.description}</p>
           <p>
-            {c.currency} · Base cost {money(c.expense)} / day · Pressure {c.pressure}/5
+            Living costs <b>{money(c.expense)} / day</b> · Pressure {c.pressure}/5
+          </p>
+          <p>
+            <a className="link" href={sources.city} target="_blank" rel="noreferrer">
+              Numbeo
+            </a>{" "}
+            · Living costs + rent, mid-2026 · {c.livingIndex} (NYC 100)
           </p>
           <p>
             {g.visited.includes(id) ? "Visited" : "Unexplored"} ·{" "}
@@ -141,8 +184,11 @@ export function World({ g, run, go, initial }: Props & { initial: number }) {
           </p>
           {id !== g.city && (
             <p>
-              Fare paid once · Advance one day at a time. Only arrival has risk. Heat {arrival.riskHeat}{" "}
-              · Police {arrival.police}% · Gang {arrival.gang}% · Cools to {arrival.after}
+              Estimated flight · {km.toLocaleString("en-US")} km · {hours.toFixed(1)} h · {money(cost)}{" "}
+              once · {days} d. Advance one day at a time.{" "}
+              {arrival.collector ? "Debt collector on arrival." : "Only arrival has risk."} Heat{" "}
+              {arrival.riskHeat} · Police {arrival.police}% · Gang {arrival.gang}% · Cools to{" "}
+              {arrival.after}
             </p>
           )}
           {id === g.city ? (
@@ -158,6 +204,7 @@ export function World({ g, run, go, initial }: Props & { initial: number }) {
               Travel · {money(cost)} · {days} d
             </button>
           )}
+          <CostSources />
           <p>
             {fact(id % goods.length)}{" "}
             <button className="link" onClick={() => go("Encyclopedia", id % goods.length)}>

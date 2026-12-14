@@ -3,16 +3,17 @@ export type City = {
   region: string;
   lat: number;
   lon: number;
-  currency: string;
-  rate: number;
+  international: boolean;
   description: string;
   expense: number;
+  livingIndex: number;
   pressure: number;
   rank: number;
 };
 export type Asset = {
   name: string;
   kind: string;
+  sector: import("./benchmarks").Sector;
   price: number;
   upkeep: number;
   income: number;
@@ -61,6 +62,8 @@ export type Game = {
   cash: number;
   bank: number;
   debt: number;
+  interestRemainder?: number;
+  collection?: { due: number; stage: number };
   health: number;
   heat: number;
   capacity: number;
@@ -86,7 +89,6 @@ export type Game = {
   volume: number;
   turnover: number;
   arrests: number;
-  fx: number;
 };
 export type Action =
   | { type: "buy" | "sell"; city?: number; id: number; qty: number }
@@ -136,7 +138,7 @@ export type NPC = {
   survived: number;
 };
 export type Encounter = {
-  kind: "police" | "gang";
+  kind: "police" | "gang" | "collector";
   title: string;
   round: number;
   before: number;

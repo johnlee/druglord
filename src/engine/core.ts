@@ -1,7 +1,8 @@
+import { passage, aprBasisPoints, interestDivisor, payByRank } from "./benchmarks";
 import { holding } from "./portfolio";
 import type { Game, NPC, Entry } from "./types";
 import { balance as b, assets, cities, difficulties, threats, ranks, chapters, goods } from "./data";
-const { min, max, round, floor, abs } = Math;
+const { min, max, round, floor } = Math;
 export const clamp = (x: number, lo = 0, hi = 100) => min(hi, max(lo, x));
 export const diff = (g: Game) => difficulties.indexOf(g.difficulty);
 export function random(g: Game) {
@@ -29,11 +30,9 @@ export const worth = (g: Game) =>
   sum(g.values.map((v, i) => g.assets[i] * v));
 export const threat = (g: Game) => threats[min(4, floor(g.heat / 20))];
 export const nextXP = (g: Game) => round(b.xp[min(4, g.rank + 1)] * b.progress[diff(g)]);
+const routes = cities.map((a) => cities.map((c) => passage(a, c)));
 export function travel(g: Game, id: number) {
-  const a = cities[g.city],
-    c = cities[id];
-  const distance = Math.hypot(a.lat - c.lat, min(abs(a.lon - c.lon), 360 - abs(a.lon - c.lon)));
-  return { cost: b.fare + round(distance * 1.8), days: distance < 75 ? 1 : 2 };
+  return routes[g.city][id];
 }
 export const team = (g: Game) => g.npcs.filter((n) => n.hired);
 export const status = (n: NPC) =>
@@ -63,38 +62,43 @@ export const condition = (g: Game) =>
         ? "Injured"
         : "Stable";
 export const restricted = (g: Game) => !!(g.prison || g.recovery || g.journey);
-export const credits = (x: number) => "₡" + round(x).toLocaleString("en-US");
+export const dollars = (x: number) => (x < 0 ? "−$" : "$") + Math.abs(round(x)).toLocaleString("en-US");
 export function ledger(g: Game) {
   const payroll = sum(team(g).map((n) => n.wage));
-  const interest = min(b.interestCap, Math.ceil(g.debt * b.interest));
+  const numerator =
+    Math.min(g.debt, Math.ceil((b.interestCap * interestDivisor) / aprBasisPoints)) * aprBasisPoints +
+    (g.interestRemainder ?? 0);
+  const interest = min(b.interestCap, floor(numerator / interestDivisor));
+  const interestRemainder = interest === b.interestCap ? 0 : numerator % interestDivisor;
   const income = sum(assets.map((a, i) => g.assets[i] * holding(g, i).income));
   const upkeep = sum(assets.map((a, i) => g.assets[i] * a.upkeep));
-  const overhead =
-    cities[g.city].expense +
-    9 * g.rank +
-    min(b.highWorthCap, floor(max(0, worth(g) - b.highWorthThreshold) * b.highWorthRate));
+  const overhead = cities[g.city].expense;
   const net = income - payroll - upkeep - overhead - interest;
-  return { payroll, interest, income, upkeep, overhead, net };
+  return { payroll, interestRemainder, interest, income, upkeep, overhead, net };
 }
 export function odds(heat: number, difficulty: string) {
   const [p, h] = b.danger[floor(clamp(heat) / 20)],
     scale = min(b.risk[difficulties.indexOf(difficulty)], 100 / (p + h));
   return { police: round(p * scale * 100) / 100, gang: round(h * scale * 100) / 100 };
 }
-export function preview(g: Game, action = "advance", days = 1, heat = g.heat) {
+export const collectionDue = (g: Game) => g.collection?.due ?? g.day + b.collectionGrace;
+export function preview(g: Game, action = "advance", days = 1, heat = g.heat, elapsed = 1) {
   const hospital = action === "hospital",
     rest = action === "rest";
-  const eligible = !(hospital || g.prison || g.recovery || days > 1);
+  const collector =
+    g.debt > 0 && collectionDue(g) <= g.day + elapsed && days <= 1 && g.prison + g.recovery <= 1;
+  const eligible = !(collector || hospital || g.prison || g.recovery || days > 1);
   const riskHeat = clamp(heat - (rest ? b.restCooling : 0));
   const after = clamp(riskHeat - b.cooling);
   const heal = min(maxHealth(g) - g.health, hospital ? b.treatment : rest ? b.restHeal : b.healing);
-  const cost = hospital ? b.hospital * (g.rank + 1) : action === "work" ? -b.work : 0;
+  const cost = hospital ? b.hospital : action === "work" ? -b.work : 0;
   return {
     after,
     riskHeat,
     heal,
     cost,
     eligible,
+    collector,
     ...(eligible ? odds(riskHeat, g.difficulty) : { police: 0, gang: 0 }),
   };
 }
@@ -197,7 +201,7 @@ export function recruit(g: Game, i: number, rank: number): NPC {
     history: [],
     hired: false,
     rank,
-    wage: 10 + rank * 3,
+    wage: payByRank[rank],
     level: 1,
     xp: 0,
     health: 100,

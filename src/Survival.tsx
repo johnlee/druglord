@@ -14,6 +14,7 @@ import {
   cities,
   threat,
   ledger,
+  collectionOptions,
   options,
   preview,
   rescue,
@@ -30,6 +31,7 @@ import { art, Memorial } from "./Career";
 
 export function Danger({ g }: { g: Game }) {
   const p = preview(g, "advance", g.journey?.remaining);
+  if (p.collector) return <span className="down">Debt collector tomorrow</span>;
   return (
     <span className="risk">
       Risk at {p.riskHeat} heat · Police {p.police}% · Gang {p.gang}%
@@ -123,6 +125,9 @@ export function Organization({ g, run }: Props) {
             <small>
               World #{position(power)} · {active(g).length} active · {count}/{limit} employed
             </small>
+            <p>
+              Payroll {money(ledger(g).payroll)} / day · Joining fee per recruit equals three days’ pay.
+            </p>
             <h2>Strength {power} / 1,000</h2>
             <progress aria-label="Strength" max={1000} value={power} />
             <p>{g.strengthNote}</p>
@@ -226,6 +231,62 @@ export function Organization({ g, run }: Props) {
   );
 }
 
+function Collection({ g, run }: Pick<Props, "g" | "run">) {
+  const { choices, wait } = collectionOptions(g);
+  return (
+    <>
+      <h2>Debt collector</h2>
+      <p>“The balance is {money(g.debt)}. What can you pay today?”</p>
+      <p>
+        Cash {money(g.cash)} · Bank {money(g.bank)} · Health {g.health}/{maxHealth(g)}
+      </p>
+      <p className="down">
+        If you still owe money, the collector returns{" "}
+        {wait === 1 ? "tomorrow and every day after" : "on day " + (g.day + wait)}.
+      </p>
+      {[0, 2, 3, 1]
+        .filter((id) => id !== 2 || g.debt > 1)
+        .map((id) => {
+          const c = choices[id];
+          const zeroRisk = c.collapse + (c.damage >= g.health ? c.risk : 0);
+          return (
+            <button
+              className="full decision"
+              key={id}
+              disabled={!c.available}
+              onClick={() => run({ type: "choice", id })}
+            >
+              <strong>
+                {c.label}
+                {c.payment > 0 ? " · " + money(c.payment) : ""}
+              </strong>
+              <span>
+                {!c.available ? (
+                  "Insufficient funds"
+                ) : id === 0 ? (
+                  "Stop visits immediately · No injury"
+                ) : (
+                  <>
+                    {c.payment > 0 && <>{money(g.debt - c.payment)} left · </>}
+                    {c.damage < g.health && (
+                      <>
+                        {c.risk}% risk of −{c.damage} health{zeroRisk > 0 ? " · " : ""}
+                      </>
+                    )}
+                    {zeroRisk > 0 && <>{zeroRisk}% risk of dropping to zero health</>}
+                  </>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      <p>
+        Payments use cash first, then savings. At zero health, Second Chance has a {rescue(g).chance}%
+        chance to save you. Otherwise your career ends.
+      </p>
+    </>
+  );
+}
 export function Moment({ g, run, retire }: { g: Game; run: Props["run"]; retire: () => void }) {
   const [seen, set] = useState(false);
   const e = g.encounter,
@@ -236,14 +297,17 @@ export function Moment({ g, run, retire }: { g: Game; run: Props["run"]; retire:
       : !e && !g.report && !g.legendary
   )
     return null;
-  const story = e ? options(g) : null;
+  const collector = e?.kind === "collector";
+  const story = e && !collector ? options(g) : null;
   const last = g.timeline.findLast((x) => x.category === "Encounters");
   const background = g.ending
     ? retired
       ? "villa"
       : "rose"
     : e
-      ? e.kind
+      ? collector
+        ? "assets"
+        : e.kind
       : g.report
         ? last?.art || (last?.title.includes("Police") ? "police" : "gang")
         : String(g.city);
@@ -256,14 +320,15 @@ export function Moment({ g, run, retire }: { g: Game; run: Props["run"]; retire:
       aria-label={e ? "Encounter" : "Career moment"}
     >
       <div
-        className={"scene " + (e ? "incident" : "")}
+        className={"scene " + (collector ? "collection" : e ? "incident" : "")}
         style={{
-          backgroundImage: e
-            ? "linear-gradient(90deg,transparent 28%,#10191e80)," +
-              art(background) +
-              "," +
-              cityArt(g.city)
-            : art(background),
+          backgroundImage:
+            e && !collector
+              ? "linear-gradient(90deg,transparent 28%,#10191e80)," +
+                art(background) +
+                "," +
+                cityArt(g.city)
+              : art(background),
         }}
       />
       <small>
@@ -286,6 +351,8 @@ export function Moment({ g, run, retire }: { g: Game; run: Props["run"]; retire:
             View retrospective
           </button>
         </>
+      ) : collector ? (
+        <Collection g={g} run={run} />
       ) : e && story ? (
         <>
           <h2>{e.title}</h2>

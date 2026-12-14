@@ -127,6 +127,7 @@ it("settles each journey day once for all destinations", () => {
 });
 it("handles repeated arrests, payroll, release and both treatments", () => {
   const g = newGame("jail");
+  g.cash = 100_000;
   step(g, { type: "hire", id: 0 });
   step(g, { type: "asset", id: 0 });
   for (let i = 1; i <= 7; i++) {
@@ -213,7 +214,8 @@ it("checks once at zero, persists recovery, and respects cooldown and cap", () =
 });
 it("keeps the biography beyond 1,000 days and gates retirement after incidents", () => {
   const g = newGame("long");
-  while (g.day < 1002) {
+  g.cash = 10_000_000; // Keep this longevity fixture solvent.
+  for (let i = 0; !g.ending && g.day < 1002 && i < 1001; i++) {
     if (g.encounter) {
       expect(act(g, { type: "retire" })).toEqual(g);
       step(g, { type: "choice", id: 0 });

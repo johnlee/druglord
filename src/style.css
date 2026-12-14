@@ -718,3 +718,8 @@ dialog::backdrop {
     padding-block: 4rem;
   }
 }
+a.link {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

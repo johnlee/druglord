@@ -16,6 +16,7 @@ import {
   strength,
 } from "./engine";
 
+import { interestDivisor } from "./engine/benchmarks";
 const sample = newGame("schema");
 function matches(value: unknown, pattern: unknown): boolean {
   if (typeof pattern === "number") return Number.isFinite(value);
@@ -73,6 +74,8 @@ export function valid(g: Game) {
     return false;
   if (
     ![g.day, g.xp, g.arrests, g.cash, g.bank, g.debt, g.volume].every((v) => integer(v)) ||
+    (g.interestRemainder !== undefined &&
+      (!integer(g.interestRemainder, interestDivisor - 1) || (!g.debt && g.interestRemainder > 0))) ||
     g.day < 1 ||
     !integer(g.health, maxHealth(g)) ||
     !integer(g.heat, 100) ||
@@ -152,6 +155,16 @@ export function valid(g: Game) {
     !integer(g.recovery, 1)
   )
     return false;
+  const schedule = g.collection;
+  if (
+    schedule !== undefined &&
+    (!schedule ||
+      !g.debt ||
+      !integer(schedule.stage, b.collection.length - 1) ||
+      !integer(schedule.due, g.day + b.collectionGrace) ||
+      schedule.due < 1)
+  )
+    return false;
   const e = g.encounter,
     j = g.journey;
   if (
@@ -174,7 +187,8 @@ export function valid(g: Game) {
       participants: [0],
     }) ||
       !e.participants.every((i) => integer(i, g.npcs.length - 1)) ||
-      !["police", "gang"].includes(e.kind) ||
+      !["police", "gang", "collector"].includes(e.kind) ||
+      (e.kind === "collector" && (!schedule || schedule.due > g.day)) ||
       !integer(e.round, 1) ||
       e.round < 1 ||
       j ||
@@ -242,7 +256,6 @@ function migrate(old: Legacy) {
     "volume",
     "turnover",
     "arrests",
-    "fx",
   ] as const)
     Object.assign(g, { [key]: old[key] });
   g.unlocked = old.version === 0 ? [] : old.unlocked;
@@ -291,9 +304,7 @@ function upgrade(g: Game) {
     });
     g.history.push(row);
   }
-  const fx = g.fx;
   market(g, true);
-  g.fx = fx;
   const cursor = g.rng;
   const assigned: NPC[] = [];
   for (const [i, n] of g.npcs.entries()) {
@@ -317,5 +328,22 @@ export function decode(input: unknown): Game {
         ? upgrade(structuredClone(raw) as Game)
         : (raw as Game);
   if (!valid(game)) throw Error("Invalid save");
+  if ("fx" in raw || "fx" in game) {
+    const copy = structuredClone(game);
+    if ("fx" in copy) Reflect.deleteProperty(copy, "fx");
+    const dollars = (s: string) => s.replaceAll("₡", "$");
+    for (const key of ["message", "report", "summary", "heatNote", "strengthNote"] as const)
+      copy[key] = dollars(copy[key]);
+    for (const key of ["earlier", "log", "transactions", "news", "crimes", "milestones"] as const)
+      copy[key] = copy[key].map(dollars);
+    for (const event of copy.timeline) {
+      event.title = dollars(event.title);
+      event.detail = dollars(event.detail);
+    }
+    for (const item of copy.activity) item.title = dollars(item.title);
+    for (const member of copy.npcs) member.history = member.history.map(dollars);
+    if (copy.encounter) copy.encounter.affected = copy.encounter.affected.map(dollars);
+    return copy;
+  }
   return game;
 }

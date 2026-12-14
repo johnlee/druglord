@@ -32,6 +32,7 @@ import {
   used,
   worth,
   maxHealth,
+  collectionDue,
   preview,
   ledger,
   travel,
@@ -72,14 +73,14 @@ export const localView = (city: number) => ({
 type View = ReturnType<typeof localView>;
 const color = (n: number) => (n > 0 ? "up" : n < 0 ? "down" : "dim");
 const pct = (n: number) => (n > 0 ? "+" : "") + n.toFixed(1) + "%";
-const average = (n: number) => "₡" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+const average = (n: number) => "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 function Banner({ g, go, run, inventory }: Props & { inventory: () => void }) {
   const p = preview(g);
   const net = ledger(g).net;
   const stats = [
     ["Cash", money(g.cash), Wallet],
     ["Bank", money(g.bank), Landmark],
-    ["Debt", money(g.debt), HandCoins],
+    [g.debt ? "Debt · Due D" + collectionDue(g) : "Debt", money(g.debt), HandCoins],
     ["Net worth", money(worth(g)), ChartNoAxesCombined],
     ["Daily income", signed(net), Coins],
     ["Capacity", used(g) + " / " + g.capacity, Boxes],
@@ -128,7 +129,13 @@ function Banner({ g, go, run, inventory }: Props & { inventory: () => void }) {
             ))}
           </div>
           <p>
-            Next day · Police {p.police}% / Gang {p.gang}%
+            {p.collector ? (
+              <b className="down">Debt collector tomorrow</b>
+            ) : (
+              <>
+                Next day · Police {p.police}% / Gang {p.gang}%
+              </>
+            )}
           </p>
           <div className="flex care">
             <button aria-label="Rest" title="Rest" onClick={() => run({ type: "rest" })}>
@@ -705,14 +712,7 @@ export function Market({
             <>
               <p>
                 {cities[city].name} · Buy {money(detail.price)} · Resale {money(detail.sell)}
-                {!remote
-                  ? " · Stock " +
-                    g.stock[selected] +
-                    " · " +
-                    cities[city].currency +
-                    " " +
-                    Math.round(g.fx * detail.price)
-                  : ""}
+                {!remote ? " · Stock " + g.stock[selected] : ""} · Simulated USD
               </p>
               <div className="bigChart">
                 <Trend row={detail} g={g} city={city} large />

@@ -41,3 +41,7 @@ The NIH page numbers refer to the June 2018 NIDA reference chart. Additional sou
 Before revising, check each affected claim against its source and update both review dates. Keep catalog indices synchronized with the engine because saves use numeric discovery IDs. Review medical guidance and URLs before public distribution.
 
 Survival review on 14 December 2026 retained the existing medical copy and article dates. Checked agency references, including CDC emergency response, WHO opioid guidance and NIH medicine records. Used indexed NIDA chart pages and research abstracts or excerpts where a direct page presented a browser challenge. The [family study record](https://pubmed.ncbi.nlm.nih.gov/40668848/) also identifies the original paper. In-game health, recovery odds, hospital charges and cooldowns are invented and carry no clinical meaning.
+
+## Cost of diagnosed disorders
+
+Reviewed 14 December 2026. [Medical Costs of Substance Use Disorders in the US Employer-Sponsored Insurance Population, Table 4](https://stacks.cdc.gov/view/cdc/125207/cdc_125207_DS1.pdf) estimates additional 2018 annual spending per affected enrollee in non-Medicare employer-sponsored plans. The encyclopedia shows selected group estimates in 2018 US dollars. The 95% confidence intervals are $8,765–9,645 for cannabis, $531–5,528 for hallucinogens, $11,317–12,424 for opioids, $6,266–7,973 for sedatives and $4,726–5,639 for stimulants. Group estimates cannot be assigned to an individual substance or interpreted as personal bills. They have no effect on trade prices.

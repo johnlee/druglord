@@ -10,6 +10,7 @@ import {
   market,
   holding,
   balance as b,
+  cities,
   live,
   effect,
   quoteHistory,
@@ -96,7 +97,7 @@ it("books portfolio upgrades, interest and operating costs once", () => {
   expect(holding(g, 5)).toMatchObject({ level: 1, qty: 2 });
   const l = ledger(g);
   expect(l.income).toBe(2 * holding(g, 5).income);
-  expect(l.interest).toBe(Math.ceil(g.debt * b.interest));
+  expect(l.interest).toBe(0);
   const cash = g.cash,
     debt = g.debt;
   step(g, { type: "advance" });
@@ -164,4 +165,52 @@ it("keeps distinct live portraits, stable IDs and natural names across seeds", (
     }
   }
   expect(faces.size).toBe(45);
+});
+
+it("carries fractional interest through save and clears it on full repayment", () => {
+  const g = newGame("loan");
+  step(g, { type: "borrow", qty: 1000 });
+  for (let i = 0; i < 3; i++) step(g, { type: "hospital" });
+  expect(g.debt).toBe(1000);
+  const saved = decode(JSON.parse(JSON.stringify(g)));
+  expect(ledger(saved).interest).toBe(1);
+  expect(ledger(saved).interest).toBe(1);
+  step(saved, { type: "hospital" });
+  expect(saved.debt).toBe(1001);
+  expect(saved.interestRemainder).toBe(1110000);
+  step(saved, { type: "repay", qty: 1001 });
+  expect(saved.interestRemainder).toBe(0);
+  expect(() => decode({ ...g, interestRemainder: 3650000 })).toThrow();
+});
+it("uses savings before debt and limits voluntary borrowing only", () => {
+  const g = newGame("shortfall");
+  g.cash = 0;
+  g.bank = 10;
+  g.debt = b.loan;
+  g.prison = 1;
+  step(g, { type: "advance" });
+  expect(g).toMatchObject({ bank: 0, cash: 0, debt: 6160, ending: null });
+  step(g, { type: "borrow", qty: 1 });
+  expect(g.cash).toBe(0);
+  expect(ledger({ ...g, debt: 1e6 }).interest).toBe(90);
+});
+it("scales living costs and fares independently of wealth, with symmetric city links", () => {
+  const g = newGame("estimates");
+  expect([0, 14, 22, 31].map((city) => ledger({ ...g, city, rank: 4, cash: 1e9 }).overhead)).toEqual([
+    169, 133, 70, 27,
+  ]);
+  expect(travel(g, 14)).toMatchObject({ km: 5570, cost: 718, days: 1 });
+  expect(travel(g, 36)).toMatchObject({ km: 15989, cost: 2061, days: 2 });
+  for (const [city, c] of cities.entries()) {
+    expect(c.expense).toBeGreaterThan(0);
+    for (let i = city + 1; i < cities.length; i++) {
+      const route = travel({ ...g, city }, i);
+      expect(route.cost).toBeGreaterThan(0);
+      expect(route).toEqual(travel({ ...g, city: i }, city));
+    }
+  }
+  expect(g.npcs.slice(0, 5).map((n) => n.wage)).toEqual([43, 54, 70, 100, 110]);
+  expect(holding(g, 5).net).toBe(12);
+  expect(b.work).toBe(306);
+  expect(b.hospital).toBe(530);
 });

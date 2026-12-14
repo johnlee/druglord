@@ -109,11 +109,10 @@ export function market(g: Game, migrating = false) {
   const cycle = b.base.map((_, i) => 0.035 * Math.sin(g.day / 4 + i));
   if (!migrating) headlines(g);
   for (let c = 0; c < cities.length; c++) {
-    const fx = 1 + rand(0.02) - 0.01;
-    if (c === g.city) g.fx = +(cities[c].rate * fx).toFixed(3);
+    const cityNoise = 1 + rand(0.02) - 0.01;
     for (let i = 0; i < goods.length; i++) {
       const index = offset(c, i);
-      const center = b.base[i] * (1 + 0.085 * Math.sin(index * 7) + cycle[i]) * fx;
+      const center = b.base[i] * (1 + 0.085 * Math.sin(index * 7) + cycle[i]) * cityNoise;
       const noise = rand(2 * vol) - vol;
       today.push(Math.round(center * (1 + noise)));
     }

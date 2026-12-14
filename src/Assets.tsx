@@ -1,5 +1,6 @@
+import { aprBasisPoints, returns, sources, investmentCycle } from "./engine/benchmarks";
 import { useState } from "react";
-import { assets, holding, ledger, worth, balance as b, ranks } from "./engine";
+import { collectionDue, assets, holding, ledger, worth, balance as b, ranks } from "./engine";
 import { Chart, Popup, Feed, money, signed, type Props } from "./screens";
 export function Assets({ g, run, go }: Props) {
   const [category, filter] = useState("All"),
@@ -34,8 +35,21 @@ export function Assets({ g, run, go }: Props) {
             Cash {money(g.cash)} · Bank {money(g.bank)} · Debt {money(g.debt)}
           </h2>
           <p>
-            Credit limit {money(b.loan)} · {(b.interest * 100).toFixed(1)}% daily, capped at{" "}
-            {money(b.interestCap)} · Interest today {money(l.interest)}
+            Credit limit {money(b.loan)} ·{" "}
+            <a className="link" target="_blank" rel="noreferrer" href={sources.loan}>
+              {(aprBasisPoints / 100).toFixed(2)}% APR
+            </a>{" "}
+            · Interest today {money(l.interest)}
+          </p>
+          <p>
+            Interest adds to debt daily, up to {money(b.interestCap)}. Fractions carry over. Repay from
+            cash at any time.
+          </p>
+          <p className={g.debt ? "down" : ""}>
+            {g.debt
+              ? "Debt collector · Day " + collectionDue(g)
+              : "First collector visit after " + b.collectionGrace + " days in debt"}
+            . Visits accelerate until you repay in full.
           </p>
         </div>
         <div className="actions">
@@ -78,9 +92,20 @@ export function Assets({ g, run, go }: Props) {
           ))}
         </select>
       </div>
+      <details>
+        <summary>How business returns work</summary>
+        <p>
+          Each simulated stake uses a{" "}
+          <a className="link" href={sources.returns} target="_blank" rel="noreferrer">
+            US industry benchmark
+          </a>{" "}
+          for annual return on capital. The game compresses a year of base returns into {investmentCycle}{" "}
+          days. Prices, upgrades, upkeep and daily fluctuations are fictional.
+        </p>
+      </details>
       <div className="catalog">
         {!list.length && <p>No holdings in this category.</p>}
-        {list.map(({ i, name, kind, rank, upkeep }) => {
+        {list.map(({ i, name, kind, rank, upkeep, sector }) => {
           const { qty, level, value, income, net, upgrade, resale, purchase: cost } = holding(g, i);
           return (
             <section key={i}>
@@ -89,6 +114,7 @@ export function Assets({ g, run, go }: Props) {
                 {kind} · {qty} owned {level ? " · Level " + level : ""}
               </small>
               <h2>{name}</h2>
+              <small>Sector benchmark · {returns[sector]}% per year</small>
               <p>
                 Unit value {money(value)} · Revenue {money(income)} − upkeep {money(upkeep)} / day
               </p>

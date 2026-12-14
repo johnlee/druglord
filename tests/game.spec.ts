@@ -388,3 +388,63 @@ test("all sort fields reverse with a keyboard and keep search results", async ({
   await page.getByLabel("Search goods").fill("MDMA");
   await expect(page.locator(".item")).toHaveCount(1);
 });
+
+test("offline debt preview and education on a phone", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  const g = newGame("interest");
+  step(g, { type: "borrow", qty: 1000 });
+  for (let i = 0; i < 3; i++) step(g, { type: "hospital" });
+  await restore(page, g);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await button(page, "Continue game").click();
+  await button(page, "Next day").click();
+  await expect(page.locator("dialog")).toContainText("Debt $1,000 → $1,001");
+  await page.screenshot({ path: "output/market-qa/debt.jpg" });
+  await resolve(page);
+  await button(page, "Assets").click();
+  await expect(page.locator(".bank")).toContainText("Debt $1,001");
+  await button(page, "Travel").click();
+  await page.getByLabel("Destination", { exact: true }).selectOption("14");
+  await page.getByText("How costs are estimated").click();
+  await expect(page.getByText(/5,570 km/)).toBeVisible();
+  await page.screenshot({ path: "output/market-qa/costs.jpg", fullPage: true });
+  await button(page, "More").click();
+  await button(page, "Encyclopedia").click();
+  await page.getByText("Medical costs by diagnosis").click();
+  await expect(page.getByText("Opioids · $11,871")).toBeVisible();
+  await page.screenshot({ path: "output/market-qa/diagnosis.jpg", fullPage: true });
+});
+
+test("collector pauses after seven days, restores offline and accepts repayment", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  const g = newGame("collector-ui");
+  g.cash = 12000;
+  step(g, { type: "borrow", qty: 1000 });
+  for (let i = 0; i < 6; i++) step(g, { type: "hospital" });
+  await restore(page, g);
+  await button(page, "Hospital").click();
+  await expect(page.locator("dialog")).toContainText("Debt collector tomorrow");
+  await page.locator("dialog .gold").click();
+  const encounter = page.getByRole("dialog", { name: "Encounter" });
+  await expect(encounter.getByRole("heading")).toHaveText("Debt collector");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await button(page, "Continue game").click();
+  await expect(encounter.locator(".decision")).toHaveCount(4);
+  await page.screenshot({ path: "output/market-qa/collector.jpg" });
+  await encounter.getByRole("button", { name: /Pay half/ }).click();
+  await expect(page.locator("dialog")).toContainText("Next visit on day 13");
+  await button(page, "Close report").click();
+  await button(page, "Assets").click();
+  await expect(page.locator(".bank")).toContainText("Debt $501");
+  await page.getByLabel("Amount", { exact: true }).fill("501");
+  await button(page, "Repay").click();
+  await expect(page.locator(".bank")).toContainText("Debt $0");
+});

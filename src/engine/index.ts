@@ -3,7 +3,7 @@ import { balance as b, assets, cities, difficulties, goods, ranks, equipment } f
 import {
   capacity,
   chapter,
-  credits,
+  dollars,
   develop,
   entry,
   ledger,
@@ -105,7 +105,6 @@ export function newGame(seed: string, difficulty = "Normal", id = seed + "-" + d
     volume: 0,
     turnover: 0,
     arrests: 0,
-    fx: 1,
   };
   for (let i = 0; i < 18; i++) g.npcs.push(recruit(g, i, i % 5));
   market(g);
@@ -118,8 +117,9 @@ export function newGame(seed: string, difficulty = "Normal", id = seed + "-" + d
 }
 function tick(g: Game, action: string) {
   const journey = g.journey;
+  if (g.debt) g.collection ??= { due: g.day + b.collectionGrace, stage: 0 };
   const p = preview(g, action, journey?.remaining);
-  const { payroll, income, interest, upkeep, overhead, net } = ledger(g);
+  const { payroll, income, interest, interestRemainder, upkeep, overhead, net } = ledger(g);
   const inside = g.prison > 0;
   const label = inside
     ? "Prison"
@@ -136,6 +136,7 @@ function tick(g: Game, action: string) {
               : "Day settled";
   g.cash += net + interest - p.cost;
   g.debt += interest;
+  g.interestRemainder = interestRemainder;
   g.health += p.heal;
   g.heatNote = label + " · cooling " + g.heat + " → " + p.after;
   g.heat = p.after;
@@ -144,18 +145,18 @@ function tick(g: Game, action: string) {
     " · Day " +
     g.day +
     " · Income " +
-    credits(income) +
+    dollars(income) +
     " · Payroll " +
-    credits(payroll) +
+    dollars(payroll) +
     " · Upkeep " +
-    credits(upkeep) +
+    dollars(upkeep) +
     " · Overhead " +
-    credits(overhead) +
+    dollars(overhead) +
     " · Interest " +
-    credits(interest) +
+    dollars(interest) +
     " · Net " +
-    credits(net - p.cost);
-  g.message = label + " · " + credits(net - p.cost) + " net · +" + p.heal + " health";
+    dollars(net - p.cost);
+  g.message = label + " · " + dollars(net - p.cost) + " net · +" + p.heal + " health";
   if (inside) {
     g.prison--;
     g.stats.daysInside++;
@@ -178,8 +179,8 @@ function tick(g: Game, action: string) {
       g.visited.push(g.city);
       g.xp += b.visitXP;
     }
-    g.message = "Arrived in " + cities[g.city].name + " · Fare " + credits(journey.cost);
-    if (cities[g.city].currency !== "USD") once(g, "First international trip", g.message);
+    g.message = "Arrived in " + cities[g.city].name + " · Fare " + dollars(journey.cost);
+    if (cities[g.city].international) once(g, "First international trip", g.message);
     if (g.visited.length === 40) once(g, "All 40 cities visited", g.message);
   }
   market(g);
@@ -187,7 +188,8 @@ function tick(g: Game, action: string) {
   g.worthHistory.push(worth(g));
   if (g.worthHistory.length > 365) g.worthHistory.shift();
   if (action === "hospital") entry(g, "Hospital stay", g.message, "Milestones", "hospital");
-  if (p.eligible) {
+  if (p.collector) g.encounter = incident(g, "collector");
+  else if (p.eligible) {
     const draw = random(g) * 100;
     if (draw < p.police + p.gang) g.encounter = incident(g, draw < p.police ? "police" : "gang");
   }
@@ -199,6 +201,11 @@ function settle(g: Game, oldWorth: number, oldPower: number, a: Action, oldDay: 
     g.cash += draw;
     g.debt -= g.cash;
     g.cash = 0;
+  }
+  if (g.debt) g.collection ??= { due: g.day + b.collectionGrace, stage: 0 };
+  else {
+    delete g.collection;
+    g.interestRemainder = 0;
   }
   while (g.rank < 4 && g.xp >= nextXP(g) && !g.ending) {
     g.rank++;
@@ -232,9 +239,9 @@ function settle(g: Game, oldWorth: number, oldPower: number, a: Action, oldDay: 
   if (g.rank === 4 && power >= b.empire) once(g, "Global Empire", "Druglord · Strength " + power);
   if (team(g).length === 15) once(g, "Maximum crew", "", "Organization");
   for (const w of b.wealth)
-    if (oldWorth < w && value >= w) once(g, credits(w) + " net worth", "", "Finances", "assets");
+    if (oldWorth < w && value >= w) once(g, dollars(w) + " net worth", "", "Finances", "assets");
   if (oldWorth - value >= b.majorLoss && !["upgrade", "asset", "hire", "choice"].includes(a.type))
-    entry(g, "Major loss · " + credits(oldWorth - value), "Market and expenses", "Finances");
+    entry(g, "Major loss · " + dollars(oldWorth - value), "Market and expenses", "Finances");
   if (oldWorth < 0 && value >= 0) entry(g, "Financial recovery", "Back above water", "Finances");
   g.worthHistory[g.worthHistory.length - 1] = value;
   record(g, g.log, g.message, 40);
@@ -286,7 +293,7 @@ export function step(g: Game, a: Action) {
       g.stock[i] += buy ? -q : q;
       g.turnover += total;
 
-      if (profit > 0) once(g, "First profitable trade", goods[i] + " · " + credits(profit), "Finances");
+      if (profit > 0) once(g, "First profitable trade", goods[i] + " · " + dollars(profit), "Finances");
       const heat = tradeHeat(g, q);
       if (g.heat !== heat) g.heatNote = "Trading · " + g.heat + " → " + heat;
       g.heat = heat;
@@ -296,7 +303,7 @@ export function step(g: Game, a: Action) {
       }
       g.volume += q;
       if (!g.unlocked.includes(i)) g.unlocked.push(i);
-      g.message = (buy ? "Bought " : "Sold ") + q + " × " + goods[i] + " · " + credits(total);
+      g.message = (buy ? "Bought " : "Sold ") + q + " × " + goods[i] + " · " + dollars(total);
       record(g, g.transactions, g.message);
       break;
     }
@@ -308,7 +315,9 @@ export function step(g: Game, a: Action) {
         if (g.cash < q || (a.type === "repay" && q > g.debt)) return fail("Amount exceeds balance");
         g.cash -= q;
         if (a.type === "deposit") g.bank += q;
-        else g.debt -= q;
+        else {
+          g.debt -= q;
+        }
       } else if (a.type === "withdraw") {
         if (g.bank < q) return fail("Insufficient funds");
         g.bank -= q;
@@ -318,7 +327,7 @@ export function step(g: Game, a: Action) {
         g.debt += q;
         g.cash += q;
       }
-      g.message = a.type + " · " + credits(q);
+      g.message = a.type + " · " + dollars(q);
       activity(g, a.type, ["deposit", "repay"].includes(a.type) ? -q : q);
       record(g, g.transactions, g.message);
       break;
@@ -344,8 +353,8 @@ export function step(g: Game, a: Action) {
       capacity(g);
       g.message = (sell ? "Sold " : improve ? "Improved " : "Acquired ") + asset.name;
       activity(g, g.message, amount);
-      entry(g, g.message, credits(amount), "Finances", "assets");
-      record(g, g.transactions, g.message + " · " + credits(amount));
+      entry(g, g.message, dollars(amount), "Finances", "assets");
+      record(g, g.transactions, g.message + " · " + dollars(amount));
       break;
     }
     case "travel": {
@@ -355,7 +364,7 @@ export function step(g: Game, a: Action) {
       if (cost > g.cash) return fail("Insufficient funds");
       g.cash -= cost;
       activity(g, "Fare to " + cities[i].name, -cost);
-      record(g, g.transactions, "Fare · " + credits(cost));
+      record(g, g.transactions, "Fare · " + dollars(cost));
       g.journey = { id: i, remaining: days, cost };
       tick(g, a.type);
       break;
@@ -379,7 +388,7 @@ export function step(g: Game, a: Action) {
       entry(
         g,
         g.message,
-        hire ? "Joining cost " + credits(n.wage * 3) : "",
+        hire ? "Joining cost " + dollars(n.wage * 3) : "",
         "Organization",
         hire && g.stats.hires === 1 ? "p" + n.portrait : "",
       );
@@ -393,11 +402,11 @@ export function step(g: Game, a: Action) {
       g.equipment = next;
       g.message = (next === 8 ? "Maximum equipment · " : "Upgrade · ") + equipment[next];
       activity(g, g.message, -b.gearCost[next]);
-      entry(g, g.message, credits(b.gearCost[next]), "Organization", "gear");
+      entry(g, g.message, dollars(b.gearCost[next]), "Organization", "gear");
       break;
     }
     case "choice":
-      if (!g.encounter || i > 2) return;
+      if (!g.encounter) return;
       if (!resolve(g, i)) return;
       break;
     case "hospital":
@@ -405,7 +414,7 @@ export function step(g: Game, a: Action) {
     case "work":
     case "advance":
       if (a.type === "work" && g.cash + g.bank >= b.workThreshold)
-        return fail("Available below ₡800 in liquid funds");
+        return fail("Available below $800 in liquid funds");
       if (a.type === "hospital" && preview(g, a.type).cost > g.cash) return fail("Insufficient funds");
       tick(g, a.type);
       break;

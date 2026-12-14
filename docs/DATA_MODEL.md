@@ -8,7 +8,7 @@ JSON export wraps a v3 snapshot in `game`. Raw snapshots also import. The decode
 
 Dexie keeps its existing tables. The snapshot version changes independently. Every save, archive and JSON read passes through the same decoder.
 
-- v2 local price series become up to 30 daily rows in chronological order. The index is city × 23 + commodity. Earlier unknown quotes are zero sentinels excluded from charts and returns. Keep the local quote, stock and currency factor today. Initialize other cities for today only. The obsolete shock array is discarded. New market events begin next day on migration.
+- v2 local price series become up to 30 daily rows in chronological order. The index is city × 23 + commodity. Earlier unknown quotes are zero sentinels excluded from charts and returns. Keep the local quote and stock today. Initialize other cities for today only. The obsolete shock array is discarded. New market events begin next day on migration.
 - Known weighted costs remain intact. A holding without reliable costs displays Unknown through additional purchases and partial sales until fully cleared. Empty inventory has zero basis.
 - The five original ownership flags become quantities of zero or one. Keep unit values and append twenty empty positions at starting valuations. Every upgrade starts at zero.
 - Each contact receives an ID from the original append-only index. Keep names, memorials and the first live use of a portrait. Reassign duplicate living faces deterministically without advancing the saved random stream. Previous equipment levels keep their full rating. The first two purchases now represent one combined starting category and protective gear.
@@ -30,3 +30,7 @@ Legacy IDs combine seed, difficulty and old mode, plus day and cursor for alread
 ## Retention
 
 The timeline stores meaningful events and stat snapshots without a day cutoff. Career pages through 30 entries at a time. Memorial records remain in the roster permanently. Chart windows retain up to 27,600 price samples, matching event intervals and 365 closing values. This is about 110 KB for four-byte prices alone. JavaScript arrays and serialized metadata use different amounts of storage. Recent activity retains 100 signed records, the action log 40 messages, news 60 and transactions and case notes 500 each. A decision snapshot contains participants, incident costs, injury notes, outcome report, cooldown, remaining confinement, journey, random cursor and chapter flags.
+
+### USD and collector compatibility
+
+Saves retain numeric balances, contracted wages, quote history and any fare already paid. The decoder drops the old currency factor and relabels prior money strings while preserving the original seed and identifiers. New expenses and income use the current model. Old v3 files may omit both new fields. The optional interestRemainder holds an integer in [0, 3650000). The optional collection record carries the next due day and escalation stage from 0 to 4. Older outstanding balances receive seven days of grace. A pending collector requires a positive balance and a due schedule. Payment in full clears the schedule and interest remainder. Reload preserves the pending decision and random cursor.

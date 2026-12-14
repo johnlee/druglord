@@ -105,6 +105,10 @@ for (const difficulty of difficulties)
                   : "advance",
           });
         while (g.encounter) {
+          if (g.encounter.kind === "collector") {
+            step(g, { type: "choice", id: g.cash + g.bank >= g.debt ? 0 : 1 });
+            continue;
+          }
           const safe = policy === "cautious" || (policy === "builder" && g.health <= options(g).damage);
           step(g, { type: "choice", id: safe ? 0 : 1 });
         }

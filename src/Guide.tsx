@@ -1,3 +1,4 @@
+import { sources } from "./engine/benchmarks";
 import { balance as b, ranks, difficulties, type Game } from "./engine";
 export function Guide({ g }: { g: Game }) {
   return (
@@ -8,12 +9,12 @@ export function Guide({ g }: { g: Game }) {
           Choose Market, compare price history and buy a few units. After a day, compare resale with what
           you paid. Use Held to see inventory. Compare any city or open a news story. Only local trades
           are available. Quotes change once per day. Charts keep the last 30 days. Tap a name for details
-          and the health reference. All amounts are fictional credits.
+          and the health reference. All amounts are in US dollars.
         </p>
         <p>
-          Only the first trade each day earns {b.tradeXP} XP. A new city earns 5, an encounter{" "}
-          {b.encounterXP} and a day {b.dailyXP}. Each promotion adds 5 capacity, eight destinations and a
-          larger team.
+          Only the first trade each day earns {b.tradeXP} XP. A new city earns 5, a police or gang
+          encounter {b.encounterXP} and a day {b.dailyXP}. Each promotion adds 5 capacity, eight
+          destinations and a larger team.
         </p>
         {ranks.map((r, i) => (
           <p key={r}>
@@ -24,9 +25,29 @@ export function Guide({ g }: { g: Game }) {
         <h2>Staying afloat</h2>
         <p>
           Net worth includes cash, bank, resale inventory and asset values less debt. Shortfalls draw
-          from savings then add debt. Selling an asset costs 18% of its value. Below ₡800 in cash and
-          savings you can work a shift. Dismiss staff to cut expenses.
+          from savings then add debt. Selling an asset costs 18% of its value. Below $800 in cash and
+          savings you can earn ${b.work} per shift. Dismiss staff to cut expenses.
         </p>
+        <p>
+          The debt collector visits after {b.collectionGrace} days, then returns after 5, 3 and 2 days,
+          then daily. Paying half during a visit reduces immediate risk. Negotiating risks a bigger
+          injury if it fails. Only full repayment stops visits. Unpaid visits can end your career.
+          Interest and unpaid expenses can push debt past ${b.loan.toLocaleString("en-US")}, blocking new
+          loans. Use Repay in Assets.
+        </p>
+        <h2>Cost estimates</h2>
+        <p>
+          Travel shows local living costs and estimated fares. A work shift uses eight hours at the{" "}
+          <a className="link" target="_blank" rel="noreferrer" href={sources.budget}>
+            New York County living wage
+          </a>
+          . New recruits use two hours of pay from five occupation groups. Hospital care uses a{" "}
+          <a className="link" target="_blank" rel="noreferrer" href={sources.hospital}>
+            2017 US emergency department cost
+          </a>{" "}
+          of $530 per visit. Patient bills vary.
+        </p>
+        <p>Market prices, events and progression are fictional.</p>
         <p>
           Trade volume raises heat. Each day cools it by up to {b.cooling}. Rest cools it further. Police
           and gang encounters can injure you. Accepting a police penalty protects your health but police
