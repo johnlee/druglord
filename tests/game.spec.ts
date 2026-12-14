@@ -16,7 +16,7 @@ async function resolve(page: Page) {
   if (await page.locator("dialog.decision,dialog .decision").count()) {
     await page.locator(".battle-quick summary").first().click();
     await page.locator("dialog .decision:enabled").first().click();
-    await button(page, "Close report").click();
+    await button(page, "Continue").click();
   }
 }
 test("travel, save slots, file recovery and offline reload", async ({ page, context }) => {
@@ -181,7 +181,17 @@ test("offline mid-encounter restore and one-day release", async ({ page, context
   await page.screenshot({ path: "output/market-qa/390Encounter.jpg" });
   await page.locator(".battle-quick>summary").click();
   await page.getByRole("button", { name: /Accept penalty/ }).click();
-  await button(page, "Close report").click();
+  const result = page.locator("dialog.battle-result");
+  await expect(result.locator("h2")).toHaveText("Arrested");
+  await expect(result.locator("p")).toHaveText("You’ll spend 1 day in custody.");
+  await expect(result).not.toContainText(/Incident report|Health|Heat|Rolled/);
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
+  await page.reload();
+  await button(page, "Continue game").click();
+  await expect(result.locator("h2")).toHaveText("Arrested");
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "output/battle-qa/result-phone.jpg" });
+  await button(page, "Continue").click();
   await expect(page.getByRole("heading", { name: "In prison" })).toBeVisible();
   await page.screenshot({ path: "output/market-qa/390Prison.jpg" });
   await button(page, "Next day").click();
@@ -444,8 +454,10 @@ test("collector pauses after seven days, restores offline and accepts repayment"
   await page.screenshot({ path: "output/market-qa/collector.jpg" });
   await page.locator(".battle-quick>summary").click();
   await encounter.getByRole("button", { name: /Pay half/ }).click();
-  await expect(page.locator("dialog")).toContainText("Next visit on day 13");
-  await button(page, "Close report").click();
+  await expect(page.locator("dialog")).toContainText("The collector will be back on day 13.");
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "output/battle-qa/result-collector.jpg" });
+  await button(page, "Continue").click();
   await button(page, "Assets").click();
   await expect(page.locator(".bank")).toContainText("Debt $501");
   await page.getByLabel("Amount", { exact: true }).fill("501");
@@ -510,7 +522,7 @@ for (const kind of ["police", "gang", "collector"] as const)
     await battle.locator(".battle-explain button").click();
     await page.waitForTimeout(700);
     await page.screenshot({ path: "output/battle-qa/run-" + kind + ".jpg" });
-    await expect(page.getByRole("dialog")).toContainText("Rolled");
+    await expect(page.getByRole("dialog")).toContainText(/Rolled|Got away/);
     expect(errors).toEqual([]);
   });
 
@@ -544,4 +556,46 @@ test("counterattack locks input and requires another command before confirming",
   await button(page, "Confirm Guard").click();
   await expect(dialog.locator(".battle-head")).toContainText("Round 3");
   await expect(confirm).toBeDisabled();
+});
+
+test("battle music, effects and return to the city work offline", async ({ page, context }) => {
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    const sounds = { loops: 0, effects: 0 };
+    Object.assign(window, { sounds });
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (
+        this.loop &&
+        this.buffer?.numberOfChannels === 2 &&
+        Math.abs(this.loopEnd - this.loopStart - 51.2) < 0.001
+      )
+        sounds.loops++;
+      if (!this.loop && this.buffer && this.buffer.duration < 1) sounds.effects++;
+      start.apply(this, args);
+    };
+  });
+  const read = () =>
+    page.evaluate(() => (window as unknown as { sounds: { loops: number; effects: number } }).sounds);
+  const g = newGame("sound-check0");
+  g.encounter = incident(g, "collector");
+  g.debt = 250;
+  g.collection = { due: 1, stage: 0 };
+  await restore(page, g);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await button(page, "Continue game").click();
+  expect(await read()).toEqual({ loops: 0, effects: 0 });
+  await button(page, "Enable battle audio").click();
+  await expect.poll(read).toMatchObject({ loops: 1 });
+  await button(page, "Mute battle audio").click();
+  await button(page, "Enable battle audio").click();
+  await expect.poll(read).toMatchObject({ loops: 2 });
+  await button(page, "Confirm Strike").click();
+  await expect.poll(async () => (await read()).effects).toBeGreaterThanOrEqual(3);
+  await page.locator(".battle-commands button").last().click();
+  await page.locator(".battle-explain button").click();
+  await expect.poll(async () => (await read()).effects).toBeGreaterThan(3);
+  await expect(page.locator("dialog.battle-result h2")).toHaveText("Got away");
+  await expect.poll(read).toMatchObject({ loops: 3 });
 });

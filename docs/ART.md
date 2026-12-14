@@ -105,3 +105,11 @@ The built-in image generator created two square 1,254 pixel sheets from text. Bo
 - `lineup.webp` has a six-column, three-row transparent cast. Twelve left-facing crew designs correspond to portrait groups. The last row has two right-facing figures per opponent type. Large groups reuse designs. The roster controls retain individual names, portraits and HP.
 
 The canvas composes additional participants in depth rows. A marker identifies the chosen helper. Run uses a moving skyline, hand-drawn articulated figures and a roll indicator. Reduced motion skips moving effects and preserves the result text.
+
+## Music and effects · 14 December 2026
+
+The two original scores share a melody in D minor. Rain on Glass plays at 75 BPM with piano, bells and strings. Midnight Rush doubles the tempo and adds horns, bass and percussion. Each loop lasts 51.2 seconds. The stereo MP3s in `public/audio` ship with the game.
+
+To render both tracks again, run `python3 scripts/music.py` from the project root with NumPy, SciPy and lameenc installed. The script synthesizes every instrument. Web Audio generates the command, response and outcome sounds in `src/sound.ts`. Audio playback does not consume game randomness.
+
+The outcome screen uses the relevant panorama from the battle sheet. The full result remains available in Career.

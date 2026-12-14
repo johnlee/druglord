@@ -158,7 +158,7 @@ export function takeTurn(g: Game, a: Extract<Action, { type: "battle" }>) {
         : g.health
           ? " · Out of rounds"
           : " · Defeated";
-    return resolve(g, 1, { success, result: "Round " + e.round + " · " + last + verdict });
+    return resolve(g, 1, { success, escaped, result: "Round " + e.round + " · " + last + verdict });
   }
   e.battle = {
     lastMove: move,

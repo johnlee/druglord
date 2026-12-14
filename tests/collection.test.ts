@@ -50,6 +50,22 @@ it("settles once across cash and savings and keeps the schedule after partial pa
   step(partial, { type: "borrow", qty: 30 });
   expect(partial.collection).toEqual({ stage: 0, due: 8 });
 });
+it("keeps a short result until Continue, including across offline saves", () => {
+  const g = visit();
+  g.cash = g.debt;
+  step(g, { type: "choice", id: 0 });
+  expect(decode(g).outcome?.title).toBe("Debt cleared");
+  expect(g.report).toContain("Visits stopped");
+  expect(() => decode({ ...g, outcome: { ...g.outcome, detail: 7 } })).toThrow();
+  const earlier = structuredClone(g);
+  delete earlier.outcome;
+  expect(decode(earlier).report).toBe(g.report);
+  step(g, { type: "ack" });
+  expect(g.outcome).toBeUndefined();
+  expect(g.report).toBe("");
+  expect(g.timeline.some((entry) => entry.detail.includes("Visits stopped"))).toBe(true);
+});
+
 it("offers two zero-cash choices and applies Second Chance or permanent death", () => {
   const g = visit(4);
   g.cash = 0;

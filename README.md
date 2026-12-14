@@ -14,7 +14,7 @@ Market opens at your current location. Use the city selector or World news for a
 
 Reach Druglord with 550 strength to earn Global Empire. Continue indefinitely or confirm retirement from day 250. Death and retirement preserve the timeline and memorial in the local Hall of Fame.
 
-The game autosaves after decisions. Wait for **Saving…** to clear before closing. Settings provides three manual slots and JSON backup. Keep the same browser origin and back up before clearing storage. See [save migration](docs/DATA_MODEL.md) for older campaigns. Press F for fullscreen where supported. Audio starts muted.
+The game autosaves after decisions. Wait for **Saving…** to clear before closing. Settings provides three manual slots and JSON backup. Keep the same browser origin and back up before clearing storage. See [save migration](docs/DATA_MODEL.md) for older campaigns. Press F for fullscreen where supported. Audio starts muted. Tap the speaker on the main menu or in battle to enable music and effects. Settings has separate volume sliders. Both themes work offline.
 
 ## Validation
 

@@ -208,8 +208,8 @@ function App() {
     else if (next.day !== game.day || restricted(next) || restricted(game) || a.type === "ack")
       go("Market");
     if (next.ending === "Retired in luxury") sunset();
-    else if (next.encounter) tone([165, 110]);
-    else if (next.rank > game.rank || next.ending) tone([330, 440, 660]);
+    else if (next.encounter && !game.encounter) tone([165, 110]);
+    else if (next.rank > game.rank && !next.report) tone([330, 440, 660]);
     if (!next.encounter && !next.report && !next.ending && !["ack", "continue"].includes(a.type))
       toast(next.message);
     else notify("");
@@ -387,7 +387,7 @@ function App() {
           <h2>Sound & display</h2>
           {(["music", "sound"] as const).map((k) => (
             <label key={k}>
-              {k === "music" ? "Ambient music" : "Sound effects"} · {options[k]}
+              {k === "music" ? "Music" : "Sound effects"} · {options[k]}
               <input
                 type="range"
                 value={options[k]}
@@ -460,6 +460,7 @@ function App() {
     }
   }
   const muted = !options.music && !options.sound;
+  const toggleAudio = () => adjust(muted ? { music: 35, sound: 50 } : { music: 0, sound: 0 });
   const locked = game && restricted(game) && !game.ending;
   const available = (p: string) =>
     (!game?.ending && !locked) ||
@@ -490,18 +491,16 @@ function App() {
   ] as const;
   return (
     <div
+      onKeyDownCapture={() => audio(options.music, options.sound)}
       onPointerDownCapture={() => audio(options.music, options.sound)}
       onClickCapture={(e) => {
-        if ((e.target as Element).closest("button")) tone();
+        if ((e.target as Element).closest("button") && !(e.target as Element).closest(".battle")) tone();
       }}
     >
       {page === "Menu" ? (
         <div className="titleScreen">
           <div className="tools">
-            <button
-              aria-label={muted ? "Enable audio" : "Mute audio"}
-              onClick={() => adjust(muted ? { music: 25, sound: 40 } : { music: 0, sound: 0 })}
-            >
+            <button aria-label={muted ? "Enable audio" : "Mute audio"} onClick={toggleAudio}>
               {muted ? <VolumeX /> : <Volume2 />}
             </button>
             {document.fullscreenEnabled && (
@@ -609,7 +608,7 @@ function App() {
               }}
             />
           )}
-          <Moment g={g} key={g.id} retire={retire} run={run} />
+          <Moment muted={muted} toggleAudio={toggleAudio} g={g} key={g.id} retire={retire} run={run} />
         </div>
       )}
       {warning && (

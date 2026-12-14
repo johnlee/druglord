@@ -241,7 +241,25 @@ export function collectionOptions(g: Game) {
     ],
   };
 }
-type Outcome = { success: boolean; result: string };
+type Outcome = { success: boolean; escaped: boolean; result: string };
+
+function finish(g: Game, e: Encounter, title: string, detail: string, positive: boolean) {
+  if (!g.ending) {
+    g.outcome = g.recovery
+      ? {
+          kind: e.kind,
+          title: "Second chance",
+          detail: "You wake up in the hospital. You’ll need a day to recover.",
+          positive: true,
+        }
+      : { kind: e.kind, title, detail, positive };
+  }
+  g.message = g.report;
+  record(g, g.transactions, g.report);
+  g.encounter = null;
+  return true;
+}
+
 function resolveCollector(g: Game, e: Encounter, id: number, outcome?: Outcome) {
   const { choices, wait } = collectionOptions(g);
   const choice = choices[id];
@@ -277,12 +295,28 @@ function resolveCollector(g: Game, e: Encounter, id: number, outcome?: Outcome) 
     if (!g.ending) detail.push("Next visit on day " + g.collection.due);
   } else detail.push("Visits stopped");
   g.report = e.title + " · " + detail.join(" · ");
-  g.message = g.report;
   entry(g, e.title, detail.join(" · "), "Encounters", "assets");
   activity(g, e.title + " · " + (outcome?.result ?? choice.label), -payment - e.loss);
-  record(g, g.transactions, g.report);
-  g.encounter = null;
-  return true;
+  if (!g.debt)
+    return finish(g, e, "Debt cleared", "The collector closes the book and walks away.", true);
+  const title = outcome?.escaped
+    ? "Got away"
+    : outcome?.success
+      ? "Victory"
+      : outcome
+        ? "Overpowered"
+        : payment
+          ? "Half paid"
+          : g.health < e.before
+            ? "A hard lesson"
+            : "More time";
+  return finish(
+    g,
+    e,
+    title,
+    "The collector will be back " + (wait === 1 ? "tomorrow." : "on day " + g.collection.due + "."),
+    outcome?.success ?? g.health >= e.before,
+  );
 }
 export function resolve(g: Game, id: number, outcome?: Outcome) {
   const e = g.encounter!;
@@ -358,9 +392,38 @@ export function resolve(g: Game, id: number, outcome?: Outcome) {
     recovery && g.health ? "hospital" : first || g.prison || recovery ? e.kind : "",
   );
   g.report = title + " — " + detail;
-  g.message = g.report;
   activity(g, (police ? "Police" : "Gang") + " · " + result, -e.loss - fee);
-  record(g, g.transactions, g.report);
-  g.encounter = null;
-  return true;
+  if (g.prison)
+    return finish(
+      g,
+      e,
+      "Arrested",
+      "You’ll spend " + g.prison + (g.prison === 1 ? " day" : " days") + " in custody.",
+      false,
+    );
+  if (outcome?.escaped) return finish(g, e, "Got away", "You slip into the crowd and disappear.", true);
+  if (success)
+    return finish(
+      g,
+      e,
+      police && !outcome ? "Case dismissed" : "Victory",
+      police ? "The police call off the search." : "The rivals back down. The street is yours.",
+      true,
+    );
+  const lost = [
+    e.loss && dollars(e.loss),
+    e.items && e.items + (e.items === 1 ? " unit" : " units"),
+  ].filter(Boolean);
+  const fallen = e.participants.map((i) => g.npcs[i]).find((n) => n.cause);
+  return finish(
+    g,
+    e,
+    "Overpowered",
+    fallen
+      ? fallen.name + " didn’t make it."
+      : lost.length
+        ? "The gang took " + lost.join(" and ") + "."
+        : "The gang drives you off the street.",
+    false,
+  );
 }

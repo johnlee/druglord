@@ -253,6 +253,7 @@ export function step(g: Game, a: Action) {
   if (g.encounter && a.type !== "choice" && a.type !== "battle") return;
   if (a.type === "ack") {
     g.report = "";
+    delete g.outcome;
     return;
   }
   if (g.report) return;

@@ -1,3 +1,4 @@
+import { battleMusic, cue } from "./sound";
 import { Battle } from "./Battle";
 import type { Playback } from "./battleArt";
 import { useEffect, useState } from "react";
@@ -290,7 +291,19 @@ function Collection({ g, run }: Pick<Props, "g" | "run">) {
     </>
   );
 }
-export function Moment({ g: current, run, retire }: { g: Game; run: Props["run"]; retire: () => void }) {
+export function Moment({
+  g: current,
+  run,
+  retire,
+  muted,
+  toggleAudio,
+}: {
+  g: Game;
+  run: Props["run"];
+  retire: () => void;
+  muted: boolean;
+  toggleAudio: () => void;
+}) {
   const [seen, set] = useState(false);
   const [play, setPlay] = useState<Playback & { snapshot: Game }>();
   const g = play?.snapshot ?? current;
@@ -310,6 +323,7 @@ export function Moment({ g: current, run, retire }: { g: Game; run: Props["run"]
   }
   useEffect(() => {
     if (!play) return;
+    cue(play.counter ? (play.move === "Guard" ? "block" : "counter") : play.move, play.reduced);
     const id = setTimeout(
       () =>
         setPlay(
@@ -323,6 +337,22 @@ export function Moment({ g: current, run, retire }: { g: Game; run: Props["run"]
   }, [play]);
   const e = g.encounter,
     retired = g.ending === "Retired in luxury";
+  const fighting = !!e;
+  useEffect(() => {
+    if (!fighting) return;
+    battleMusic(true);
+    return () => battleMusic(false);
+  }, [fighting]);
+  const result = g.ending?.startsWith("Died")
+    ? "loss"
+    : g.outcome
+      ? g.outcome.positive
+        ? "win"
+        : "loss"
+      : null;
+  useEffect(() => {
+    if (result) cue(result);
+  }, [result]);
   if (
     g.ending
       ? seen || (g.legacy && !retired && !g.ending.startsWith("Died"))
@@ -331,28 +361,19 @@ export function Moment({ g: current, run, retire }: { g: Game; run: Props["run"]
     return null;
   const collector = e?.kind === "collector";
   const story = e && !collector ? options(g) : null;
-  const last = g.timeline.findLast((x) => x.category === "Encounters");
-  const background = g.ending
-    ? retired
-      ? "villa"
-      : "rose"
-    : e
-      ? collector
-        ? "assets"
-        : e.kind
-      : g.report
-        ? last?.art || (last?.title.includes("Police") ? "police" : "gang")
-        : String(g.city);
+  const showOutcome = !!g.report && !g.ending && !e;
+  const outcome = g.outcome;
+  const background = g.ending ? (retired ? "villa" : "rose") : String(g.city);
   return (
     <dialog
       ref={(el) => {
         if (el && !el.open) el.showModal();
       }}
       onCancel={(ev) => ev.preventDefault()}
-      className={e ? "battle" : undefined}
+      className={e ? "battle" : showOutcome ? "battle-result" : undefined}
       aria-label={e ? "Encounter" : "Career moment"}
     >
-      {!e && (
+      {!e && !showOutcome && (
         <>
           <div className="scene" style={{ backgroundImage: art(background) }} />
           <small>
@@ -372,13 +393,12 @@ export function Moment({ g: current, run, retire }: { g: Game; run: Props["run"]
                 ", you put the ledger away. Tomorrow you’ll wake to the sound of the sea. There’s nowhere else you need to be."
               : "The city falls quiet. Your story ends here, remembered by those who shared it."}
           </p>
-          {!retired && <p>{g.report}</p>}
           <button className="gold full" onClick={() => set(true)}>
             View retrospective
           </button>
         </>
       ) : e ? (
-        <Battle key={e.round} g={g} play={play} commit={commit}>
+        <Battle muted={muted} toggleAudio={toggleAudio} key={e.round} g={g} play={play} commit={commit}>
           {collector ? (
             <Collection g={g} run={run} />
           ) : e && story ? (
@@ -459,13 +479,21 @@ export function Moment({ g: current, run, retire }: { g: Game; run: Props["run"]
           ) : null}
         </Battle>
       ) : g.report ? (
-        <>
-          <h2>Incident report</h2>
-          <p>{g.report}</p>
-          <button className="gold full" onClick={() => run({ type: "ack" })}>
-            Close report
+        <div className="battle-verdict" data-positive={outcome?.positive}>
+          <div
+            className="verdict-art"
+            data-kind={outcome?.kind}
+            style={{ backgroundImage: art(outcome ? "duels" : background) }}
+          />
+          <h2>{outcome?.title ?? "Back to the city"}</h2>
+          <div className="verdict-rule" aria-hidden="true">
+            ◆
+          </div>
+          <p>{outcome?.detail ?? "The encounter is over. Your story continues."}</p>
+          <button className="gold" onClick={() => run({ type: "ack" })}>
+            Continue
           </button>
-        </>
+        </div>
       ) : (
         <>
           <h1>Legendary</h1>

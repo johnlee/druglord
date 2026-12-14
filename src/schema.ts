@@ -215,6 +215,19 @@ export function valid(g: Game) {
       g.report)
   )
     return false;
+  const o = g.outcome;
+  if (
+    o !== undefined &&
+    (!o ||
+      !g.report ||
+      !["collector", "gang", "police"].includes(o.kind) ||
+      typeof o.positive !== "boolean" ||
+      typeof o.title !== "string" ||
+      typeof o.detail !== "string" ||
+      o.title.length > 50 ||
+      o.detail.length > 180)
+  )
+    return false;
   return g.timeline.every(
     (x) =>
       integer(x.day, g.day) &&

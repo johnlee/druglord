@@ -394,3 +394,91 @@ dialog.battle {
 .battle-explain .heavy-warning {
   color: #ff9f82;
 }
+
+.battle-head .battle-audio {
+  color: inherit;
+  min-height: 34px;
+  width: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+dialog.battle-result {
+  width: min(94vw, 680px);
+  padding: 0;
+  background: #080e14;
+  border-color: #e6bd783f;
+  box-shadow: 0 25px 90px #000c;
+  text-align: center;
+}
+.battle-verdict {
+  --glow: #ffda8a;
+  padding-bottom: clamp(22px, 4vw, 36px);
+}
+.battle-verdict[data-positive="false"] {
+  --glow: #ff9580;
+}
+.verdict-art {
+  aspect-ratio: 3;
+  background-size: cover;
+  background-position: center;
+  mask-image: linear-gradient(#000 53%, transparent);
+}
+.verdict-art[data-kind] {
+  background-size: 100% 300%;
+}
+.verdict-art[data-kind="gang"] {
+  background-position: center bottom;
+}
+.verdict-art[data-kind="collector"] {
+  background-position: center top;
+}
+.battle-verdict h2 {
+  display: block;
+  text-align: center;
+  position: relative;
+  color: var(--glow);
+  font: clamp(44px, 11vw, 86px) / 1 var(--display);
+  letter-spacing: 0.045em;
+  text-shadow:
+    0 3px 10px #030811,
+    0 0 36px color-mix(in srgb, var(--glow) 25%, transparent);
+  margin: -7% 0 0;
+  animation: verdict-in 0.42s ease-out both;
+}
+@keyframes verdict-in {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+.verdict-rule {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  color: var(--glow);
+  font-size: 12px;
+}
+.verdict-rule:before,
+.verdict-rule:after {
+  content: "";
+  height: 1px;
+  width: 24%;
+  background: linear-gradient(90deg, transparent, var(--glow));
+}
+.verdict-rule:after {
+  transform: rotate(180deg);
+}
+.battle-verdict p {
+  margin: 0.75rem auto 1.45rem;
+  padding: 0 1.3rem;
+  max-width: 32rem;
+  font-size: clamp(1rem, 2.5vw, 1.18rem);
+  color: #f1f0e9;
+  text-wrap: balance;
+}
+.battle-verdict button {
+  width: min(60%, 230px);
+}

@@ -29,6 +29,8 @@ Legacy IDs combine seed, difficulty and old mode, plus day and cursor for alread
 
 ## Retention
 
+A pending encounter result can include an optional `outcome` with its opponent kind, title, short detail and positive flag. Continue clears it along with the pending `report`. Version 3 saves without this field can still resume and dismiss a pending result. Career retains the full entry in either case.
+
 The timeline stores meaningful events and stat snapshots without a day cutoff. Career pages through 30 entries at a time. Memorial records remain in the roster permanently. Chart windows retain up to 27,600 price samples, matching event intervals and 365 closing values. This is about 110 KB for four-byte prices alone. JavaScript arrays and serialized metadata use different amounts of storage. Recent activity retains 100 signed records, the action log 40 messages, news 60 and transactions and case notes 500 each. A decision snapshot contains participants, incident costs, injury notes, outcome report, cooldown, remaining confinement, journey, random cursor and chapter flags.
 
 ### USD and collector compatibility

@@ -36,6 +36,12 @@ export type Game = {
   cooldown: number;
   legendary: boolean;
   report: string;
+  outcome?: {
+    kind: Encounter["kind"];
+    title: string;
+    detail: string;
+    positive: boolean;
+  };
   heatNote: string;
   strengthNote: string;
   basis: number[];

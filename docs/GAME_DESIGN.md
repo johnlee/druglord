@@ -28,6 +28,8 @@ Each command plays first, followed by a separate counter if the opponent still h
 
 Clearing resolve or escaping ends that encounter. Running out of rounds results in a setback. Normal financial losses, police-only sentencing and Second Chance rules apply. A collector battle never clears a debt. Each further unpaid visit arrives on the normal escalating schedule.
 
+After the last counter, the scene shows a single outcome, a short consequence and Continue. Career retains the detailed encounter history. The city theme changes to the battle score for police, rivals and collectors. Command cues follow the animation phases, including reduced motion. Music and effects use separate volume controls and start muted.
+
 ## Unpaid debt
 
 Debt starts when a player borrows or a shortfall exhausts cash and savings. A collector arrives after seven days. An outstanding balance triggers repeat visits after five, three, two and then one day, continuing daily. Extra borrowing and partial payments preserve escalation. The collector takes the day's encounter slot even after rest or elective treatment. Transit and confinement postpone a visit until arrival or release. It resumes after mandatory recovery.

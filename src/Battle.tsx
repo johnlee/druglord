@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState, useRef, type ReactNode } from "react";
-import { Footprints, HeartPulse, Shield, Users, Zap } from "lucide-react";
+import { tone } from "./sound";
+import { Volume2, VolumeX, Footprints, HeartPulse, Shield, Users, Zap } from "lucide-react";
 import {
   battleView,
   counterRange,
@@ -13,7 +14,7 @@ import {
   type Command,
   type Game,
 } from "./engine";
-import { portrait, money } from "./screens";
+import { portrait } from "./screens";
 import { paintBattle, type Playback } from "./battleArt";
 import "./battle.css";
 const icons = [Zap, Shield, HeartPulse, Users, Footprints];
@@ -38,11 +39,15 @@ export function Battle({
   g,
   play,
   commit,
+  muted,
+  toggleAudio,
   children,
 }: {
   g: Game;
   play?: Playback;
   commit: (move: Command, ally?: string) => void;
+  muted: boolean;
+  toggleAudio: () => void;
   children: ReactNode;
 }) {
   const e = g.encounter!;
@@ -107,7 +112,13 @@ export function Battle({
         <span>
           Round {e.round} / {roundLimit}
         </span>
-        <span>{e.kind === "collector" ? "Debt " + money(g.debt) : "Threat " + e.danger}</span>
+        <button
+          className="battle-audio"
+          aria-label={muted ? "Enable battle audio" : "Mute battle audio"}
+          onClick={toggleAudio}
+        >
+          {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+        </button>
       </div>
       <div className="battle-opponent">
         <div>
@@ -154,6 +165,7 @@ export function Battle({
                 aria-pressed={activeMove === move}
                 disabled={!!play || (!v.stamina && (i === 0 || i === 3)) || (i === 3 && !v.helper)}
                 onClick={() => {
+                  tone();
                   if (move === "Crew assist") choose(v.helper?.id);
                   select(move);
                 }}
@@ -232,6 +244,7 @@ export function Battle({
                   aria-label={"Assist with " + n.name + " · " + n.health + " HP"}
                   aria-pressed={activeMove === "Crew assist" && n === v.helper}
                   onClick={() => {
+                    tone();
                     choose(n.id);
                     select("Crew assist");
                   }}
