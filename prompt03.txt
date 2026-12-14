@@ -1,40 +1,91 @@
-# Druglord: Global Empire — Market opportunities and faster encounters
+# Druglord: Global Empire — Market as the home screen
 
 ## Assignment
 
-Build on the endless career in prompt02.txt. Follow AGENTS.md and preserve compatible features, saves and offline play. Keep all prices, events and encounter outcomes fictional, abstract and deterministic for a given seed and set of decisions.
+Implement this redesign in the existing game. Read prompt01.txt, progress.md, AGENTS.md and prompt02.txt first. This brief supersedes conflicting requirements. Preserve the endless career, compatible features, artwork, saves, accessibility and offline PWA. Keep the economy fictional and deterministic. Use invented credits, abstract units and non-operational encounters.
 
-Make the Market the center of the daily decision. Players should be able to spot an unusual price, see whether selling would earn a profit and decide whether a short-lived opportunity is worth taking on debt. Personal encounters should resolve quickly.
+Use the approved interactive mockup in `output/Market.html` and the desktop and phone references in `output/Market-1440.png` and `output/Market-390.png` when available. Follow the layout below even if those local previews are absent. Connect the interface to the real engine, all 40 cities and the player's saves. The mockup uses sample data and simplified controls.
 
-## 1. Make the Market readable at a glance
+## 1. Replace Dashboard with Market
 
-- Show a small line chart in every commodity row alongside the current unit price and signed percentage change since the previous day. Use the same time window across rows. Keep the larger interactive chart for closer inspection. Distinguish missing history from a flat price.
-- Introduce five fictional affordability tiers, from budget to luxury. Assign each commodity a typical price band in game credits. Keep the tier stable when temporary events move prices outside that band. Use invented values independent of real-world markets.
-- For held inventory, show quantity, average price paid per unit, current resale price per unit and potential profit or loss after the spread. Use the weighted average across purchases and cities. Partial sales retain that average. Clearly mark unknown purchase costs from older saves.
-- Preserve search, sorting, the inventory filter and quick trading. Keep prices, trend lines and profit or loss readable on phones without relying on color alone.
+Remove the separate Dashboard screen and navigation entry. Start and resume ordinary play in Market at the player's actual location. Restore pending encounters, travel, detention, recovery and ending scenes first when applicable. Return to the local Market when normal play resumes.
 
-## 2. Preserve market history across the world
+- **Navigation** — Use the desktop mockup's horizontal bar to give the table room. Include Market, Travel, Organization, Assets and Career, with quick access to Encyclopedia, Settings, the current day and Next day. Preserve access to the main menu and How to play.
+- **City banner** — Keep the large cinematic panorama, current-location label and prominent city name. Show rank and XP progress beneath the name. Place compact health and heat meters, police and gang probabilities, Rest and Hospital on the right. Show recovery costs and effects before committing. Keep paid work available when eligible. Open detailed player health, rank and organization stats in Organization.
+- **Financial strip** — Show cash, bank, debt, net worth, daily income and used/total capacity directly under the banner. Link balances to Assets and capacity to held inventory.
+- **Desktop** — Give the trading table most of the width. Stack World news and Recent activity beside it. Show several recent transactions, travel, income and encounter results with day and signed amounts where relevant. Open the longer history from View activity. Keep the detailed ledger in a popup.
+- **Mobile** — Keep the city artwork, day, Next day, rank, health, heat, risk and core balances visible. Put World news and Recent activity one tap away above the table. Stack each row's trade controls below its quote and chart. Use bottom navigation, touch-friendly controls and safe-area spacing.
 
-Keep daily price history for all 23 commodities in all 40 cities throughout the career, including days spent elsewhere. Let players review past trends by city and date range. Preserve uncertainty about today's remote quotes until arrival. Never fabricate missing history from earlier saves.
+## 2. Make the table playable directly
 
-At 920 quotes per day, one 32-bit price per quote takes about 3.7 MB per 1,000 days per career before metadata, backups and export overhead. Derive trends from prices. Store history in compact chunks in IndexedDB and load only the visible range. Avoid copying the entire archive on every decision. Measure memory, storage, save time and export size at 1,000 and 10,000 days. Report any practical limits before shortening history or losing precision.
+Players should be able to compare trends, check profit and trade without opening a separate ticket.
 
-## 3. Bring back dramatic market events
+- Default to the local market. Include a city selector, search and All / Held filters. Make data columns sortable in both directions with a visible sort indicator. Provide sorting by commodity, tier, buy price, resale price, 30-day performance, daily change, quantity held, average cost and potential profit/loss. Preserve the selected sort and filters after trades.
+- Show the commodity icon, name and typical affordability tier. Use five fictional tiers from Budget through Low, Standard, Premium and Luxury. Assign stable baseline price bands using invented game values. Keep ordinary price changes relatively modest and consistent. Temporary events can move prices well outside the usual band without changing the tier.
+- Display current buy and resale prices per unit, a prominent 30-day sparkline and signed daily percentage change in every row. Keep charts large enough to read on phones. Use the same time window across rows. Selecting a chart opens a larger interactive view with dates, prices and event markers. Distinguish missing history from a flat price. Use text and signs alongside color.
+- Show quantity held, average purchase price per unit and total potential gain or loss at the displayed resale price after the spread. Weight average cost by units across purchases and cities. Partial sales retain that average. Clear the basis when the holding reaches zero. Label unknown legacy costs and avoid misleading profit estimates.
+- Put an editable quantity and Buy, Max Buy, Sell and Sell All directly in each row. Max Buy respects cash, available stock and remaining capacity. Sell All applies only to that row. Preview totals and heat changes before commitment. Update holdings, balances, profit and recent activity immediately.
+- **Freeze prices until Next day.** Generate one set of quotes per calendar day. Trading, browsing, sorting, waiting, reloading and animations must never reprice goods or reroll events. Rest, Hospital, work and Travel use the same explicit Next day confirmation to settle one day. Animate changed prices and chart updates briefly at that transition. Respect reduced motion.
 
-Make sudden bargains and price spikes a recurring highlight. Build a large, varied library of seeded events with distinct headlines, affected goods, price changes, availability, duration and recovery patterns. Mix local shocks with occasional wider disruptions. Include quiet days and cooldowns to keep surprises meaningful.
+## 3. Compare all markets over the last 30 days
 
-For example, a fictional police raid on a rival group could trigger a temporary shortage and price spike. An unexpected overseas shipment could flood a market and send prices sharply lower.
+Generate prices for all 23 commodities in all 40 cities from day one, including unvisited cities. Keep a rolling window of **30 daily quotes per city and commodity**, including today. Derive trends from these quotes. At 40 × 23 × 30 × 4 bytes, the raw price buffer is about 110 KB per career before metadata and serialization. Keep storage bounded. Never invent missing history when migrating earlier saves.
 
-Show the news in Market and on the Dashboard. Highlight affected rows, show the actual price change and mark events on the chart. Give players time to act before the effect fades. Make it easy to review loan terms, borrow, buy up to available capacity or sell an entire holding without accidentally advancing the day. Keep future prices uncertain and borrowing risky.
+Allow players to browse today's prices, holdings, hypothetical profit and charts for any city. While browsing, keep the banner anchored to the player's actual location. Clearly label the selected remote market as view-only, disable all trading there and enforce the same restriction in the engine. Provide Return to local market and a link to Travel with the destination preselected. Browsing never moves the player or spends a day. On arrival, open the destination's existing quotes and history without resetting or rerolling them.
 
-Market news runs independently of personal encounters. It should never interrupt trading with a mandatory decision or consume the day's encounter.
+## 4. Make worldwide market events central to travel
 
-## 4. Simplify personal encounters
+Build a large, varied library of seeded market events. Include dramatic bargains and spikes, regional disruptions, local shortages and surpluses, quiet days and cooldowns. For example, a fictional raid on a rival group could cause a temporary shortage. An unexpected overseas shipment could create a glut. Vary affected commodities, availability, scale, duration, headlines and recovery patterns.
 
-Replace repeated rounds with one clear decision and a short outcome. For gang encounters, offer Run, Fight and Hire reinforcements when eligible. Show success odds, costs and potential losses before commitment. Explain how a hire affects the odds, crew limit and payroll. Keep viable choices for solo players without cash. Give police encounters equally simple choices and preserve police-only legal consequences.
+- Publish news from across the world. Show city artwork, commodity, cause, actual price change, travel time and estimated time remaining. Selecting a story opens that market and highlights the affected row. Mark active events in the table and historical events on charts.
+- Start with roughly 3–8 days per major event. Let large price movements taper over several days toward the normal range. Tune durations against travel times so players often have time to arrive and act. A New York surge should still be noticeable after a typical trip. Keep future prices uncertain.
+- Make it easy to review loan terms, borrow through Assets and return to the same market selection without advancing time. Preserve interest, capacity, stock and downside risk.
+- Market news runs independently of personal encounters. It never forces a decision or consumes the day's police or gang encounter.
 
-All else equal, higher rank should lower the chance of losing. Keep crew strength, health, difficulty and equipment relevant. Use the same calculation for displayed odds and resolution. Preserve heat-based encounter frequency, Second Chance, permanent personnel losses and the career timeline.
+## 5. Simplify encounters and improve Organization
 
-## 5. Verify the redesign
+Replace repeated rounds with one clear decision and a short illustrated outcome. Offer Run, Fight and Hire reinforcements in gang encounters when eligible. Show odds, costs and possible losses before commitment. Explain how hiring affects immediate odds, personnel limits and recurring payroll. Keep viable solo choices with no cash. Give police encounters equally simple choices and preserve police-only legal consequences.
 
-Test cost averaging, partial sales, all five tiers, event onset and expiry, city history after travel, loan accounting, rank-based odds and deterministic replay. Verify older saves, manual slots, exports and offline reload during an active shock or unresolved encounter. Simulate event frequency, trading opportunities, debt risk and encounter losses by rank. Inspect desktop and mobile layouts, run the required project checks, document results and commit validated work locally.
+- Higher rank should reduce loss probability under otherwise identical conditions. Calculate active personnel strength and resilience separately for both encounter types. Strength improves the chance of a favorable outcome. Resilience reduces the likelihood and severity of injury. A larger healthy crew should improve both measures. Show how availability, health, loyalty, equipment and difficulty affect the result. Use the same calculation for previews and resolution.
+- Preserve heat-based encounter frequency, one major encounter per eligible day, Second Chance, permanent staff losses, memorials and career records. Keep outcomes abstract and avoid guaranteed wins.
+- Use one shared equipment card with generic tier titles and a short description of what the organization now has. Keep category names such as pistol in the description. Treat pistol and revolver as equivalent within one tier. Replace the redundant step with a distinct fictional upgrade such as protective gear. Show the rating change, required rank and cost. Map previous purchases fairly during migration.
+- Expand the portrait library to at least 40 distinct fictional adult faces matching the existing art. Avoid duplicate faces in the active roster and available recruits. Generate natural, culturally coherent names. Resolve collisions with another name, never a numeric suffix. Keep stable internal IDs separate from display names and preserve identities across saves and memorials.
+
+## 6. Put income-producing assets first
+
+Lead Assets with portfolio value, gross daily income, operating expenses and net daily income. Use most of the page for an illustrated, filterable catalog and owned portfolio. Show purchase cost, daily revenue, upkeep, net return, current value, quantity owned, upgrades and resale controls. Keep banking and loans compact. Open the ledger on demand.
+
+Use the following starting values in fictional credits. Tune them through simulations. Larger businesses should generally cost more and produce more daily income. Give categories distinct costs, returns and exposure to economic changes.
+
+| Category | Asset | Purchase cost | Daily net income |
+| --- | --- | ---: | ---: |
+| Small business | Vending machines | 1,500 | 15 |
+| Small business | Food truck | 4,000 | 45 |
+| Small business | Laundromat | 8,000 | 85 |
+| Business | Coffee shop | 15,000 | 165 |
+| Business | Restaurant | 35,000 | 380 |
+| Business | Nightclub | 75,000 | 850 |
+| Commercial | Parking garage | 120,000 | 1,200 |
+| Commercial | Shopping center | 500,000 | 4,500 |
+| Real estate | Rental apartment | 25,000 | 150 |
+| Real estate | Apartment building | 250,000 | 1,750 |
+| Real estate | Office tower | 1,000,000 | 7,500 |
+| Hospitality | Boutique hotel | 400,000 | 3,800 |
+| Hospitality | Luxury resort | 2,500,000 | 22,000 |
+| Entertainment | Sports franchise | 10,000,000 | 80,000 |
+| Entertainment | Casino resort | 25,000,000 | 225,000 |
+| Technology | Software company | 5,000,000 | 55,000 |
+| Technology | Data center | 15,000,000 | 125,000 |
+| Infrastructure | Solar farm | 3,000,000 | 24,000 |
+| Infrastructure | Telecommunications company | 50,000,000 | 400,000 |
+| Corporate | Multinational conglomerate | 250,000,000 | 2,000,000 |
+
+Allow multiple holdings where appropriate, optional business upgrades, fluctuating values, occasional downturns and windfalls. Preserve vehicles, investments, luxury assets and existing ownership. Apply income and expenses exactly once per elapsed day. Make long-term investment a viable path toward one billion credits while keeping assets optional.
+
+## 7. Verify the redesign
+
+- Compare desktop, tablet and phone layouts against the approved mockup. Check portrait and landscape, long names, readable trends, keyboard access, touch controls, reduced motion and navigation without Dashboard.
+- Test column sorting, weighted costs, partial sales, Max Buy, Sell All, all five tiers, fixed intraday quotes, remote trade rejection and history rollover on days 30 and 31. Verify arrival during a tapering event, loan accounting and daily asset income.
+- Test deterministic replay, rank and crew effects on both encounter types, identity persistence and migration of existing personnel, equipment, pending encounters and assets. Verify manual slots, JSON round trips and offline reload during active events.
+- Simulate thousands of seeded careers across difficulties. Measure price stability, event variety, how often opportunities survive travel, debt risk, investment growth and encounter losses by rank and crew size. Check that market history storage stays bounded in long careers.
+- Run npm test, npm run lint, npm run build and npm run e2e. Update progress and project documentation, record limitations and commit validated milestones locally. Never publish without approval.
