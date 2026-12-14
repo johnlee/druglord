@@ -1,3 +1,10 @@
+# Version 1 · Survival redesign
+
+- Replaced timed campaigns, skills, factions and achievements with one endless career, rank benefits, daily danger previews and a visual timeline.
+- Added police and gang rounds, automatic personnel growth, equipment, short sentences, treatment, Second Chance and paid recovery work.
+- Added day 250 retirement, original scenes and music, death retrospectives, memorials and a local Hall of Fame.
+- Migrated older files and slots, retained the offline PWA, integrated inventory and banking, and refreshed the balance and browser suites.
+
 # 1.0.0 · Local build
 
 - Added deterministic economic campaigns with 40 playable cities, 23 fictional trading instruments, characters, factions, travel, banking, progression and legacy reports.

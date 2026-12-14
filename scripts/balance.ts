@@ -32,7 +32,6 @@ for (const difficulty of difficulties)
       by50 = 0;
     for (let i = 0; i < count; i++) {
       const g = newGame("career" + i, difficulty);
-      let earned = false;
       while (!g.ending && g.day < 250) {
         const stage = stages[g.day < 50 ? 0 : g.day < 200 ? 1 : 2];
         const { injuries, checks, rescues } = g.stats;
@@ -50,11 +49,6 @@ for (const difficulty of difficulties)
             for (const id of [1, 2, 4])
               if (!g.assets[id] && g.rank >= [0, 1, 2, 3, 4][id] && g.cash > g.values[id] + 4500)
                 step(g, { type: "asset", id });
-          }
-          if (!earned && g.milestones.includes("Global Empire")) {
-            earned = true;
-            empire.push(g.day);
-            if (g.day <= 50) by50++;
           }
           const id = g.prices.reduce((m, p, k) => (p / b.base[k] < g.prices[m] / b.base[m] ? k : m), 0);
           const qty = Math.min(g.stock[id], g.capacity - used(g), Math.floor(g.cash / g.prices[id]));
@@ -90,6 +84,11 @@ for (const difficulty of difficulties)
           stage[4]++;
           if (g.day <= 5) early++;
         } else if ([50, 200, 250].includes(g.day)) wealth[[50, 200, 250].indexOf(g.day)].push(worth(g));
+      }
+      const firstEmpire = g.timeline.find((event) => event.title === "Global Empire");
+      if (firstEmpire) {
+        empire.push(firstEmpire.day);
+        if (firstEmpire.day <= 50) by50++;
       }
       if (g.stats.best === 1) top++;
     }

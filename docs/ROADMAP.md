@@ -1,6 +1,6 @@
-# Survival redesign
+# Delivery status
 
-1. Retain the existing React, TypeScript, Vite, Tailwind, Dexie, service worker and local art pipeline. Replace timed modes with one deterministic calendar and rank ladder.
-2. Integrate police and gang decisions, personnel, equipment, treatment, custody and financial recovery.
-3. Build Career, local archives, ending scenes and responsive controls.
-4. Validate migration, gameplay, long runs, offline restore and screen layouts. Track outstanding device checks in BACKLOG.
+1. Delivered the endless calendar, one-day accounting, five ranks, shared risk previews and recoverable finances.
+2. Integrated bounded police and gang encounters, crew progression, shared equipment, confinement and Second Chance.
+3. Delivered Career, retirement, death, local Hall of Fame, art and migration of earlier saves.
+4. Completed seeded simulations, automated checks, Chromium visual review and offline mid-encounter restoration. See BACKLOG for physical device and human playtesting work.

@@ -12,3 +12,5 @@ Engine and storage pass 11 tests and strict type checks. Fixed a stale table ref
 Integrated Dashboard, Market and Inventory, Travel, Organization, Assets, Career, the encyclopedia and Settings. Added original scene art, ending music, retirement confirmation and Hall of Fame. The day draw now uses displayed heat before passive cooling, including the 100 band. Preserved earlier records separately so new log entries cannot displace them.
 
 Validated 15 unit and integration tests and 13 Chromium journeys, lint, production build, the skill client setup capture and 3,200 simulations. Inspected desktop, tablet and phone screens including landscape. Verified offline mid-round RNG and decision restoration, double click, release and both archive paths. Physical device checks and human playtesting remain open.
+
+Final benchmark uses the recorded Global Empire timeline day, including promotions in custody. The Normal builder median was day 41. Migration mappings, balance tables, art prompts, health review and device limitations are in docs.
