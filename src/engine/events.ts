@@ -28,7 +28,7 @@ export function incident(g: Game, kind: Encounter["kind"]): Encounter {
       kind,
       title: "Debt collector",
       danger: b.collection[g.collection?.stage ?? 0].risk,
-      participants: [],
+      participants: active(g).map((n) => g.npcs.indexOf(n)),
       round: 1,
       before: g.health,
       loss: 0,
@@ -241,7 +241,8 @@ export function collectionOptions(g: Game) {
     ],
   };
 }
-function resolveCollector(g: Game, e: Encounter, id: number) {
+type Outcome = { success: boolean; result: string };
+function resolveCollector(g: Game, e: Encounter, id: number, outcome?: Outcome) {
   const { choices, wait } = collectionOptions(g);
   const choice = choices[id];
   if (!choice?.available || !g.collection || !g.debt) return false;
@@ -250,33 +251,42 @@ function resolveCollector(g: Game, e: Encounter, id: number) {
   g.cash -= cash;
   g.bank -= payment - cash;
   g.debt -= payment;
-  const detail = [choice.label, dollars(payment) + " paid", dollars(g.debt) + " remaining"];
+  const detail = [
+    outcome?.result ?? choice.label,
+    ...e.affected.filter((item) => !outcome?.result.includes(item)),
+    dollars(payment) + " paid",
+    dollars(g.debt) + " remaining",
+  ];
   if (g.debt) {
     g.collection = {
       due: g.day + wait,
       stage: Math.min(g.collection.stage + 1, b.collection.length - 1),
     };
-    const draw = random(g) * 100;
-    if (draw < collapse + risk) {
-      const hit = draw < collapse ? g.health : Math.min(g.health, damage);
-      g.health -= hit;
-      g.stats.injuries++;
-      detail.push("−" + hit + " health");
+    if (outcome) {
       if (!g.health) detail.push(secondChance(g, e));
-    } else detail.push("No injury");
+    } else {
+      const draw = random(g) * 100;
+      if (draw < collapse + risk) {
+        const hit = draw < collapse ? g.health : Math.min(g.health, damage);
+        g.health -= hit;
+        g.stats.injuries++;
+        detail.push("−" + hit + " health");
+        if (!g.health) detail.push(secondChance(g, e));
+      } else detail.push("No injury");
+    }
     if (!g.ending) detail.push("Next visit on day " + g.collection.due);
   } else detail.push("Visits stopped");
   g.report = e.title + " · " + detail.join(" · ");
   g.message = g.report;
   entry(g, e.title, detail.join(" · "), "Encounters", "assets");
-  activity(g, e.title + " · " + choice.label, -payment - e.loss);
+  activity(g, e.title + " · " + (outcome?.result ?? choice.label), -payment - e.loss);
   record(g, g.transactions, g.report);
   g.encounter = null;
   return true;
 }
-export function resolve(g: Game, id: number) {
+export function resolve(g: Game, id: number, outcome?: Outcome) {
   const e = g.encounter!;
-  if (e.kind === "collector") return resolveCollector(g, e, id);
+  if (e.kind === "collector") return resolveCollector(g, e, id, outcome);
   const choice = options(g).choices[id];
   if (!choice?.available) return false;
   const { hire, fee, loss, items, injury, damage, staffRisk, chance } = choice;
@@ -291,8 +301,9 @@ export function resolve(g: Game, id: number) {
     entry(g, "Hired " + hire.name, dollars(fee), "Organization", "p" + hire.portrait);
     capacity(g);
   }
-  const success = random(g) * 100 < chance;
+  const success = outcome?.success ?? random(g) * 100 < chance;
   let result =
+    outcome?.result ??
     choice.label + " · " + (success ? "Cleared" : !id && police ? "Penalty accepted" : "Setback");
   const before = used(g);
   if (!success) {
@@ -303,13 +314,13 @@ export function resolve(g: Game, id: number) {
       g.inventory[item] -= items;
       if (!g.inventory[item]) g.basis[item] = 0;
     }
-    if (random(g) * 100 < injury) {
+    if (!outcome && random(g) * 100 < injury) {
       const hit = Math.min(g.health, damage);
       g.health -= hit;
       g.stats.injuries++;
       result += " · −" + hit + " health";
     }
-    if (random(g) * 100 < staffRisk) casualty(g, e);
+    if (!outcome && random(g) * 100 < staffRisk) casualty(g, e);
     e.items += before - used(g);
     if (police && g.health > 0) {
       g.arrests++;
@@ -331,7 +342,7 @@ export function resolve(g: Game, id: number) {
     e.loss >= b.majorLoss ? "Major financial loss" : "",
     "Health " + e.before + " → " + g.health,
     e.before - g.health >= 40 || recovery ? "Serious injury" : "",
-    ...e.affected,
+    ...e.affected.filter((item) => !outcome?.result.includes(item)),
     "Lost " + dollars(e.loss) + " · " + e.items + " units",
     "Heat " + e.startHeat + " → " + g.heat,
     recovery,

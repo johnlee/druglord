@@ -6,7 +6,7 @@ A local, single-player economic strategy game. Every trade, quote and consequenc
 
 Use Node 22.14 or newer in the 22 series and npm. Run `npm ci`, then `npm run dev`. For offline play, run `npm run build` followed by `npm run preview`. Open the local URL and wait for **Offline ready**. Use the browser's install or home screen action where supported. Keep the same origin to retain saves.
 
-Choose **New game**, a difficulty and an optional seed. Begin solo on day 1. Trade and check inventory in Market, hire staff in Organization or manage cash in Assets. Next day, Rest, Hospital and Travel each advance a single day. A long trip needs another Next day. Encounters pause the clock. Below $800 in liquid funds a paid shift helps you rebuild. Open More → How to play for details. The wordmark returns to the main menu.
+Choose **New game**, a difficulty and an optional seed. Begin solo on day 1. Trade and check inventory in Market, hire staff in Organization or manage cash in Assets. Next day, Rest, Hospital and Travel each advance a single day. A long trip needs another Next day. Encounters pause the clock. Choose a command and confirm it each round. Crew Assist lets you pick an active recruit. Run shows your escape chance. Quick choices are available before the first command. Below $800 in liquid funds a paid shift helps you rebuild. Open More → How to play for details. The wordmark returns to the main menu.
 
 All balances use US dollars. [Living costs, travel, pay, care, interest and sector returns](docs/ECONOMIC_SOURCES.md) use published benchmarks. Unpaid debt brings a collector after seven days, then more frequently until daily. Paying in full stops visits.
 

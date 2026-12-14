@@ -10,7 +10,7 @@ Below $800 in liquid funds a workday pays $306. Staff each add four capacity and
 
 ## Simulations · 14 December 2026
 
-Both scripts pay a collector in full when possible and otherwise leave the balance unpaid. They do not negotiate, liquidate holdings specifically for a visit or cut payroll when finances deteriorate. They often fail quickly when overstaffed. Results describe these policies only.
+The recorded simulations use the earlier quick choices. They do not measure the new turn-based commands. Both scripts pay a collector in full when possible and otherwise leave the balance unpaid. They do not negotiate, liquidate holdings specifically for a visit or cut payroll when finances deteriorate. They often fail quickly when overstaffed. Results describe these policies only.
 
 The 2,000 market runs split each difficulty evenly between investors and noninvestors. Every fifth career draws the full loan. Half build teams. The table shows mean daily quote movement, remote events retaining at least 15% effect after travel, careers ever over the borrowing ceiling, and survivor counts and median final wealth by group. All 32 event causes appeared in each difficulty. The history buffer peaked at 27,600 values.
 

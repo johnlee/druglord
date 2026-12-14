@@ -23,6 +23,8 @@ import {
   used,
   worth,
 } from "./core";
+import { takeTurn } from "./battle";
+export * from "./battle";
 import { incident, resolve } from "./events";
 import { activity, market } from "./markets";
 import { holding, revalue } from "./portfolio";
@@ -224,7 +226,7 @@ function settle(g: Game, oldWorth: number, oldPower: number, a: Action, oldDay: 
       " → " +
       power +
       " · " +
-      (a.type === "choice"
+      (a.type === "choice" || a.type === "battle"
         ? "Encounter"
         : oldDay !== g.day
           ? "Crew development and availability"
@@ -248,7 +250,7 @@ function settle(g: Game, oldWorth: number, oldPower: number, a: Action, oldDay: 
 }
 export function step(g: Game, a: Action) {
   if (g.ending) return;
-  if (g.encounter && a.type !== "choice") return;
+  if (g.encounter && a.type !== "choice" && a.type !== "battle") return;
   if (a.type === "ack") {
     g.report = "";
     return;
@@ -405,8 +407,11 @@ export function step(g: Game, a: Action) {
       entry(g, g.message, dollars(b.gearCost[next]), "Organization", "gear");
       break;
     }
+    case "battle":
+      if (!takeTurn(g, a)) return;
+      break;
     case "choice":
-      if (!g.encounter) return;
+      if (!g.encounter || g.encounter.battle) return;
       if (!resolve(g, i)) return;
       break;
     case "hospital":

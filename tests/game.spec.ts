@@ -14,7 +14,8 @@ async function start(page: Page) {
 async function resolve(page: Page) {
   await page.locator("dialog .gold").click();
   if (await page.locator("dialog.decision,dialog .decision").count()) {
-    await page.locator("dialog .decision").first().click();
+    await page.locator(".battle-quick summary").first().click();
+    await page.locator("dialog .decision:enabled").first().click();
     await button(page, "Close report").click();
   }
 }
@@ -144,7 +145,7 @@ test("Chromium accepts the install manifest and caches the world", async ({ page
     const requests = await (await caches.open(all[0])).keys();
     return requests.filter((req) => req.url.includes("/images/")).length;
   });
-  expect(cached).toBe(118);
+  expect(cached).toBe(120);
 });
 
 async function restore(page: Page, game: Game) {
@@ -163,7 +164,7 @@ test("offline mid-encounter restore and one-day release", async ({ page, context
   g.encounter = incident(g, "police");
   g.rng = 12345;
   await restore(page, g);
-  await expect(page.getByText(/Accept penalty/)).toBeVisible();
+  await expect(page.locator(".battle-quick>summary")).toContainText("Accept penalty");
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
   const state = () =>
     page.evaluate(() =>
@@ -174,10 +175,11 @@ test("offline mid-encounter restore and one-day release", async ({ page, context
   await context.setOffline(true);
   await page.reload();
   await button(page, "Continue game").click();
-  await expect(page.getByText(/Accept penalty/)).toBeVisible();
+  await expect(page.locator(".battle-quick>summary")).toContainText("Accept penalty");
   expect(await state()).toEqual(before);
   await page.waitForTimeout(450);
   await page.screenshot({ path: "output/market-qa/390Encounter.jpg" });
+  await page.locator(".battle-quick>summary").click();
   await page.getByRole("button", { name: /Accept penalty/ }).click();
   await button(page, "Close report").click();
   await expect(page.getByRole("heading", { name: "In prison" })).toBeVisible();
@@ -221,6 +223,7 @@ test("death is permanent and archived once", async ({ page }) => {
   g.encounter = incident(g, "gang");
   g.rng = 12345;
   await restore(page, g);
+  await page.locator(".battle-quick>summary").click();
   await page.getByRole("button", { name: /Fight/ }).click();
   await expect(page.getByRole("dialog")).toContainText("Died");
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
@@ -431,7 +434,7 @@ test("collector pauses after seven days, restores offline and accepts repayment"
   await expect(page.locator("dialog")).toContainText("Debt collector tomorrow");
   await page.locator("dialog .gold").click();
   const encounter = page.getByRole("dialog", { name: "Encounter" });
-  await expect(encounter.getByRole("heading")).toHaveText("Debt collector");
+  await expect(encounter.getByRole("heading", { level: 2 })).toHaveText("Debt collector");
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await context.setOffline(true);
@@ -439,6 +442,7 @@ test("collector pauses after seven days, restores offline and accepts repayment"
   await button(page, "Continue game").click();
   await expect(encounter.locator(".decision")).toHaveCount(4);
   await page.screenshot({ path: "output/market-qa/collector.jpg" });
+  await page.locator(".battle-quick>summary").click();
   await encounter.getByRole("button", { name: /Pay half/ }).click();
   await expect(page.locator("dialog")).toContainText("Next visit on day 13");
   await button(page, "Close report").click();
@@ -448,3 +452,64 @@ test("collector pauses after seven days, restores offline and accepts repayment"
   await button(page, "Repay").click();
   await expect(page.locator(".bank")).toContainText("Debt $0");
 });
+
+for (const kind of ["police", "gang", "collector"] as const)
+  test("battle roster, assist and offline run · " + kind, async ({ page, context }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    const g = newGame("battle-" + kind);
+    const count = kind === "collector" ? 15 : kind === "gang" ? 3 : 1;
+    g.rank = 4;
+    g.health = 175;
+    g.capacity += 20 + count * 4;
+    for (const n of g.npcs.slice(0, count)) n.hired = true;
+    g.npcs[0].health = 70;
+    if (kind === "collector") {
+      g.debt = 1000;
+      g.collection = { due: 1, stage: 4 };
+    }
+    g.encounter = incident(g, kind);
+    g.rng = 12345;
+    await restore(page, g);
+    const battle = page.locator("dialog.battle");
+    const roster = battle.locator(".battle-roster button");
+    await expect(roster).toHaveCount(count);
+    for (const [width, height] of [
+      [1280, 900],
+      [844, 390],
+      [390, 844],
+      [320, 680],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => battle.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: "output/battle-qa/" + kind + width + ".jpg" });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await roster.first().click();
+    if (count > 1) {
+      const picker = page.getByLabel("Choose crew member");
+      await picker.selectOption(g.npcs[count - 1].id);
+      await expect(battle.locator(".battle-explain p")).toContainText(g.npcs[count - 1].name);
+      await picker.selectOption(g.npcs[0].id);
+    }
+    await page.screenshot({ path: "output/battle-qa/assist-" + kind + ".jpg" });
+    await button(page, "Confirm Crew assist").click();
+    await expect(battle.locator(".battle-head")).toContainText("Round 2");
+    await expect(roster).toHaveCount(count - 1);
+    await expect(battle.locator(".battle-feedback")).toContainText("Injured");
+    const text = await battle.locator(".battle-feedback").innerText();
+    await expect(page.getByTestId("save-state")).toHaveText("Saved");
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await context.setOffline(true);
+    await page.reload();
+    await button(page, "Continue game").click();
+    await expect(battle.locator(".battle-feedback")).toHaveText(text);
+    await expect(roster).toHaveCount(count - 1);
+    await battle.locator(".battle-commands button").last().click();
+    await battle.locator(".battle-explain button").click();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: "output/battle-qa/run-" + kind + ".jpg" });
+    await expect(page.getByRole("dialog")).toContainText("Rolled");
+    expect(errors).toEqual([]);
+  });

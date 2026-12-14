@@ -1,7 +1,12 @@
-import { useState } from "react";
+import { Battle } from "./Battle";
+import type { Playback } from "./battleArt";
+import { useEffect, useState } from "react";
 
 import {
   active,
+  battleView,
+  roll,
+  type Command,
   team,
   cityCount,
   status,
@@ -235,7 +240,6 @@ function Collection({ g, run }: Pick<Props, "g" | "run">) {
   const { choices, wait } = collectionOptions(g);
   return (
     <>
-      <h2>Debt collector</h2>
       <p>“The balance is {money(g.debt)}. What can you pay today?”</p>
       <p>
         Cash {money(g.cash)} · Bank {money(g.bank)} · Health {g.health}/{maxHealth(g)}
@@ -287,8 +291,29 @@ function Collection({ g, run }: Pick<Props, "g" | "run">) {
     </>
   );
 }
-export function Moment({ g, run, retire }: { g: Game; run: Props["run"]; retire: () => void }) {
+export function Moment({ g: current, run, retire }: { g: Game; run: Props["run"]; retire: () => void }) {
   const [seen, set] = useState(false);
+  const [play, setPlay] = useState<Playback & { snapshot: Game }>();
+  const g = play?.snapshot ?? current;
+  function commit(move: Command, ally?: string) {
+    if (play || !g.encounter) return;
+    const reduced =
+      document.documentElement.classList.contains("reduced") ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setPlay({
+      snapshot: g,
+      move,
+      odds: battleView(g).odds,
+      result: roll({ ...g }, 100) + 1,
+      duration: reduced ? 320 : move === "Run" ? 1650 : 460,
+    });
+    run({ type: "battle", move, round: g.encounter.round, ally });
+  }
+  useEffect(() => {
+    if (!play) return;
+    const id = setTimeout(() => setPlay(undefined), play.duration);
+    return () => clearTimeout(id);
+  }, [play]);
   const e = g.encounter,
     retired = g.ending === "Retired in luxury";
   if (
@@ -317,23 +342,17 @@ export function Moment({ g, run, retire }: { g: Game; run: Props["run"]; retire:
         if (el && !el.open) el.showModal();
       }}
       onCancel={(ev) => ev.preventDefault()}
+      className={e ? "battle" : undefined}
       aria-label={e ? "Encounter" : "Career moment"}
     >
-      <div
-        className={"scene " + (collector ? "collection" : e ? "incident" : "")}
-        style={{
-          backgroundImage:
-            e && !collector
-              ? "linear-gradient(90deg,transparent 28%,#10191e80)," +
-                art(background) +
-                "," +
-                cityArt(g.city)
-              : art(background),
-        }}
-      />
-      <small>
-        Day {g.day} · {cities[g.city].name}
-      </small>
+      {!e && (
+        <>
+          <div className="scene" style={{ backgroundImage: art(background) }} />
+          <small>
+            Day {g.day} · {cities[g.city].name}
+          </small>
+        </>
+      )}
       {g.ending ? (
         <>
           <h2>{retired ? "The last sunset" : g.ending}</h2>
@@ -351,81 +370,87 @@ export function Moment({ g, run, retire }: { g: Game; run: Props["run"]; retire:
             View retrospective
           </button>
         </>
-      ) : collector ? (
-        <Collection g={g} run={run} />
-      ) : e && story ? (
-        <>
-          <h2>{e.title}</h2>
-          <p>
-            {e.kind === "police"
-              ? "The Meridian Commission opens a case. A ruling is due tonight."
-              : "A local gang claims a share of the market. The exchange falls silent."}
-          </p>
-          <small>
-            {g.difficulty} · Threat {e.danger} · {ranks[g.rank]}
-          </small>
-          <p>
-            Health {g.health}/{maxHealth(g)} · {active(g).length} active · Strength{" "}
-            {story.choices[0].power} · Resilience {story.choices[0].resilience}
-          </p>
-          {(e.loss > 0 || e.items > 0 || e.affected.length > 0) && (
-            <p>
-              Earlier losses · {money(e.loss)} · {e.items} units · {e.affected.join(" · ")}
-            </p>
-          )}
-          {story.choices.map((c, id) => (
-            <button
-              key={id}
-              className="full decision"
-              disabled={!c.available}
-              onClick={() => run({ type: "choice", id })}
-            >
-              <strong>
-                {c.label} {c.chance ? " · " + c.chance + "% clear" : ""}
-              </strong>
-              {id === 2 && (
-                <span>
-                  {c.hire
-                    ? c.hire.name +
-                      " · " +
-                      money(c.fee) +
-                      " now · " +
-                      money(c.hire.wage) +
-                      "/day · " +
-                      team(g).length +
-                      "/" +
-                      b.staff[g.rank] +
-                      " staff, needs one slot"
-                    : "No recruit available"}
-                </span>
+      ) : e ? (
+        <Battle g={g} play={play} commit={commit}>
+          {collector ? (
+            <Collection g={g} run={run} />
+          ) : e && story ? (
+            <>
+              <strong>{e.title}</strong>
+              <p>
+                {e.kind === "police"
+                  ? "The Meridian Commission opens a case. A ruling is due tonight."
+                  : "A local gang claims a share of the market. The exchange falls silent."}
+              </p>
+              <small>
+                {g.difficulty} · Threat {e.danger} · {ranks[g.rank]}
+              </small>
+              <p>
+                Health {g.health}/{maxHealth(g)} · {active(g).length} active · Strength{" "}
+                {story.choices[0].power} · Resilience {story.choices[0].resilience}
+              </p>
+              {(e.loss > 0 || e.items > 0 || e.affected.length > 0) && (
+                <p>
+                  Earlier losses · {money(e.loss)} · {e.items} units · {e.affected.join(" · ")}
+                </p>
               )}
-              <span>
-                {c.chance ? "On loss · " : ""}
-                {money(c.loss)} · {c.items} units ·{" "}
-                {c.injury ? c.injury + "% risk of −" + c.damage + " health" : "No injury"}
-                {c.staffRisk ? " · " + c.staffRisk + "% staff risk" : ""}
-              </span>
-            </button>
-          ))}
-          <p>
-            {e.kind === "police"
-              ? "Any penalty or setback brings arrest for " +
-                Math.min(b.maxPrison, g.arrests + 1) +
-                " d. "
-              : ""}
-            Clear −{Math.min(g.heat, b.incident.clearHeat)} heat · Setback −
-            {Math.min(g.heat, b.incident.penaltyHeat)} heat · Second Chance {rescue(g).chance}%
-          </p>
-          <details>
-            <summary>How odds work</summary>
-            <p>
-              Difficulty scales threat. Rank and strength improve clearance. Resilience lowers injury
-              risk and damage. Active crew contribute in proportion to health and loyalty. Equipment
-              boosts both scores. Hiring adds a permanent employee immediately. Staff at risk may be
-              injured or lost.
-            </p>
-          </details>
-        </>
+              {story.choices.map((c, id) =>
+                e.kind === "gang" && id === 0 ? null : (
+                  <button
+                    key={id}
+                    className="full decision"
+                    disabled={!c.available}
+                    onClick={() => run({ type: "choice", id })}
+                  >
+                    <strong>
+                      {c.label} {c.chance ? " · " + c.chance + "% clear" : ""}
+                    </strong>
+                    {id === 2 && (
+                      <span>
+                        {c.hire
+                          ? c.hire.name +
+                            " · " +
+                            money(c.fee) +
+                            " now · " +
+                            money(c.hire.wage) +
+                            "/day · " +
+                            team(g).length +
+                            "/" +
+                            b.staff[g.rank] +
+                            " staff, needs one slot"
+                          : "No recruit available"}
+                      </span>
+                    )}
+                    <span>
+                      {c.chance ? "On loss · " : ""}
+                      {money(c.loss)} · {c.items} units ·{" "}
+                      {c.injury ? c.injury + "% risk of −" + c.damage + " health" : "No injury"}
+                      {c.staffRisk ? " · " + c.staffRisk + "% staff risk" : ""}
+                    </span>
+                  </button>
+                ),
+              )}
+              <p>
+                {e.kind === "police"
+                  ? "Any penalty or setback brings arrest for " +
+                    Math.min(b.maxPrison, g.arrests + 1) +
+                    " d. "
+                  : ""}
+                Clear −{Math.min(g.heat, b.incident.clearHeat)} heat · Setback −
+                {Math.min(g.heat, b.incident.penaltyHeat)} heat · Second Chance {rescue(g).chance}%
+              </p>
+              <details>
+                <summary>How odds work</summary>
+                <p>
+                  Difficulty scales threat. Rank and strength improve clearance. Resilience lowers injury
+                  risk and damage. Active crew contribute in proportion to health and loyalty. Equipment
+                  boosts both scores. Hiring adds a permanent employee immediately. Staff at risk may be
+                  injured or lost.
+                </p>
+              </details>
+            </>
+          ) : null}
+        </Battle>
       ) : g.report ? (
         <>
           <h2>Incident report</h2>

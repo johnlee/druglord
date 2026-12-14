@@ -22,6 +22,13 @@ export function Guide({ g }: { g: Game }) {
             {b.maxHealth[i]} health · {b.staff[i]} staff
           </p>
         ))}
+        <h2>Encounters</h2>
+        <p>
+          Police, rival gangs and debt collectors pause the day. You have eight rounds to reduce the
+          group's resolve to zero or escape. Choose a command, then confirm. Guard and Recover restore
+          stamina. Crew Assist lets a selected active recruit take the hit. Run shows your escape odds
+          before you commit. You can also choose an immediate resolution before the first round.
+        </p>
         <h2>Staying afloat</h2>
         <p>
           Net worth includes cash, bank, resale inventory and asset values less debt. Shortfalls draw

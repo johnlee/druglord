@@ -1,6 +1,6 @@
 # Endless career
 
-Start solo in New York. Trade, hire, upgrade and bank within a day. Next day, Rest, Hospital or Travel settle one day. Transit is protected until arrival. Hospital and mandatory recovery days suppress police and gang draws. Rest trades a day for extra cooling and healing, with the remaining risk visible. An encounter pauses the clock until a decision resolves it.
+Start solo in New York. Trade, hire, upgrade and bank within a day. Next day, Rest, Hospital or Travel settle one day. Transit is protected until arrival. Hospital and mandatory recovery days suppress police and gang draws. Rest trades a day for extra cooling and healing, with the remaining risk visible. An encounter pauses the clock until the encounter is resolved.
 
 Each promotion expands capacity, health, staffing and the map. Global Empire requires Druglord and an established team. Chapters describe actual progress and never impose deadlines. Death or confirmed retirement from day 250 closes the biography. Friction comes from payroll, falling prices, heat and injuries. A free recovery day and paid work allow a fresh start after insolvency.
 
@@ -12,7 +12,19 @@ The banner and financial strip always describe the player's location. Each marke
 
 Buy and resale prices use the current difficulty spread. The average acquisition cost weights each purchase by units and follows the player between cities. Selling preserves the average of the remaining units. Potential gain uses the full quantity at the selected city's resale value. Max Buy respects money, capacity and stock. An inline confirmation previews the exact order. A separate Next day confirmation settles travel, care, work or ordinary play.
 
-World events run independently of personal incidents. One decision resolves each incident. Choosing reinforcements hires a named recruit immediately, including the joining cost and ongoing salary. Active strength raises clearance odds and resilience reduces injury probability and damage. Rank improves clearance. Only police can impose a sentence. The larger business catalog provides an optional source of income with variable values and upgrade costs.
+World events run independently of personal incidents. Quick choices remain available before the first battle command. Choosing reinforcements hires a named recruit immediately, including the joining cost and ongoing salary. Active strength raises clearance odds and resilience reduces injury probability and damage. Rank improves clearance. Only police can impose a sentence. The larger business catalog provides an optional source of income with variable values and upgrade costs.
+
+## Turn-based encounters
+
+Police, rival gangs and collectors share five commands and a limit of eight rounds. The initial lineup includes the player and all active hires. Injured, detained and deceased members sit out. Opposing groups start with one to five people. Threat and seeded variation determine the size for police and gangs. The collector starts alone and brings an additional person at each escalation stage. Reducing group resolve removes opponents at proportional thresholds and reduces incoming damage on subsequent rounds.
+
+- Strike costs one stamina. Power and rank determine the base resolve loss, plus a seeded bonus of zero to eight.
+- Guard adds one stamina and reduces the incoming hit by 75%, rounded up to whole HP.
+- Recover restores up to 20 HP and two stamina before the response. Stamina starts at three and caps at four.
+- Crew Assist costs one stamina. Choose a portrait or select a name. The helper's strength, experience, health and loyalty affect the result. The helper absorbs the response and leaves the active lineup below 70 HP.
+- Run compares a seeded roll of 1–100 with the displayed chance. Health, stamina, active crew, remaining opponents, threat and intent affect that chance. A failed attempt uses the turn and exposes the player to damage.
+
+Clearing resolve or escaping ends that encounter. Running out of rounds results in a setback. Normal financial losses, police-only sentencing and Second Chance rules apply. A collector battle never clears a debt. Each further unpaid visit arrives on the normal escalating schedule.
 
 ## Unpaid debt
 

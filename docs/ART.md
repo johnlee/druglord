@@ -96,3 +96,12 @@ The built-in image generator produced two original sheets. Sharp sliced and enco
 > Row 3: neon nightclub, multilevel parking garage, shopping mall interior, apartment living room, apartment building.
 > Row 4: office tower, boutique hotel, luxury resort pool, illuminated stadium, casino roulette wheel.
 > Row 5: software design office, server racks, solar farm, telecom towers, multinational skyline.
+
+## Battle sheets · 14 December 2026
+
+The built-in image generator created two square 1,254 pixel sheets from text. Both use fictional adult characters and are stored locally as WebP at quality 90.
+
+- `duels.webp` has three panoramic rainy street scenes in collector, police and gang order. Each has a fixed opposing lead on the left and the same player on the right.
+- `lineup.webp` has a six-column, three-row transparent cast. Twelve left-facing crew designs correspond to portrait groups. The last row has two right-facing figures per opponent type. Large groups reuse designs. The roster controls retain individual names, portraits and HP.
+
+The canvas composes additional participants in depth rows. A marker identifies the chosen helper. Run uses a moving skyline, hand-drawn articulated figures and a roll indicator. Reduced motion skips moving effects and preserves the result text.

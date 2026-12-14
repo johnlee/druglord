@@ -28,6 +28,8 @@ import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import {
   newGame,
+  battleView,
+  commands,
   restricted,
   act,
   cities,
@@ -268,6 +270,7 @@ function App() {
           ...(inPlay && game
             ? {
                 ...game,
+                battle: game.encounter ? { ...battleView(game), commands } : undefined,
                 timeline: undefined,
                 transactions: undefined,
                 news: undefined,

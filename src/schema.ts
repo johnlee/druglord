@@ -1,5 +1,7 @@
 import {
   newGame,
+  roundLimit,
+  resolveLimit,
   assets,
   market,
   offset,
@@ -125,6 +127,7 @@ export function valid(g: Game) {
     return false;
   if (
     g.npcs.length < 12 ||
+    team(g).length > b.staff[4] ||
     new Set(g.npcs.map((n) => n.id)).size !== g.npcs.length ||
     new Set(g.npcs.filter((n) => !n.cause).map((n) => n.portrait)).size !==
       g.npcs.filter((n) => !n.cause).length ||
@@ -189,7 +192,19 @@ export function valid(g: Game) {
       !e.participants.every((i) => integer(i, g.npcs.length - 1)) ||
       !["police", "gang", "collector"].includes(e.kind) ||
       (e.kind === "collector" && (!schedule || schedule.due > g.day)) ||
-      !integer(e.round, 1) ||
+      !integer(e.round, roundLimit) ||
+      !integer(e.danger) ||
+      (e.battle === undefined
+        ? e.round !== 1
+        : !e.battle ||
+          e.round === 1 ||
+          !integer(e.battle.opponents, 5) ||
+          e.battle.opponents < 1 ||
+          !integer(e.battle.resolve, resolveLimit(e.danger, e.battle.opponents)) ||
+          e.battle.resolve < 1 ||
+          !integer(e.battle.stamina, 4) ||
+          !integer(e.battle.intent, 2) ||
+          typeof e.battle.last !== "string") ||
       e.round < 1 ||
       j ||
       g.prison ||

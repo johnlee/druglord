@@ -90,7 +90,16 @@ export type Game = {
   turnover: number;
   arrests: number;
 };
+export type Command = "Strike" | "Guard" | "Recover" | "Crew assist" | "Run";
+export type BattleState = {
+  opponents: number;
+  resolve: number;
+  stamina: number;
+  intent: number;
+  last: string;
+};
 export type Action =
+  | { type: "battle"; move: Command; round: number; ally?: string }
   | { type: "buy" | "sell"; city?: number; id: number; qty: number }
   | { type: "deposit" | "withdraw" | "borrow" | "repay"; qty: number }
   | { type: "travel" | "hire" | "dismiss" | "improve" | "divest" | "asset" | "choice"; id: number }
@@ -138,6 +147,7 @@ export type NPC = {
   survived: number;
 };
 export type Encounter = {
+  battle?: BattleState;
   kind: "police" | "gang" | "collector";
   title: string;
   round: number;
