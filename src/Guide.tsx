@@ -25,9 +25,10 @@ export function Guide({ g }: { g: Game }) {
         <h2>Encounters</h2>
         <p>
           Police, rival gangs and debt collectors pause the day. You have eight rounds to reduce the
-          group's resolve to zero or escape. Choose a command, then confirm. Guard and Recover restore
-          stamina. Crew Assist lets a selected active recruit take the hit. Run shows your escape odds
-          before you commit. You can also choose an immediate resolution before the first round.
+          group's resolve to zero or escape. Start Strike, then tap the bar or press Space in green. Gold
+          deals maximum damage. Run needs two green hits in three tries. Recover restores stamina and
+          health. Crew Assist acts automatically after confirmation and the recruit takes the counter.
+          You can also choose an immediate resolution before the first round.
         </p>
         <h2>Staying afloat</h2>
         <p>

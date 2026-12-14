@@ -96,7 +96,7 @@ export type Game = {
   turnover: number;
   arrests: number;
 };
-export type Command = "Strike" | "Guard" | "Recover" | "Crew assist" | "Run";
+export type Command = "Strike" | "Recover" | "Crew assist" | "Run";
 export type BattleState = {
   lastMove?: Command;
   opponents: number;
@@ -106,7 +106,7 @@ export type BattleState = {
   last: string;
 };
 export type Action =
-  | { type: "battle"; move: Command; round: number; ally?: string }
+  | { type: "battle"; move: Command; round: number; ally?: string; marks?: number[] }
   | { type: "buy" | "sell"; city?: number; id: number; qty: number }
   | { type: "deposit" | "withdraw" | "borrow" | "repay"; qty: number }
   | { type: "travel" | "hire" | "dismiss" | "improve" | "divest" | "asset" | "choice"; id: number }

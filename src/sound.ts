@@ -127,26 +127,26 @@ function rush(delay: number, duration: number, high: number, low: number) {
   source.start(t);
 }
 
-export function cue(move: Command | "counter" | "block" | "win" | "loss", reduced = false) {
+export function cue(move: Command | "counter" | "critical" | "miss" | "win" | "loss", reduced = false) {
   if (!effectsVolume) return;
   switch (move) {
     case "Run":
-      for (let i = 0; i < (reduced ? 2 : 8); i++) {
+      for (let i = 0; i < (reduced ? 2 : 5); i++) {
         rush(i * 0.156, 0.12, 1900, 540);
         note(i % 2 ? 175 : 140, 63, i * 0.156, 0.15, 0.24);
       }
       break;
-    case "Guard":
-      note(260, 520, 0, 0.32, 0.2, "triangle");
-      note(390, 780, 0.04, 0.34, 0.12);
+    case "miss":
+      rush(0, 0.36, 620, 2600);
+      note(184, 77, 0.13, 0.27, 0.1);
       break;
     case "Recover":
       tone([587, 698, 880, 1175]);
       break;
-    case "block":
-      rush(0.04, 0.14, 5600, 1400);
-      note(940, 923, 0.06, 0.4, 0.17);
-      note(1480, 1460, 0.06, 0.3, 0.08);
+    case "critical":
+      rush(0, 0.36, 800, 5300);
+      note(230, 37, 0.12, 0.52, 0.56, "triangle");
+      tone([880, 1175, 1760]);
       break;
     case "Crew assist":
     case "Strike":

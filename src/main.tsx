@@ -48,6 +48,7 @@ import { Interlude, Organization, Moment } from "./Survival";
 import { Hall, Career } from "./Career";
 import { Encyclopedia } from "./education";
 import { hall, list, save, erase, decode, download } from "./storage";
+import { advanceTiming, timingState } from "./Timing";
 import { tone, audio, sunset } from "./sound";
 const nav = {
   Market: ChartNoAxesCombined,
@@ -270,7 +271,9 @@ function App() {
           ...(inPlay && game
             ? {
                 ...game,
-                battle: game.encounter ? { ...battleView(game), commands } : undefined,
+                battle: game.encounter
+                  ? { ...battleView(game), commands, timing: timingState() }
+                  : undefined,
                 timeline: undefined,
                 transactions: undefined,
                 news: undefined,
@@ -285,7 +288,7 @@ function App() {
               }
             : {}),
         }),
-      advanceTime: () => {},
+      advanceTime: advanceTiming,
     });
   });
   function fullscreen() {

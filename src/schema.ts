@@ -351,12 +351,17 @@ function upgrade(g: Game) {
 export function decode(input: unknown): Game {
   if (!input || typeof input !== "object") throw Error("Unknown file");
   const raw = ("game" in input ? input.game : input) as Game | Legacy;
-  const game =
+  let game =
     raw.version === 0 || raw.version === 1
       ? migrate(structuredClone(raw))
       : raw.version === 2
         ? upgrade(structuredClone(raw) as Game)
         : (raw as Game);
+  // Older rounds may end with the retired Guard command. It never triggered repeat penalties.
+  if ((game?.encounter?.battle?.lastMove as string) === "Guard") {
+    game = structuredClone(game);
+    delete game.encounter!.battle!.lastMove;
+  }
   if (!valid(game)) throw Error("Invalid save");
   if ("fx" in raw || "fx" in game) {
     const copy = structuredClone(game);

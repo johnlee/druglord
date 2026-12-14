@@ -16,15 +16,14 @@ World events run independently of personal incidents. Quick choices remain avail
 
 ## Turn-based encounters
 
-Police, rival gangs and collectors share five commands and a limit of eight rounds. The initial lineup includes the player and all active hires. Injured, detained and deceased members sit out. Opposing groups start with one to five people. Threat and seeded variation determine the size for police and gangs. The collector starts alone and brings an additional person at each escalation stage. Reducing group resolve removes opponents at proportional thresholds and reduces incoming damage on subsequent rounds.
+Police, rival gangs and collectors share four commands and a limit of eight rounds. The initial lineup includes the player and all active hires. Injured, detained and deceased members sit out. Opposing groups start with one to five people. Threat and seeded variation determine the size for police and gangs. The collector starts alone and brings an additional person at each escalation stage. Reducing group resolve removes opponents at proportional thresholds and reduces incoming damage on subsequent rounds.
 
-- Strike costs one stamina. Power and rank determine the base resolve loss, plus a seeded bonus of zero to eight.
-- Guard adds one stamina and reduces the incoming hit by 75%, rounded up to whole HP.
+- Strike costs one stamina, even on a miss. Stop the marker with a tap, click, Space or Enter. Green deals base damage from power and rank plus up to seven points for accuracy. Gold gives a critical hit for maximum damage, base plus eight. A miss or timeout deals zero.
 - Recover restores up to 20 HP and two stamina before the response. Stamina starts at three and caps at four.
-- Crew Assist costs one stamina. Choose a portrait or select a name. The helper's strength, experience, health and loyalty affect the result. The helper absorbs the response and leaves the active lineup below 70 HP.
-- Run compares a seeded roll of 1–100 with the displayed chance. Health, stamina, active crew, remaining opponents, threat and intent affect that chance. A failed attempt uses the turn and exposes the player to damage.
+- Crew Assist costs one stamina. Choose a portrait or select a name. Confirm to let the helper act automatically. The helper's strength, experience, health and loyalty affect the result. The helper absorbs the response and leaves the active lineup below 70 HP.
+- Run gives up to three progressively faster sweeps. Two green hits guarantee escape. Two misses end the attempt and allow one counter. Health, stamina, active crew, remaining opponents, threat and intent determine the width of the green zone. Reduced motion slows both timing games.
 
-Each command plays first, followed by a separate counter if the opponent still has resolve and the player has not escaped. Repeating Strike or repeating Crew Assist makes the second and subsequent consecutive counters 50% stronger, rounded up. Switching moves removes the bonus. The command panel previews the adjusted range, including Guard's reduction. Input stays locked during playback. After the opening turn, each round requires a new selection before confirmation.
+Each command plays first, followed by a separate counter if the opponent still has resolve and the player has not escaped. Repeating Strike or repeating Crew Assist makes the second and subsequent consecutive counters 50% stronger, rounded up. Switching moves removes the bonus. The command panel previews the adjusted range. Input stays locked during playback. After the opening turn, each round requires a new selection before confirmation.
 
 Clearing resolve or escaping ends that encounter. Running out of rounds results in a setback. Normal financial losses, police-only sentencing and Second Chance rules apply. A collector battle never clears a debt. Each further unpaid visit arrives on the normal escalating schedule.
 

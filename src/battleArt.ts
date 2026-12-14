@@ -55,14 +55,19 @@ function runner(
   c.restore();
 }
 
-function chase(ctx: CanvasRenderingContext2D, f: number, roll: number, odds: number, count: number) {
-  const t = f * 1.65;
+function chase(
+  ctx: CanvasRenderingContext2D,
+  t: number,
+  count: number,
+  result?: { progress: number; escaped: boolean },
+) {
+  const f = result?.progress ?? 0;
   ctx.fillStyle = "#0a1a29";
   ctx.fillRect(0, 0, 1250, 470);
   for (let j = 0; j < 2; j++) {
     const w = 110 + j * 40;
     for (let i = 0; i < 15; i++) {
-      const x = ((i * w - t * (120 + 260 * j) + 15 * w) % (15 * w)) - w,
+      const x = ((i * w - ((t * (120 + 260 * j)) % (15 * w)) + 15 * w) % (15 * w)) - w,
         y = 80 + j * 60 + ((i * 177) % 135);
       ctx.fillStyle = j ? "#0a121d" : "#1b3442";
       ctx.fillRect(x, y, w - 4, 405 - y);
@@ -76,11 +81,10 @@ function chase(ctx: CanvasRenderingContext2D, f: number, roll: number, odds: num
   ctx.fillRect(0, 375, 1250, 95);
   for (let j = 0; j < 70; j++) {
     ctx.fillStyle = j % 3 ? "#78d7e539" : "#f8b57062";
-    ctx.fillRect(((j * 311 + 2500 - 990 * t) % 1400) - 100, 378 + ((j * 43) % 91), 40 + j, 3);
+    ctx.fillRect(((j * 311 + 2500 - ((990 * t) % 1400)) % 1400) - 100, 378 + ((j * 43) % 91), 40 + j, 3);
   }
   const columns = Math.min(6, count);
-  const x =
-    110 + columns * 80 + f * (770 - columns * 80) + (roll <= odds ? Math.max(0, f - 0.76) * 3800 : 0);
+  const x = 500 + columns * 55 + (result?.escaped ? f ** 2 * 1340 : -f * 220);
   const coats = ["#156463", "#324158", "#514965", "#635547", "#555d6e", "#76523a"];
   for (let i = count - 1; i >= 0; i--) {
     const row = Math.floor(i / 6);
@@ -94,16 +98,6 @@ function chase(ctx: CanvasRenderingContext2D, f: number, roll: number, odds: num
     );
   }
   runner(ctx, t * 16, x, 330, 1.14, "#983c3d");
-  ctx.fillStyle = "#07121e";
-  ctx.fillRect(403, 86, 444, 61);
-  ctx.fillStyle = "#ffe0a0";
-  ctx.font = "bold 33px system-ui";
-  ctx.textAlign = "center";
-  ctx.fillText(
-    "ROLL  " + (f > 0.84 ? roll : (Math.floor(t * 147) % 100) + 1) + "   /   " + odds,
-    625,
-    128,
-  );
 }
 
 import type { Encounter, turnEffects } from "./engine";
@@ -129,6 +123,7 @@ export function paintBattle(
   portraits: number[],
   play?: Playback,
   selectedPortrait?: number,
+  running = false,
 ) {
   const ctx = canvas.getContext("2d")!;
   const bg = document.createElement("canvas");
@@ -232,9 +227,9 @@ export function paintBattle(
     if (stopped) return;
     const f = play ? Math.min(1, (now - start) / play.duration) : 0;
     ctx.drawImage(bg, 0, 0);
-    if (play?.counter) {
-      const blocked = play.move === "Guard";
-      const color = blocked ? "#72d7ff" : "#ff7058";
+    if (running) chase(ctx, now / 1000, portraits.length);
+    else if (play?.counter) {
+      const color = "#ff7058";
       const reach = Math.min(1, f / 0.34);
       ctx.save();
       ctx.strokeStyle = color;
@@ -269,23 +264,22 @@ export function paintBattle(
         ctx.fillText("−" + play.damage, 0, 8 - 76 * progress);
       }
       ctx.restore();
-    } else if (play?.move === "Run") chase(ctx, f, play.result, play.odds, portraits.length);
-    else if (play) {
-      const guard = play.move === "Guard",
-        heal = play.move === "Recover";
-      const x = guard || heal ? 956 : 289;
+    } else if (play?.move === "Run")
+      chase(ctx, now / 1000, portraits.length, { progress: f, escaped: play.escaped });
+    else if (play && (play.hit || play.move === "Recover")) {
+      const heal = play.move === "Recover";
+      const x = heal ? 956 : 289;
       ctx.save();
       ctx.globalAlpha = Math.sin(f * Math.PI);
-      ctx.strokeStyle = guard ? "#a4dfff" : heal ? "#6effcb" : "#ffdb8c";
+      ctx.strokeStyle = heal ? "#6effcb" : play.critical ? "#ffda58" : "#ffdb8c";
       ctx.shadowColor = ctx.strokeStyle;
       ctx.shadowBlur = 18;
       ctx.lineWidth = 7;
       for (let i = 0; i < 13; i++) {
         const a = (i * 2 * Math.PI) / 13;
-        const r = 40 + 95 * f;
+        const r = 40 + (play.critical ? 172 : 95) * f;
         ctx.beginPath();
-        if (guard) ctx.arc(x, 232, r + 4 * i, 0, Math.PI * 2);
-        else if (heal) {
+        if (heal) {
           const y = 406 - f * 300 - i * 6,
             px = x + Math.cos(a) * 85;
           ctx.moveTo(px - 10, y);
@@ -297,6 +291,12 @@ export function paintBattle(
           ctx.lineTo(x + 1.5 * r * Math.cos(a), 220 + 1.5 * r * Math.sin(a));
         }
         ctx.stroke();
+      }
+      if (!heal) {
+        ctx.font = play.critical ? "900 84px system-ui" : "bold 64px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillStyle = play.critical ? "#fff1a6" : "#fff";
+        ctx.fillText("−" + play.hit, x, 247 - 93 * f);
       }
       ctx.restore();
     }

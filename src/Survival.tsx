@@ -307,23 +307,32 @@ export function Moment({
   const [seen, set] = useState(false);
   const [play, setPlay] = useState<Playback & { snapshot: Game }>();
   const g = play?.snapshot ?? current;
-  function commit(move: Command, ally?: string) {
+  function commit(move: Command, ally?: string, marks?: number[]) {
     if (play || !g.encounter) return;
     const reduced =
       document.documentElement.classList.contains("reduced") ||
       matchMedia("(prefers-reduced-motion: reduce)").matches;
     setPlay({
       snapshot: g,
-      ...turnEffects(g, move, ally),
+      ...turnEffects(g, move, ally, marks),
       counter: false,
       reduced,
-      duration: reduced ? 350 : move === "Run" ? 1650 : 500,
+      duration: reduced ? 450 : move === "Run" ? 850 : move === "Strike" ? 800 : 500,
     });
-    run({ type: "battle", move, round: g.encounter.round, ally });
+    run({ type: "battle", move, round: g.encounter.round, ally, marks });
   }
   useEffect(() => {
     if (!play) return;
-    cue(play.counter ? (play.move === "Guard" ? "block" : "counter") : play.move, play.reduced);
+    cue(
+      play.counter
+        ? "counter"
+        : play.critical
+          ? "critical"
+          : play.move === "Strike" && !play.hit
+            ? "miss"
+            : play.move,
+      play.reduced,
+    );
     const id = setTimeout(
       () =>
         setPlay(

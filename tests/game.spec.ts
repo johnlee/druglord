@@ -2,6 +2,28 @@ import { newGame, incident, step, type Game } from "../src/engine";
 import { test, expect, type Page } from "@playwright/test";
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).filter({ visible: true });
+// Sample and tap on the same painted frame, independent of runner latency.
+async function tapMarker(page: Page, aim: "middle" | "early" = "middle") {
+  await page.waitForFunction((aim) => {
+    const cursor = document.querySelector(".timing-cursor");
+    const target = document.querySelector(".timing-zone");
+    const panel = document.querySelector<HTMLButtonElement>(".timing");
+    if (!cursor || !target || !panel) return false;
+    const bar = cursor.parentElement!.getBoundingClientRect();
+    const zone = target.getBoundingClientRect();
+    const pos = cursor.getBoundingClientRect().left;
+    const goal = aim === "middle" ? zone.left + zone.width * 0.46 : bar.left + bar.width * 0.05;
+    if (pos < goal) return false;
+    panel.click();
+    return true;
+  }, aim);
+}
+async function escapeGame(page: Page) {
+  await button(page, "Start Run").click();
+  await tapMarker(page);
+  await expect(page.locator(".timing-steps i[data-hit=true]")).toHaveCount(1);
+  await tapMarker(page);
+}
 async function start(page: Page) {
   page.on("dialog", (d) => d.accept());
   await page.goto("/");
@@ -507,6 +529,7 @@ for (const kind of ["police", "gang", "collector"] as const)
     }
     await page.screenshot({ path: "output/battle-qa/assist-" + kind + ".jpg" });
     await button(page, "Confirm Crew assist").click();
+    await expect(page.locator(".timing")).toHaveCount(0);
     await expect(battle.locator(".battle-head")).toContainText("Round 2");
     await expect(roster).toHaveCount(count - 1);
     await expect(battle.locator(".battle-feedback")).toContainText("Injured");
@@ -518,11 +541,19 @@ for (const kind of ["police", "gang", "collector"] as const)
     await button(page, "Continue game").click();
     await expect(battle.locator(".battle-feedback")).toHaveText(text);
     await expect(roster).toHaveCount(count - 1);
-    await battle.locator(".battle-commands button").last().click();
-    await battle.locator(".battle-explain button").click();
-    await page.waitForTimeout(700);
+    if (kind === "police") await page.setViewportSize({ width: 844, height: 390 });
+    await button(page, "Run").click();
+    await button(page, "Start Run").click();
+    const unobstructed = await page.locator(".timing").evaluate((button) => {
+      const { x, y } = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(x + 20, y + 35));
+    });
+    expect(unobstructed).toBe(true);
+    await tapMarker(page);
+    await expect(page.locator(".timing-steps i[data-hit=true]")).toHaveCount(1);
     await page.screenshot({ path: "output/battle-qa/run-" + kind + ".jpg" });
-    await expect(page.getByRole("dialog")).toContainText(/Rolled|Got away/);
+    await tapMarker(page);
+    await expect(page.locator("dialog.battle-result h2")).toHaveText("Got away");
     expect(errors).toEqual([]);
   });
 
@@ -537,6 +568,9 @@ test("counterattack locks input and requires another command before confirming",
       for (let i = 0; i < 15; i++) (el as HTMLButtonElement).click();
     });
   await confirm.dblclick();
+  await expect(page.locator(".timing")).toBeVisible();
+  await tapMarker(page);
+  await expect(dialog.locator(".battle-feedback")).toContainText("Critical hit!");
   await expect(confirm).toBeDisabled();
   await spam();
   await expect(dialog.locator(".battle-feedback")).toContainText("Counter");
@@ -551,9 +585,10 @@ test("counterattack locks input and requires another command before confirming",
   await button(page, "Strike").click();
   await expect(dialog.locator(".battle-intent")).toContainText("Heavy counter");
   await expect(dialog.locator(".battle-explain")).toContainText("50% stronger");
-  await button(page, "Guard").click();
+  await expect(button(page, "Guard")).toHaveCount(0);
+  await button(page, "Recover").click();
   await expect(dialog.locator(".battle-intent")).not.toContainText("Heavy counter");
-  await button(page, "Confirm Guard").click();
+  await button(page, "Confirm Recover").click();
   await expect(dialog.locator(".battle-head")).toContainText("Round 3");
   await expect(confirm).toBeDisabled();
 });
@@ -591,11 +626,35 @@ test("battle music, effects and return to the city work offline", async ({ page,
   await button(page, "Mute battle audio").click();
   await button(page, "Enable battle audio").click();
   await expect.poll(read).toMatchObject({ loops: 2 });
-  await button(page, "Confirm Strike").click();
-  await expect.poll(async () => (await read()).effects).toBeGreaterThanOrEqual(3);
+  await button(page, "Start Strike").click();
+  await tapMarker(page);
+  await expect.poll(async () => (await read()).effects).toBeGreaterThanOrEqual(2);
   await page.locator(".battle-commands button").last().click();
-  await page.locator(".battle-explain button").click();
-  await expect.poll(async () => (await read()).effects).toBeGreaterThan(3);
+  await escapeGame(page);
+  await expect.poll(async () => (await read()).effects).toBeGreaterThan(2);
   await expect(page.locator("dialog.battle-result h2")).toHaveText("Got away");
   await expect.poll(read).toMatchObject({ loops: 3 });
+});
+test("missed taps, timeout and a failed sprint each allow exactly one reply", async ({ page }) => {
+  const g = newGame("missed");
+  g.encounter = incident(g, "gang");
+  await restore(page, g);
+  await page.setViewportSize({ width: 320, height: 680 });
+  await button(page, "Start Strike").click();
+  await expect(page.locator(".timing")).toBeVisible();
+  await page.screenshot({ path: "output/battle-qa/strike-mobile.jpg" });
+  await tapMarker(page, "early");
+  await expect(page.locator(".battle-feedback")).toContainText("Miss!");
+  await expect(page.locator(".battle-head")).toContainText("Round 2");
+  await button(page, "Run").click();
+  await button(page, "Start Run").click();
+  await tapMarker(page, "early");
+  await expect(page.locator(".timing-steps i[data-hit=false]")).toHaveCount(1);
+  await tapMarker(page, "early");
+  await expect(page.locator(".battle-feedback")).toContainText("Caught");
+  await expect(page.locator(".battle-head")).toContainText("Round 3");
+  await button(page, "Strike").click();
+  await button(page, "Start Strike").click();
+  await expect(page.locator(".battle-feedback")).toContainText("Miss!", { timeout: 6500 });
+  await expect(page.locator(".battle-head")).toContainText("Round 4");
 });

@@ -3,7 +3,7 @@ import { ratings, resolve } from "./events";
 import type { Game, Action, BattleState, Command } from "./types";
 
 export const roundLimit = 8;
-export const commands: Command[] = ["Strike", "Guard", "Recover", "Crew assist", "Run"];
+export const commands: Command[] = ["Strike", "Recover", "Crew assist", "Run"];
 export const intents = ["Winding up", "Pressing forward", "Catching breath"];
 export const resolveLimit = (danger: number, opponents: number) =>
   36 + opponents * 10 + Math.min(32, Math.floor(danger / 3));
@@ -36,7 +36,7 @@ export function battleView(g: Game, ally?: string) {
   const assist = helper
     ? Math.round(11 + ((helper.strength + helper.level) * helper.loyalty * helper.health) / 16000)
     : 0;
-  const odds = clamp(
+  const agility = clamp(
     26 +
       10 * state.stamina +
       Math.floor((12 * g.health) / maxHealth(g)) +
@@ -55,11 +55,21 @@ export function battleView(g: Game, ally?: string) {
       Math.max(0, e.round - 4) * 3) *
       (1 - (0.56 * resilience) / (260 + resilience)),
   );
-  return { ...state, limit, standing, crew, helper, strike, assist, odds, incoming };
+  return {
+    ...state,
+    limit,
+    standing,
+    crew,
+    helper,
+    strike,
+    assist,
+    runRadius: 65 + agility * 1.5,
+    incoming,
+  };
 }
 export function counterRange(v: ReturnType<typeof battleView>, move?: Command) {
   const repeated = move === v.lastMove && (move === "Strike" || move === "Crew assist");
-  const scale = move === "Guard" ? 0.25 : repeated ? 1.5 : 1;
+  const scale = repeated ? 1.5 : 1;
   return {
     repeated,
     scale,
@@ -68,21 +78,49 @@ export function counterRange(v: ReturnType<typeof battleView>, move?: Command) {
   };
 }
 
-// Playback and settlement share the exact same rolls. Reading a turn never advances the live stream.
-export function turnEffects(g: Game, move: Command, ally?: string) {
+// Marker positions use thousandths of a sweep. Target placement never consumes a game draw.
+export type TimedMove = "Strike" | "Run";
+export function timingZones(g: Game, move: TimedMove) {
+  const shift = (g.rng + 53 * g.encounter!.round) % 151;
+  if (move === "Strike") return [{ center: 460 + shift, radius: 200, gold: 45 }];
+  const { runRadius } = battleView(g);
+  return [510 + shift, 455 - Math.floor(shift / 2), 725 - Math.floor(shift / 2)].map((center) => ({
+    center,
+    radius: runRadius,
+    gold: 0,
+  }));
+}
+
+export function scoreTiming(zones: ReturnType<typeof timingZones>, marks: number[]) {
+  const hits = marks.map((mark, i) => Math.abs(mark - zones[i].center) <= zones[i].radius);
+  const count = hits.filter(Boolean).length;
+  const done = zones.length === 1 ? marks.length === 1 : count === 2 || marks.length - count === 2;
+  const zone = zones[0];
+  const distance = Math.abs((marks[0] ?? 1000) - zone.center);
+  const critical = zone.gold > 0 && distance <= zone.gold;
+  const bonus = critical
+    ? 8
+    : Math.max(0, Math.floor((8 * (zone.radius - distance)) / (zone.radius - zone.gold)));
+  return { hits, count, done, critical, bonus };
+}
+
+// The visual playback and engine settle from the same marks and saved counter stream.
+export function turnEffects(g: Game, move: Command, ally?: string, marks: number[] = []) {
   const v = battleView(g, ally);
   const cursor = { ...g };
   const aid = move === "Crew assist";
-  const result = move === "Run" ? roll(cursor, 100) + 1 : 0;
-  const escaped = move === "Run" && result <= v.odds;
-  const hit =
-    aid || move === "Strike" ? Math.min(v.resolve, (aid ? v.assist : v.strike) + roll(cursor, 9)) : 0;
+  const timing = move === "Run" || move === "Strike" ? scoreTiming(timingZones(g, move), marks) : null;
+  const escaped = move === "Run" && timing?.count === 2;
+  const critical = !!timing?.critical;
+  const power = aid
+    ? v.assist + roll(cursor, 9)
+    : move === "Strike" && timing?.count
+      ? v.strike + timing.bonus
+      : 0;
+  const hit = Math.min(v.resolve, power);
   const remaining = v.resolve - hit;
   const success = escaped || remaining === 0;
-  const stamina = Math.min(
-    4,
-    v.stamina + (move === "Recover" ? 2 : move === "Guard" ? 1 : aid || move === "Strike" ? -1 : 0),
-  );
+  const stamina = Math.min(4, v.stamina + (move === "Recover" ? 2 : aid || move === "Strike" ? -1 : 0));
   const heal = move === "Recover" ? Math.min(20, maxHealth(g) - g.health) : 0;
   const { scale, repeated } = counterRange(v, move);
   const target = aid ? v.helper : undefined;
@@ -94,12 +132,14 @@ export function turnEffects(g: Game, move: Command, ally?: string) {
       );
   const action =
     move === "Run"
-      ? "Rolled " + result + " / " + v.odds + " · " + (escaped ? "Escaped" : "Caught")
-      : move === "Guard"
-        ? "Guard · 75% blocked"
-        : move === "Recover"
-          ? "Recover · +" + heal + " HP"
-          : move + " · −" + hit + " resolve";
+      ? escaped
+        ? "Escaped"
+        : "Caught"
+      : move === "Recover"
+        ? "Recover · +" + heal + " HP"
+        : !hit
+          ? "Miss!"
+          : (critical ? "Critical hit!" : move) + " · −" + hit + " resolve";
   const reply =
     (repeated ? "Heavy counter" : "Counter") +
     " · " +
@@ -110,8 +150,8 @@ export function turnEffects(g: Game, move: Command, ally?: string) {
     (target && target.health - damage < 70 ? " · Injured" : "");
   return {
     move,
-    result,
-    odds: v.odds,
+    hit,
+    critical,
     remaining,
     stamina,
     heal,
@@ -128,7 +168,18 @@ export function takeTurn(g: Game, a: Extract<Action, { type: "battle" }>) {
   const e = g.encounter;
   if (!e || e.round !== a.round || !commands.includes(a.move)) return false;
   const v = battleView(g, a.ally);
-  const { move } = a;
+  const { move, marks = [] } = a;
+  if (!Array.isArray(marks) || !marks.every((n) => Number.isInteger(n) && n >= 0 && n <= 1000))
+    return false;
+  if (move === "Run" || move === "Strike") {
+    const zones = timingZones(g, move);
+    if (
+      marks.length > zones.length ||
+      !scoreTiming(zones, marks).done ||
+      (marks.length === 3 && scoreTiming(zones, marks.slice(0, 2)).done)
+    )
+      return false;
+  } else if (marks.length) return false;
   const aid = move === "Crew assist";
   if ((aid || move === "Strike") && !v.stamina) return false;
   if (aid && (!v.helper || (a.ally !== undefined && a.ally !== v.helper.id))) return false;
@@ -136,6 +187,7 @@ export function takeTurn(g: Game, a: Extract<Action, { type: "battle" }>) {
     g,
     move,
     a.ally,
+    marks,
   );
   g.rng = rng;
   g.health += heal;

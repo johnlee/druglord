@@ -111,10 +111,6 @@ dialog.battle {
   font-size: 0.86rem;
   border-radius: 4px;
 }
-.battle-commands em {
-  margin-left: auto;
-  font-style: normal;
-}
 .battle-explain {
   display: flex;
   flex-direction: column;
@@ -481,4 +477,152 @@ dialog.battle-result {
 }
 .battle-verdict button {
   width: min(60%, 230px);
+}
+.battle-feedback[data-critical="true"] {
+  color: #ffe08c;
+  border-color: #ffcf67;
+  box-shadow: 0 0 24px #ffae4055;
+  font-size: clamp(0.82rem, 2.6vw, 1.25rem);
+}
+dialog.battle button.timing {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: clamp(14px, 3vh, 30px) 5%;
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(ellipse at 50% 75%, #203948, #0d151d 78%);
+  color: #f9f9f2;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  outline-offset: -4px;
+}
+.timing-title {
+  font: clamp(30px, 5vw, 48px) / 1 var(--display);
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.timing-steps {
+  display: flex;
+  gap: 6px;
+}
+.timing-steps i {
+  font: bold 14px / 1 system-ui;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #0c1319;
+  border: 1px solid #627683;
+  color: #bdcbd6;
+}
+.timing-steps [data-hit="true"] {
+  color: #091717;
+  background: var(--mint);
+  border-color: var(--mint);
+}
+.timing-steps [data-hit="false"] {
+  color: #240c0c;
+  background: #ff927d;
+  border-color: #ff927d;
+}
+.timing-help,
+.timing-tap {
+  font-size: clamp(0.79rem, 1.7vw, 1rem);
+  font-weight: 600;
+  text-wrap: balance;
+}
+.timing-tap {
+  color: #c7d4dd;
+  font-size: clamp(0.75rem, 1.6vw, 0.91rem);
+}
+.timing-track {
+  position: relative;
+  width: 100%;
+  max-width: 730px;
+  height: clamp(32px, 5.2vh, 48px);
+  margin: 19px auto;
+  background: repeating-linear-gradient(115deg, #4a2a32 0 7px, #40252d 7px 14px);
+  border: 2px solid #a3b0b9;
+  border-radius: 6px;
+  box-shadow: 0 0 0 5px #080f16;
+}
+.timing-track > span {
+  position: absolute;
+  inset-block: 0;
+}
+.timing-zone {
+  background: linear-gradient(#64edbd, #1eb38c);
+  border-inline: 2px solid #c3ffe6;
+  box-shadow: 0 0 26px #39f4b336;
+}
+.timing-gold {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#ffdf66, #ffac1b);
+  color: #693c0d;
+  border-inline: 2px solid #fff3be;
+  box-shadow: 0 0 24px #ffbf28ab;
+}
+.timing-track .timing-cursor {
+  left: 0;
+  inset-block: -7px;
+  width: 5px;
+  transform: translateX(-50%);
+  background: white;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 2px #0009,
+    0 0 12px white;
+}
+.timing-cursor:before,
+.timing-cursor:after {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: -6px;
+  width: 17px;
+  height: 12px;
+  background: white;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.timing-cursor:after {
+  top: auto;
+  bottom: -7px;
+  transform: rotate(180deg);
+}
+
+@media (max-height: 520px) and (min-width: 711px) {
+  dialog.battle[open]:has(> .timing) {
+    display: grid;
+    grid-template-columns: 42% 58%;
+    align-items: center;
+  }
+  .battle-head,
+  .battle-opponent {
+    grid-column: 1 / -1;
+  }
+  .battle-scene:has(+ .timing) {
+    position: relative;
+    top: auto;
+    width: 100%;
+  }
+  dialog.battle button.timing {
+    padding: 14px 6%;
+  }
+  .timing-title {
+    font-size: 30px;
+  }
+  .timing-help,
+  .timing-tap {
+    font-size: 0.8rem;
+  }
 }
