@@ -22,7 +22,7 @@ import {
   used,
   worth,
 } from "./core";
-import { travel } from "./travel";
+import { recentArrivals, travel } from "./travel";
 export * from "./travel";
 import { setup, settleScene } from "./encounter";
 export * from "./encounter";
@@ -174,7 +174,13 @@ function tick(g: Game, action: string) {
   record(g, g.transactions, g.summary);
   g.day++;
   develop(g);
+  const origin = g.city;
   const arrival = journey && --journey.remaining === 0;
+  if (g.recentArrivals || arrival) {
+    const days = recentArrivals(g, g.day);
+    if (arrival) days.push(g.day);
+    g.recentArrivals = days.slice(1 - b.incident.travelBonus.length);
+  }
   if (arrival) {
     g.city = journey.id;
     g.citySince = g.day;
@@ -188,7 +194,7 @@ function tick(g: Game, action: string) {
     if (cities[g.city].international) once(g, "First international trip", g.message);
     if (g.visited.length === 40) once(g, "All 40 cities visited", g.message);
   }
-  market(g);
+  market(g, false, arrival ? origin : undefined);
   revalue(g);
   g.worthHistory.push(worth(g));
   if (g.worthHistory.length > 365) g.worthHistory.shift();
@@ -196,7 +202,17 @@ function tick(g: Game, action: string) {
   if (p.collector) g.encounter = incident(g, "collector");
   else if (p.eligible) {
     const draw = random(g) * 100;
-    if (draw < p.police + p.gang) g.encounter = incident(g, draw < p.police ? "police" : "gang");
+    if (draw < p.police) g.encounter = incident(g, "police");
+    else if (draw < p.police + p.gang) {
+      g.encounter = incident(g, "gang");
+      // Only the extra band is a travel rival. Leave ordinary heat draws
+      // unchanged and use the same single roll as a day spent in town.
+      if (p.travelBonus && draw >= p.police + p.gang - p.travelBonus) {
+        g.encounter.travelRank = g.rank;
+        g.encounter.danger = 5 + g.rank;
+        g.recentArrivals = [];
+      }
+    }
   }
 }
 function settle(g: Game, oldWorth: number, oldPower: number, a: Action, oldDay: number) {

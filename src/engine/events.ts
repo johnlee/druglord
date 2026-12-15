@@ -161,17 +161,18 @@ export function options(g: Game) {
     const staffRisk =
       accept || !crew.length ? 0 : Math.round([14, 37, 24][id] * (1 - 0.65 * protection));
     const available = id !== 2 || (!!hire && count < b.staff[g.rank] && g.cash >= fee);
+    const travel = e.travelRank !== undefined;
     return {
       label,
       hire,
       fee,
       available,
-      chance,
+      chance: travel ? Math.max(chance, id === 2 ? 97 : 92) : chance,
       damage,
-      injury,
-      staffRisk,
-      loss,
-      items: Math.ceil(units / (id ? 5 : 3)),
+      injury: travel ? 0 : injury,
+      staffRisk: travel ? 0 : staffRisk,
+      loss: travel ? Math.min(25, loss) : loss,
+      items: travel ? 0 : Math.ceil(units / (id ? 5 : 3)),
       power,
       resilience,
     };

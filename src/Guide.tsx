@@ -14,6 +14,8 @@ export function Guide({ g }: { g: Game }) {
         </p>
         <p>
           World news shows shortages that raise prices and cut supply, and surpluses that do the reverse.
+          A local surplus can show a matching shortage and fare. Select either story to compare prices.
+          Keep enough cash for the trip. Prices can change on the way. Look for a return trip on arrival.
           News favors places you can reach with your rank, cash and time. Staying in one city for several
           days makes local stories more likely. A shortage may affect something you hold. Check the
           resale price against what you paid. Select a story to see its price. The effects fade as the
@@ -32,6 +34,11 @@ export function Guide({ g }: { g: Game }) {
           </p>
         ))}
         <h2>Encounters</h2>
+        <p>
+          From your third arrival in seven days, frequent travel adds 4, 6 and then at most 8 percentage
+          points to the gang chance. These extra rivals are easy at every rank. Meeting them resets the
+          count. Regular encounters still depend on heat.
+        </p>
         <p>
           Police, rivals and collectors pause the day. Choose a non-combat option before entering the
           block, or face the red diamonds with your cyan allies. Reach the green exit or clear all

@@ -1,5 +1,6 @@
 import { aprBasisPoints, interestDivisor, payByRank } from "./benchmarks";
 import { holding } from "./portfolio";
+import { recentArrivals } from "./travel";
 import type { Game, NPC, Entry } from "./types";
 import { balance as b, assets, cities, difficulties, threats, ranks, chapters, goods } from "./data";
 const { min, max, round, floor } = Math;
@@ -87,6 +88,11 @@ export function preview(g: Game, action = "advance", days = 1, heat = g.heat, el
     g.debt > 0 && collectionDue(g) <= g.day + elapsed && days <= 1 && g.prison + g.recovery <= 1;
   const eligible = !(collector || hospital || g.prison || g.recovery || days > 1);
   const riskHeat = clamp(heat - (rest ? b.restCooling : 0));
+  const { police, gang } = eligible ? odds(riskHeat, g.difficulty) : { police: 0, gang: 0 };
+  const travelBonus =
+    eligible && (action === "travel" || g.journey) && elapsed > 0
+      ? b.incident.travelBonus[recentArrivals(g, g.day + elapsed).length]
+      : 0;
   const after = clamp(riskHeat - b.cooling);
   const heal = min(maxHealth(g) - g.health, hospital ? b.treatment : rest ? b.restHeal : b.healing);
   const cost = hospital ? b.hospital : action === "work" ? -b.work : 0;
@@ -97,7 +103,9 @@ export function preview(g: Game, action = "advance", days = 1, heat = g.heat, el
     cost,
     eligible,
     collector,
-    ...(eligible ? odds(riskHeat, g.difficulty) : { police: 0, gang: 0 }),
+    police,
+    gang: round((gang + travelBonus) * 100) / 100,
+    travelBonus,
   };
 }
 export function tradeHeat(g: Game, q: number) {

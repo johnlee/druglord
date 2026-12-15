@@ -189,6 +189,9 @@ export function World({ g, run, go, initial }: Props & { initial: number }) {
               {arrival.collector ? "Debt collector on arrival." : "Only arrival has risk."} Heat{" "}
               {arrival.riskHeat} · Police {arrival.police}% · Gang {arrival.gang}% · Cools to{" "}
               {arrival.after}
+              {arrival.travelBonus > 0 && (
+                <small>Includes +{arrival.travelBonus}% for easy travel rivals</small>
+              )}
             </p>
           )}
           {id === g.city ? (

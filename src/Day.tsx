@@ -54,6 +54,7 @@ export function Day({
         ) : (
           <>
             Risk at {p.riskHeat} heat · Police {p.police}% · Gang {p.gang}%
+            {p.travelBonus > 0 && <small>Includes +{p.travelBonus}% for easy travel rivals</small>}
           </>
         )}
       </p>

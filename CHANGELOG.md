@@ -1,3 +1,9 @@
+# Druglord · Global Empire · Trading between cities
+
+- World news highlights local surpluses with matching shortages you can reach. The purchase preview offers to keep enough cash for the fare. On arrival, look for a return trip on a different product.
+- Starting with the third arrival in seven days, frequent travel adds a small chance of an easy rival encounter. The travel preview shows the extra chance. These rivals scale with rank and reset the count when they appear.
+- Existing saves keep current prices, active stories and pending encounters.
+
 # Druglord · Global Empire · Market city selector
 
 - Cities above the player's rank appear gray. The selector shows the travel rank beneath the city name, even for unlocked cities.

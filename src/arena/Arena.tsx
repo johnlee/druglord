@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type ReactNode, type PointerEvent } from "react";
-import { cities, pulses, setup, options, type Game, type Action } from "../engine";
+import { cities, ranks, pulses, setup, options, type Game, type Action } from "../engine";
 import { cue, pauseScore } from "../sound";
 import { blocks, simulation, type Sim, type Finish } from "./sim";
 import type { Session } from "../corner/session";
@@ -260,6 +260,7 @@ export function Arena({
           style={{ backgroundImage: "url(./images/duels.webp)" }}
         />
         {title}
+        {e.travelRank !== undefined && <small>Travel rivals · Easy · {ranks[e.travelRank]}</small>}
         <p>
           {info.enemies.length} opposing · {info.allies.length} crew · {pulses[info.tier].name}
         </p>

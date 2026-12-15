@@ -1,6 +1,6 @@
 import { balance as b, cities, goods, difficulties } from "./data";
 import type { Game, MarketEvent } from "./types";
-import { newsRoute } from "./travel";
+import { newsRoute, travel } from "./travel";
 export const tiers = ["Budget", "Low", "Standard", "Premium", "Luxury"];
 export const tier = (i: number) =>
   [120, 200, 340, 550, Infinity].findIndex((limit) => b.base[i] < limit);
@@ -155,7 +155,82 @@ function localNews(g: Game, active: MarketEvent[], recent: Set<string | undefine
   });
 }
 
-function headlines(g: Game) {
+// Give a fresh local surplus a matching destination. On arrival there can
+// also be a new opportunity in the opposite direction on a different good.
+function connectMarkets(g: Game, today: number[], recent: Set<string | undefined>, origin?: number) {
+  if (g.journey || g.prison || g.recovery) return;
+  const rand = dailyStream(g, 1913);
+  const active = live(g);
+  const here = active.filter((e) => e.city === g.city);
+  const arriving = origin !== undefined;
+  const surplus = here.find((e) => e.scale < 0 && (arriving || e.start === g.day));
+  if (surplus) {
+    if (rand() >= b.news.matchChance) return;
+  } else if (!arriving || here.length >= b.news.localLimit || rand() >= b.news.onwardChance) return;
+
+  // A player arriving with stock may first sell into the local shortage.
+  // Count only its minimum resale value. The UI always checks actual cash.
+  const budget =
+    g.cash +
+    (arriving
+      ? here.reduce((sum, e) => sum + (e.scale > 0 ? ranges[e.good].low * g.inventory[e.good] : 0), 0)
+      : 0);
+  if (
+    surplus &&
+    active.some((e) => {
+      if (e.good !== surplus.good || e.scale <= 0 || e.city === g.city) return false;
+      const { cost, days } = travel(g, e.city);
+      return (
+        cities[e.city].rank <= g.rank &&
+        days < e.start + e.duration - g.day &&
+        cost + today[offset(g.city, e.good)] <= budget
+      );
+    })
+  )
+    return;
+  const cooling = g.events.filter((e) => e.start + e.duration + 2 > g.day);
+  const fresh = surplus
+    ? [surplus.good]
+    : goods.map((_, id) => id).filter((id) => !cooling.some((e) => e.city === g.city && e.good === id));
+  const candidates = cities.flatMap((city, id) => {
+    if (id === g.city || city.rank > g.rank) return [];
+    const { cost, days } = travel(g, id);
+    const local = cooling.filter((e) => e.city === id);
+    const busy = local.filter((e) => e.start + e.duration > g.day);
+    if (busy.length >= b.news.localLimit || local.some((e) => e.start + e.duration === g.day)) return [];
+    const pool = fresh.filter(
+      (good) => !local.some((e) => e.good === good) && cost + today[offset(g.city, good)] <= budget,
+    );
+    return pool.length ? [{ id, cost, days, pool, busy: busy.length > 0 }] : [];
+  });
+  if (!candidates.length) return;
+  // Prefer the return trip when possible. Otherwise sample two fares to
+  // favor shorter trips while keeping every eligible city in rotation.
+  // Keep the last two unused starter cities for expiring world stories.
+  const reserve = candidates.filter((c) => !c.busy && cities[c.id].rank === 0).length <= 2;
+  const free = candidates.filter((c) => !c.busy && (!reserve || cities[c.id].rank !== 0));
+  const occupied = candidates.filter((c) => c.busy);
+  const choices = free.length ? free : occupied.length ? occupied : candidates;
+  const pick = () => choices[Math.floor(rand(choices.length))];
+  const a = pick(),
+    c = pick();
+  const target = candidates.find((c) => c.id === origin) ?? (a.cost < c.cost ? a : c);
+  const good = target.pool[Math.floor(rand(target.pool.length))];
+  const add = (city: number, spike: boolean, duration: number) =>
+    g.events.push({
+      city,
+      good,
+      start: g.day,
+      duration,
+      cause: titleFor(spike, recent, rand),
+      ...movement(spike, rand),
+      baseline: 0,
+    });
+  if (!surplus) add(g.city, false, 3 + Math.floor(rand(3)));
+  add(target.id, true, Math.min(8, target.days + 4 + Math.floor(rand(3))));
+}
+
+function headlines(g: Game, today: number[], origin?: number) {
   const rand = dailyStream(g, 343),
     int = (n: number) => Math.floor(rand(n));
   g.events = g.events.filter((e) => e.start + e.duration > g.day - 29);
@@ -184,7 +259,7 @@ function headlines(g: Game) {
   const ids = goods.map((_, id) => id);
   const starterEvents = (spike: boolean) =>
     active.filter((e) => cities[e.city].rank === 0 && Math.sign(e.scale) === (spike ? 1 : -1));
-  const first = rand() < 0.5;
+  const first = rand() < (opening ? 1 - b.news.openingSurplus : 0.5);
   const scheduled = opening ? 6 : rand() < 0.16 ? 0 : 1 + int(3);
   const pair = opening || (scheduled >= 2 && rand() < 0.28);
   let pairedGood = -1;
@@ -218,8 +293,15 @@ function headlines(g: Game) {
       // Reserve starter cities to replace expiring stories of either sign.
       const reachable = (starter || reserve ? candidates : available).filter((id) => accessible.has(id));
       if (reachable.length) candidates = reachable;
+      // When only distant markets remain, skip optional filler once both
+      // sides of the market and the starter cities have coverage.
+      else if (!needUp && !needDown && up >= 3 && down >= 3 && routes() < 0.75) break;
     }
-    const city = opening && k === 0 ? 0 : pick(candidates);
+    let city = opening && k === 0 ? 0 : pick(candidates);
+    if (opening && k === 1) {
+      const other = candidates[Math.floor(routes(candidates.length))];
+      if (travel(g, other).cost < travel(g, city).cost) city = other;
+    }
     const paired = pair && k < 2;
     const freshGoods = ids.filter((id) => !active.some((e) => e.good === id));
     const good = paired && k === 1 ? pairedGood : pick(freshGoods.length ? freshGoods : ids);
@@ -244,6 +326,7 @@ function headlines(g: Game) {
     }
   }
   localNews(g, active, recent);
+  if (!opening) connectMarkets(g, today, recent, origin);
 }
 export function effect(e: MarketEvent, day: number) {
   return e.scale * Math.pow(1 - (day - e.start) / e.duration, e.curve);
@@ -266,7 +349,7 @@ function citySwings(g: Game) {
     return swing;
   };
 }
-export function market(g: Game, migrating = false) {
+export function market(g: Game, migrating = false, origin?: number) {
   const rand = dailyStream(g, 701);
   const d = difficulties.indexOf(g.difficulty);
   const vol = b.volatility[d];
@@ -274,7 +357,6 @@ export function market(g: Game, migrating = false) {
   const swing = citySwings(g);
   const previous = g.history.at(-1);
   const cycle = b.base.map((_, i) => 0.035 * Math.sin(g.day / 4 + i));
-  if (!migrating) headlines(g);
   for (let c = 0; c < cities.length; c++) {
     const cityNoise = swing() + rand(0.02) - 0.01;
     for (let i = 0; i < goods.length; i++) {
@@ -286,6 +368,7 @@ export function market(g: Game, migrating = false) {
       today.push(Math.max(minBuy + 1, Math.min(high - 1, Math.round(reference[index] * (1 + move)))));
     }
   }
+  if (!migrating) headlines(g, today, origin);
   const stock = goods.map(() => 14 + Math.floor(rand(22)));
   for (const e of live(g)) {
     const index = offset(e.city, e.good);

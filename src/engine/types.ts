@@ -33,6 +33,7 @@ export type Game = {
   prison: number;
   recovery: number;
   journey: { id: number; remaining: number; cost: number } | null;
+  recentArrivals?: number[];
   cooldown: number;
   legendary: boolean;
   report: string;
@@ -154,6 +155,7 @@ export type NPC = {
   survived: number;
 };
 export type Encounter = {
+  travelRank?: number;
   scene?: Setup;
   kind: "police" | "gang" | "collector";
   title: string;

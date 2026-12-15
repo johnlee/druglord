@@ -133,7 +133,10 @@ export const balance = {
   spread: 0.055,
   spreadAdjustment: [-0.015, 0, 0.012, 0.024],
   news: {
-    reachableChance: 0.82,
+    reachableChance: 0.94,
+    openingSurplus: 0.8,
+    matchChance: 0.9,
+    onwardChance: 0.55,
     localInterval: 2,
     localLimit: 2,
     localChance: [0, 0, 0.16, 0.24, 0.32, 0.4, 0.48],
@@ -161,6 +164,9 @@ export const balance = {
   vehicleCapacity: 8,
   rankCapacity: 5,
   incident: {
+    travelWindow: 7,
+    travelBonus: [0, 0, 4, 6, 8],
+    rivalHealth: [[30], [40], [50], [30, 30], [40, 40]],
     base: { police: 37, gang: 29 },
     heat: 0.24,
     day: 0.09,

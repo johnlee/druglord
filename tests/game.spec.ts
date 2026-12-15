@@ -581,7 +581,7 @@ test("a held local shortage leads World news and can be sold after an offline re
   await resolve(page);
   const cards = page.locator("aside .news");
   await expect(cards.first()).toContainText("Cannabis · Shortage · 6 held");
-  await expect(cards.filter({ hasText: "Local" })).toHaveCount(2);
+  await expect(cards.filter({ hasText: "Local ·" })).toHaveCount(2);
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
   const before = await snapshot(page);
   await page.screenshot({ path: "output/news-tuning/desktop.png", animations: "disabled" });
@@ -1017,4 +1017,107 @@ test("new career reaches the street from Market and returns to that same career 
   expect(result.arrests).toBe(1);
   expect(result.day).toBe(2);
   expect(result.encounter).toBeNull();
+});
+
+test("paired news, keeping a fare, and trading back home offline", async ({ page, context }) => {
+  const g = newGame("routes-6");
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await restore(page, g);
+  const cards = page.locator("aside .news");
+  await expect(cards.first()).toContainText("Shortage in Paris");
+  await expect(cards.nth(1)).toContainText("Matches local surplus");
+  await expect(cards.filter({ hasText: "Requires" })).toHaveCount(0);
+  await page.screenshot({ path: "output/routes/market.png", animations: "disabled" });
+  await cards.first().click();
+  const row = page.locator("#quote-5");
+  await expect(row).toHaveClass(/highlighted/);
+  await row.getByRole("button", { name: /Max Buy/ }).click();
+  await page.setViewportSize({ width: 320, height: 740 });
+  const keep = page.getByRole("button", { name: /Buy 9 and keep .* for Paris/ });
+  await keep.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.screenshot({ path: "output/routes/fare.png", animations: "disabled" });
+  await keep.click();
+  await button(page, "Confirm buy").click();
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
+  expect((await snapshot(page)).inventory[5]).toBe(9);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await button(page, "Continue game").click();
+  async function follow(city: string) {
+    await page.getByRole("button", { name: /World news/ }).click();
+    const news = page.getByRole("dialog", { name: "World news" });
+    await news.getByLabel("Only markets I can reach in time").check();
+    expect(await news.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await page.screenshot({ path: "output/routes/to-" + city + ".png", animations: "disabled" });
+    await news
+      .locator(".news")
+      .filter({ hasText: "Matches local surplus" })
+      .filter({ hasText: city })
+      .click();
+    await button(page, "Travel to " + city).click();
+    await page.getByRole("button", { name: /Travel ·/ }).click();
+    await resolve(page);
+  }
+  async function sell(id: number) {
+    const item = page.locator("#quote-" + id);
+    await item.getByRole("button", { name: /Sell All/ }).click();
+    await button(page, "Confirm sell").click();
+    await expect(page.getByTestId("save-state")).toHaveText("Saved");
+    expect((await snapshot(page)).inventory[id]).toBe(0);
+  }
+  await follow("Paris");
+  await sell(5);
+  expect((await snapshot(page)).cash).toBeGreaterThan(g.cash);
+  const back = page.locator("#quote-2");
+  await back.getByRole("spinbutton").fill("4");
+  await back.getByRole("button", { name: /^Buy / }).click();
+  await button(page, "Confirm buy").click();
+  await follow("New York");
+  await sell(2);
+  const end = await snapshot(page);
+  expect(end).toMatchObject({ city: 0, day: 3, recentArrivals: [2, 3] });
+  expect(end.cash).toBeGreaterThan(g.cash);
+});
+
+test("the third arrival previews easy travel rivals and restores the encounter offline", async ({
+  page,
+  context,
+}) => {
+  const g = newGame("frequent-46");
+  for (const id of [5, 0]) step(g, { type: "travel", id });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await restore(page, g);
+  await button(page, "Travel").click();
+  await page.getByLabel("Destination", { exact: true }).selectOption("5");
+  const bonus = "Includes +4% for easy travel rivals";
+  await expect(page.getByText(bonus)).toBeVisible();
+  await page.getByRole("button", { name: /Travel ·/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Gang 7%");
+  await expect(dialog).toContainText(bonus);
+  await page.screenshot({ path: "output/routes/risk.png", animations: "disabled" });
+  await dialog.locator(".gold").click();
+  await expect(dialog).toContainText("Travel rivals · Easy · Street Hustler");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.reload();
+  await button(page, "Continue game").click();
+  await expect(dialog).toContainText("Travel rivals · Easy · Street Hustler");
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await page.screenshot({ path: "output/routes/rival.png", animations: "disabled" });
+  await dialog.getByText("Negotiate or hire a mediator", { exact: true }).click();
+  await dialog.getByRole("button", { name: /Negotiate · 92% clear/ }).click();
+  await button(page, "Continue").click();
+  const state = await snapshot(page);
+  expect(state).toMatchObject({
+    day: 4,
+    city: 5,
+    stats: { gang: 1 },
+    recentArrivals: [],
+    encounter: null,
+  });
 });

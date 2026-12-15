@@ -288,7 +288,7 @@ export function round(blocks: number[][], mode: Mode, cue: Signal = () => {}, en
     a.flash = stats.time + 0.114;
     emit(a, nearest, a.ally ? "crew" : "foe", true);
     if (a.target === -1) {
-      p.hp = Math.max(0, p.hp - 6);
+      p.hp = Math.max(0, p.hp - (encounter?.setup.incoming ?? 6));
       stats.hurt = stats.time;
       stats.source = Math.atan2(a.x - p.x, p.z - a.z);
       p.healing = 0;

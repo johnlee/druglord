@@ -273,7 +273,17 @@ it("keeps live news mixed, prices on the right side of baseline and random strea
     expect(new Set(markets).size).toBe(events.length);
     expect(events.filter((e) => e.city === g.city).length).toBeLessThanOrEqual(2);
     const remote = events.filter((e) => e.city !== g.city);
-    expect(new Set(remote.map((e) => e.city)).size).toBe(remote.length);
+    for (const city of new Set(remote.map((e) => e.city))) {
+      const stories = remote.filter((e) => e.city === city);
+      expect(stories.length).toBeLessThanOrEqual(2);
+      // Only a matched shortage may share an already busy destination.
+      const extra = stories[1];
+      if (extra && extra.start === day) {
+        expect(extra.scale).toBeGreaterThan(0);
+        expect(newsRoute(g, city, extra.duration).reachable).toBe(true);
+        expect(events.some((e) => e.city === g.city && e.good === extra.good && e.scale < 0)).toBe(true);
+      }
+    }
     for (const direction of [-1, 1]) {
       const side = events.filter((e) => Math.sign(e.scale) === direction);
       expect(side.length).toBeGreaterThanOrEqual(3);

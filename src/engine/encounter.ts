@@ -1,4 +1,5 @@
 import { active, clamp, record, maxHealth } from "./core";
+import { balance } from "./data";
 import { resolve } from "./events";
 import type { Game, Action } from "./types";
 
@@ -15,7 +16,9 @@ export const pulses = [
 ].map((name, tier) => ({ name, power: 10 + tier }));
 export function setup(g: Game, progress = 1, legacyCount?: number, version = 3) {
   const e = g.encounter!;
+  const rivals = e.travelRank === undefined ? undefined : balance.incident.rivalHealth[e.travelRank];
   const count =
+    rivals?.length ??
     legacyCount ??
     (e.kind === "collector"
       ? 1 + (g.collection?.stage ?? 0)
@@ -32,12 +35,13 @@ export function setup(g: Game, progress = 1, legacyCount?: number, version = 3) 
     health: g.health,
     max: maxHealth(g),
     tier: g.equipment,
+    ...(rivals ? { incoming: 2 } : {}),
     progress,
     allies: active(g).map(({ id, name, health }) => ({ id, name, health })),
     enemies: Array.from({ length: Math.ceil(count * progress) }, (_, i) =>
       Math.ceil(
         Math.min(1, count * progress - i) *
-          ([0, 315, 183, 150, 136, 125][count] + Math.min(80, e.danger)),
+          (rivals?.[i] ?? [0, 315, 183, 150, 136, 125][count] + Math.min(80, e.danger)),
       ),
     ),
   };

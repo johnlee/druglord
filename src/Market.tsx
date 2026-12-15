@@ -293,6 +293,7 @@ function TradingRow({
   stage,
   chart,
   event,
+  destination,
   highlight,
   city,
   flash,
@@ -305,6 +306,7 @@ function TradingRow({
   stage: (a?: Ticket) => void;
   chart: () => void;
   event: boolean;
+  destination?: { city: number; cost: number };
   highlight: boolean;
   city: number;
   flash: boolean;
@@ -312,6 +314,7 @@ function TradingRow({
   const [input, set] = useState("1");
   const { id, price, sell, change, qty, basis, profit } = row;
   const name = goods[id];
+  const withFare = destination ? Math.floor((g.cash - destination.cost) / price) : 0;
   const button = (type: Ticket["type"], all: boolean) => {
     const limit = type === "buy" ? maxBuy(g, id) : qty;
     const q = all ? limit : +input;
@@ -402,6 +405,18 @@ function TradingRow({
             {signed(ticket.qty * (ticket.type === "buy" ? -price : sell))} · Heat {g.heat} →{" "}
             {tradeHeat(g, ticket.qty)} · Stock {g.stock[id]}
           </span>
+          {destination &&
+            ticket.type === "buy" &&
+            withFare < ticket.qty &&
+            (withFare > 0 ? (
+              <button onClick={() => stage({ ...ticket, qty: withFare })}>
+                Buy {withFare} and keep {money(destination.cost)} for {cities[destination.city].name}
+              </button>
+            ) : (
+              <span className="down">
+                This leaves too little for the fare to {cities[destination.city].name}.
+              </span>
+            ))}
           <button onClick={() => stage(undefined)}>Cancel</button>
           <button
             onClick={() => {
@@ -474,9 +489,28 @@ export function Market({
         b.start - a.start ||
         Math.abs(b.change) - Math.abs(a.change),
     );
+  // Keep a matching destination next to the local stories, including after
+  // the player has bought the stock and only needs the fare.
+  const links = new Map<number, (typeof events)[number]>();
+  const locals = events.filter((e) => e.local);
+  for (const source of locals) {
+    if (source.scale > 0) continue;
+    const good = source.good;
+    const destination = events.find(
+      (e) =>
+        !e.local &&
+        e.reachable &&
+        e.scale > 0 &&
+        e.good === good &&
+        (g.inventory[good] || (maxBuy(g, good) && g.cash >= g.prices[good] + e.cost)),
+    );
+    if (destination) links.set(good, destination);
+  }
+  const [partner] = links.values();
+  if (partner) events.splice(locals.length, 0, ...events.splice(events.indexOf(partner), 1));
   // Show both directions when possible, keeping local and reachable stories first.
   const opposite = events.findIndex((e) => e.scale * events[0].scale < 0);
-  if (opposite >= 3 && (events[opposite].reachable || !events[2].reachable))
+  if (!partner && opposite >= 3 && (events[opposite].reachable || !events[2].reachable))
     events.splice(2, 0, ...events.splice(opposite, 1));
   const [direction, filterNews] = useState("All");
   const [reachableOnly, withinReach] = useState(false);
@@ -494,7 +528,9 @@ export function Market({
     <>
       {!list.length && (
         <p className="empty">
-          {events.length ? "No matching stories. Try another filter." : "Quiet markets today"}
+          {modal === "World news" && events.length
+            ? "No matching stories. Try another filter."
+            : "No local or reachable stories today"}
         </p>
       )}
       {list.map((e) => (
@@ -520,13 +556,20 @@ export function Market({
               <span className={color(e.scale)}>{e.scale > 0 ? "Shortage" : "Surplus"}</span>
               {g.inventory[e.good] > 0 && <span className="gold"> · {g.inventory[e.good]} held</span>}
             </small>
+            {e.local && links.has(e.good) && (
+              <small className="gold">
+                Shortage in {cities[links.get(e.good)!.city].name} · {money(links.get(e.good)!.cost)}{" "}
+                fare
+              </small>
+            )}
+            {links.get(e.good) === e && <small className="gold">Matches local surplus</small>}
             <small>{e.cause}</small>
             <small>
               {e.local ? "Local" : e.days + "d travel"} ·{" "}
               {e.left === 1 ? "Ends today" : e.left + "d left"}
               {e.locked
                 ? " · Requires " + ranks[cities[e.city].rank]
-                : !e.local && modal === "World news"
+                : !e.local && (modal === "World news" || links.get(e.good) === e)
                   ? " · " + money(e.cost) + " fare"
                   : ""}
             </small>
@@ -693,6 +736,7 @@ export function Market({
                 show(goods[row.id]);
               }}
               event={events.some((e) => e.city === city && e.good === row.id)}
+              destination={links.get(row.id)}
               highlight={highlight === row.id}
             />
           ))}
@@ -709,7 +753,7 @@ export function Market({
               <Radio />
               World news <span className="count">{events.length} active</span>
             </h2>
-            {stories(events.slice(0, 3))}
+            {stories(events.filter((e) => e.reachable).slice(0, 3))}
             <button className="foot" onClick={openNews}>
               Compare markets <ArrowRight />
             </button>

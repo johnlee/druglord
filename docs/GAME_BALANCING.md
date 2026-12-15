@@ -8,7 +8,28 @@ The Normal spread is 5.5%. Resale rounds down per unit. The first trade adds two
 
 Below $800 in liquid funds a workday pays $306. Staff each add four capacity and the vehicle adds eight. Debt can grow beyond the $6,000 borrowing ceiling. The collector starts after seven days of debt and escalates to daily visits. See [encounters](GAME_DESIGN.md).
 
-## World news · 14 December 2026
+## Matched markets and travel rivals · 14 December 2026
+
+The opening pair starts with a local surplus 80% of the time. The scheduler prefers reachable cities on 94% of eligible draws. If the candidate pool has no reachable destination and minimum coverage is met, it skips optional extra stories on 75% of those draws. The full comparison still includes distant cities.
+
+New local surpluses and existing surpluses encountered on arrival have a 90% chance to try for a reachable matching shortage. On arrival without a local surplus, the chance of trying a new pair is 55% when there is room. The previous city has priority. Otherwise the game samples two eligible destinations and picks the lower fare. The generator budgets a fare plus one unit at the ordinary quote. On arrival it can include the minimum resale value of stock that matches a local shortage. The display checks the actual wallet and inventory after each order. New matched shortages last five to eight days. No draw replaces a published event or consumes the personal encounter stream.
+
+Run `node --import tsx scripts/routes.ts` for the fixed-wallet comparison below. Each scenario uses 500 seeds and the same 30 daily updates, excluding day one. A match requires the same item, rank access, cash for a unit and fare, and a shortage still active on arrival. Each local surplus day counts once. The baseline is `bd8d83f`. Actual resale prices and net returns can vary.
+
+| City, rank and cash | Local surplus days with a match before → after | Share of all stories reachable before → after |
+|---|---:|---:|
+| New York, starting rank, $5,000 | 18.4% → 87.5% | 42.1% → 60.0% |
+| New York, starting rank, $1,000 | 8.6% → 73.3% | 34.7% → 51.5% |
+| Berlin, Distributor, $5,000 | 14.6% → 86.9% | 76.8% → 80.1% |
+| Nairobi, Druglord, $5,000 | 14.7% → 87.0% | 81.8% → 81.9% |
+
+In the $5,000 starting scenario, 411 of 500 openings had an affordable local surplus and remote shortage, up from 267. In the separate held-item simulation in `scripts/news.ts`, 230 of 500 runs saw a local shortage of that product within ten updates. In 224 runs the resale quote exceeded the opening purchase price.
+
+Travel adds 0, 0, 4, 6 or 8 percentage points to the single encounter draw for one through five or more completed arrivals in a rolling seven days. Only the added range creates easy travel rivals. The count clears on that encounter. Ordinary heat draws, transit protection and collector priority remain intact. At ranks zero through four the combined rival health is 30, 40, 50, 60 and 80. Incoming damage is two. The opening negotiation has at least 92% clearance and a $25 maximum setback.
+
+The 2,000 market simulations retained both directions on all 279,771 observed days. In the 3,200-career benchmark, 171 of 200 Normal builders survived through day 250, compared with 22 in the earlier local-news benchmark. The median Empire day among achievers was 34. Normal solo survival through day 50 was 51 of 200 with no day-250 survivors. These are scripted policies. The improved routes particularly benefit repeated travel.
+
+## Earlier World news tuning · 14 December 2026
 
 After the opening, the scheduler tries a reachable destination first on 82% of eligible draws. This is a preference within the candidate pool. Starter coverage, existing stories, cooldowns and regional events affect the final share. The generator checks rank, cash on hand and travel time against a three-day minimum. A reachable primary destination gets a five to eight day story.
 

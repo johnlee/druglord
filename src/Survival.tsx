@@ -379,7 +379,8 @@ export function Moment({
                   : "A local gang claims a share of the market. The exchange falls silent."}
               </p>
               <small>
-                {g.difficulty} · Threat {e.danger} · {ranks[g.rank]}
+                {e.travelRank !== undefined ? "Easy travel rivals" : g.difficulty} · Threat {e.danger} ·{" "}
+                {ranks[e.travelRank ?? g.rank]}
               </small>
               <p>
                 Health {g.health}/{maxHealth(g)} · {active(g).length} active · Strength{" "}
@@ -437,12 +438,20 @@ export function Moment({
               </p>
               <details>
                 <summary>How odds work</summary>
-                <p>
-                  Difficulty scales threat. Rank and strength improve clearance. Resilience lowers injury
-                  risk and damage. Active crew contribute in proportion to health and loyalty. Equipment
-                  boosts both scores. Hiring adds a permanent employee immediately. Staff at risk may be
-                  injured or lost.
-                </p>
+                {e.travelRank !== undefined ? (
+                  <p>
+                    Travel rivals scale gently with your rank. Negotiation has at least a 92% chance of
+                    success. A setback costs at most $25 and leaves your crew and inventory safe. Hiring
+                    a mediator adds a permanent employee with a separate fee and salary.
+                  </p>
+                ) : (
+                  <p>
+                    Difficulty scales threat. Rank and strength improve clearance. Resilience lowers
+                    injury risk and damage. Active crew contribute in proportion to health and loyalty.
+                    Equipment boosts both scores. Hiring adds a permanent employee immediately. Staff at
+                    risk may be injured or lost.
+                  </p>
+                )}
               </details>
             </>
           ) : null}

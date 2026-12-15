@@ -188,6 +188,16 @@ export function valid(g: Game) {
   const e = g.encounter,
     j = g.journey;
   if (
+    g.recentArrivals !== undefined &&
+    (!Array.isArray(g.recentArrivals) ||
+      g.recentArrivals.length >= b.incident.travelBonus.length ||
+      !g.recentArrivals.every(
+        (d, i, days) =>
+          integer(d, g.day) && d > (days[i - 1] ?? 1) && g.day - d < b.incident.travelWindow,
+      ))
+  )
+    return false;
+  if (
     j !== null &&
     (!j || !integer(j.id, 39) || j.remaining !== 1 || !integer(j.cost) || g.prison || g.recovery)
   )
@@ -208,6 +218,8 @@ export function valid(g: Game) {
     }) ||
       !e.participants.every((i) => integer(i, g.npcs.length - 1)) ||
       !["police", "gang", "collector"].includes(e.kind) ||
+      (e.travelRank !== undefined &&
+        (e.kind !== "gang" || !integer(e.travelRank, g.rank) || e.danger !== 5 + e.travelRank)) ||
       (e.kind === "collector" && (!schedule || schedule.due > g.day)) ||
       !integer(e.danger) ||
       "battle" in e ||
