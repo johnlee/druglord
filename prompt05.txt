@@ -1,0 +1,88 @@
+# Druglord Global Empire — North Pier encounter overhaul
+
+## Assignment
+
+When instructed to execute this brief, read prompt01.txt and progress.md first. Then read AGENTS.md, prompts 02 through 04, and the current arena, campaign, storage, practice and offline code. Implement and validate the upgrade in the existing React, TypeScript, Vite and Three.js PWA. This brief supersedes conflicting encounter requirements in earlier prompts. Preserve unrelated files, existing campaign features and supported saves. Keep the economy fictional and deterministic and the action stylized and non-operational. Use original designs. Never publish, push, deploy or buy assets without explicit approval.
+
+Deliver playable campaign encounters and an isolated practice build. Start by capturing the existing North Pier scene and measuring performance. Prove one continuous route through an interior and past a vehicle in a real campaign encounter with both teams, extraction and save restore. Then complete the district, art, audio, tuning and verification. Do not stop at a prototype.
+
+## 1. A continuous 10 × 4 district
+
+- Expand the current 108 × 108 North Pier to ten city blocks long and four across. Build 40 distinct, connected blocks at roughly the current street scale. Count playable blocks separately from decorative skyline buildings. Reuse the district across campaign cities and retain the campaign city name.
+- Preserve the pier wheel, elevated rail, covered market and illuminated storefronts as recognizable landmarks. Give different stretches of the route distinct silhouettes, signage, surface treatments and street layouts. Include side streets, alleys, courtyards and more than one viable route between corners.
+- Distribute enterable, furnished ground floors throughout the district. Include several different uses such as shops, offices and warehouses. Mark accessible entrances visually, provide multiple usable openings and allow seamless entry without a loading screen or interaction key. Leave upper floors decorative for this iteration.
+- Place parked cars, vans and buses along the streets. Model glass, wheels, lights and visible cabin details. Use appropriate solid surfaces on vehicles, furnishings, walls, pillars and street objects as cover. Keep visible geometry, collision, sight, fictional pulse impacts and NPC navigation consistent. Respect open doors and gaps. Prevent clipping, invisible barriers, trapped characters and unreachable exits.
+- Choose a seeded starting corner and one randomized extraction zone near the diagonally opposite corner. Vary valid placements within corners between encounters. Prefer the greatest reachable walking distance and avoid repeating the previous gate when alternatives exist. Validate all pairs against the walkable map. Keep the entire starting roster clear of obstacles and the player clear of immediate unavoidable damage.
+- Extraction is active from the first playable frame. Show an unmistakable in-world marker, direction and distance, plus a readable overview adapted to the longer map. Crossing the zone alive immediately succeeds, regardless of enemies remaining. No unlock, waiting period or required interaction.
+
+## 2. Player, teams and encounter rules
+
+- Target a typical run of a few minutes. No countdown, time limit or forced resolution. Pause campaign time throughout play. Win by defeating every opponent or escape by reaching extraction alive. Neither outcome requires surviving allies. Define and test a deterministic priority for simultaneous events. Zero player HP means defeat. Never award two outcomes.
+- Keep WASD movement, mouse look, left click for the existing fictional pulse action and Space to jump. Add hold Shift to sprint. Keep exactly one automatically equipped pulse model per player, the existing campaign tier mapping including tier zero, and automatic reload. No selection menu, pickups or extra equipment economy. Preserve keyboard accessibility and safe pointer-lock behavior. Escape, focus loss or pointer unlock pauses play and audio until deliberate resume.
+- Only the player recovers health. Replace H, the touch heal button and the old single charge with automatic limited recovery. Start playtesting with 5 uninterrupted seconds without damage, then 5 HP per second up to 60% of maximum health. Damage immediately resets the delay. Never reduce HP already above the ceiling. Cover gives the player time to recover without a special hiding command. Pause freezes recovery. Use simulation time and show concise recovery feedback. Update settlement validation for the new rule and prevent repeated recovery from granting free campaign health between encounters.
+- Populate live matches only with the player, active campaign allies and opponents. No civilians, traffic drivers, spectators, waves, reinforcements or respawns. Everyone exists from the start even when distant models are culled. Allow solo play when the campaign has no active allies.
+- Allies generally follow, assist and regroup with the player indoors and outdoors. Avoid blocking doorways or crowding the camera. All three opponent factions use the same behavior. Pursue a visible player, investigate the last observed position after losing sight, search briefly, then lose track until reacquisition. Never track the player's hidden position through walls. Test broken sightlines, route changes and stuck recovery. Make it possible to find remaining opponents for a full victory.
+- NPCs never regain health during an attempt. Defeated NPCs stay out until the encounter ends. Restore each ally's exact pre-encounter health and roster status by stable ID on every outcome, including defeat and concession. Preserve pre-existing injuries. No new permanent crew injury, death or memorial from this mini-game.
+
+## 3. Campaign pressure and difficulty
+
+Determine the full opponent count before play. Use current heat for police, outstanding debt for collectors and rival hostility for gangs. Audit existing fields and rules first. If hostility lacks a dedicated value, define a bounded, deterministic measure from relevant campaign events and document how it rises and falls. Never substitute police heat for rivalry. Preserve encounter eligibility and non-combat options.
+
+Use these as initial playtest values. Define six documented, monotonic bands per pressure source using the game's actual ranges. Test values just below and above each cutoff.
+
+Threat             Minimal   Low   Moderate   High   Severe   Extreme
+Opponents                2     4          6      9       12        16
+
+Higher unpaid debt must also shorten the interval between collector visits. Preserve due dates already committed, payments, collection history and opportunities to act between visits. Paying down debt reduces future pressure and paying in full ends collection. No new bankruptcy or terminal debt threshold.
+
+Offer only Easy, Normal and Hard for new games. Use the existing difficulty choice without a new settings screen. Keep encounter count tied to campaign pressure. Start with these multipliers against the same base roster.
+
+Difficulty       Opponent HP     Damage received by player
+Easy                    0.75                          0.65
+Normal                  1.00                          1.00
+Hard                    1.50                          1.50
+
+Accept existing Extreme saves and exports. Use Hard for their new encounters while preserving legacy economic data and valid difficulty indexing. Avoid changing unrelated market calculations. Centralize tuning, record changes and test the highest-pressure encounter on each difficulty.
+
+## 4. Settlement, failure and recovery saves
+
+- Keep existing negotiation, payment and penalty choices. Victory gives full encounter XP. Escape gives less XP and avoids failure penalties. Both preserve remaining player health under documented campaign limits. Neither clears unpaid debt. Show a concise verdict, actual consequences and the correct next campaign screen.
+- On zero HP use the existing Second Chance function exactly once. Preserve improving odds with campaign progress, crew modifiers, cap, cooldown, hospital costs and recovery rules. No fixed lives. If rescue succeeds, apply the appropriate defeat consequences once. Police can impose arrest, imprisonment, fines or confiscation. Collectors can impose financial penalties and recovery time while unpaid obligations continue. Rivals can take cash or inventory and cost recovery time. Reuse existing rules and avoid double charges. Explain consequences before confirming a concession.
+- A failed or unavailable rescue at zero HP ends the campaign. Show cause, career statistics, achievements and history. Keep existing custody rules. Do not invent an additional permanent imprisonment threshold. Offer Retry Encounter, Load Game, New Game and Career Summary where applicable.
+- The current save list has one rolling Auto slot and three manual slots. Add a separate protected checkpoint for the current campaign immediately before play, after the encounter setup is committed. Store the complete reversible campaign state, seed, RNG position, encounter ID, layout version, starting health, equipment, roster, difficulty, opponents and extraction. Never overwrite manual slots or let a game-over autosave replace this checkpoint.
+- Retry restores the checkpoint with the same setup and no duplicated rewards, losses, rescue rolls or history. Load Game permits another valid earlier save. Isolate checkpoints across campaigns and branches. Preserve completed career records without duplicating them on retry. Handle missing, corrupt or unwritable storage explicitly and never present an unusable retry.
+- Resume a paused live scene in place. Reopening an unfinished attempt restores its saved starting setup with a clear explanation. Closing the browser never silently concedes. Persist settlement once before Continue. Reloading a verdict restores that verdict. Reject stale callbacks and duplicate settlement. Preserve supported legacy attempts including v1 and v2 layouts, committed payments, prior progress and finished outcomes through versioned handling.
+- If graphics or assets fail, explain the problem, offer retry and retain a campaign-safe exit through available choices or explicit concession. Never silently penalize a loading failure.
+
+## 5. Visual and audio direction
+
+Aim for the fidelity and responsiveness of a modern urban first-person game within browser constraints. Use the current North Pier images as the art direction. Keep one consistent rainy late-evening or midnight setting. No daylight cycle or randomized weather.
+
+- Build depth with wet textured asphalt, puddles, markings, curbs, drains, reflected shop lights, lit windows, recessed entrances, rooftop detail, mist and a layered skyline. Rain should stop under roofs. Balance dark areas with readable silhouettes. Avoid uniform gloss, repetitive boxes, distracting bloom and flat facades.
+- Use detailed original or licensed human models with believable proportions, clothing, footwear and distinctive team silhouettes. Animate idle, walking, sprinting, turning and defeat with smooth transitions. Match foot motion to movement. Give first-person hands and arms natural movement, restrained camera motion and clear action feedback. Keep effects non-graphic.
+- Keep the HUD compact. Make teams distinguishable without relying solely on color. Show health, recovery, remaining opponents, direction of incoming damage and extraction without obscuring movement. Respect existing reduced-motion and accessibility preferences.
+- Treat sound as a primary deliverable. Use Web Audio with a listener tied to the camera. Layer spatial rainfall, roof and window impacts, occasional distant thunder, city ambience, surface-specific footsteps, directional character and pulse cues, and subtle low-health breathing or heartbeat. Transition smoothly between sheltered interiors and open streets. Make nearby events clear over rain and music.
+- Adapt music to encounter intensity and give victory, escape, defeat and game over distinct musical resolutions. Respect existing mute and volume controls. Unlock audio on user gesture, avoid overlapping loops, limit peaks and release audio resources on exit. Verify actual playback, direction, transitions, pause, resume and offline sound.
+
+## 6. PWA, mobile and asset budgets
+
+- Keep Three.js and WebGL 2 as the supported baseline. Load the arena separately from the economic game. Optional enhancements must degrade cleanly. Avoid requiring WebGPU or migrating engines.
+- Prefer compressed GLB/glTF models, skeletal animation, PBR materials, KTX2/Basis textures and Meshopt or Draco where measured gains justify them. Bundle decoders locally. Use baked lighting, selective dynamic shadows, economical reflections, contact shading and restrained post-processing. Batch repeated objects, cull distant detail, use levels of detail and load nearby sections from local cached assets. Keep simulation independent of rendering quality.
+- Automatically adjust resolution and expensive effects. No new settings menu. Target 60 FPS on desktop and 30–60 FPS on phones. Aim for initial transfers under 10 MB desktop and 5 MB mobile and graphics memory under 512 MB and 256 MB respectively. Report initial, first-encounter and total offline sizes separately. Measure representative runs and identify estimates, gaps and tradeoffs honestly.
+- Provide a movement stick, drag look, primary action, jump, sprint and pause on touch. Retain existing touch assistance where appropriate. Optimize landscape and keep portrait playable. Check safe areas, simultaneous inputs, rotation and small screens. Preserve identical rules and map coverage across hardware.
+- Use original or commercially usable assets, preferring CC0. Maintain a manifest of source, creator, license, required attribution, modifications and local path for models, textures, audio, fonts and decoders. Exclude ripped assets, uncertain licenses and runtime CDN dependencies.
+- Cache the complete playable experience locally before declaring offline readiness. Exercise a first encounter without network after readiness. Handle cache version changes and interrupted downloads safely. Release GPU, audio and input resources between attempts.
+
+## 7. Practice, acceptance and delivery
+
+Maintain npm run practice and the existing direct practice links, including #walk and #gang. Keep Free Walk available for environment inspection. Make a populated match easy to launch directly with allies and opponents visible. Practice supports all factions, unlimited retries and no campaign or checkpoint reads or writes.
+
+Before and after implementation run npm test, npm run lint, npm run build and npm run e2e. Also build and open the standalone practice version. Record baseline failures and fix regressions. Add deterministic automated coverage and inspect actual browser play.
+
+- Exercise all three campaign encounters, each difficulty, threat cutoffs, collection frequency, solo and full crews, every equipment tier, both success paths, concession, rescue success and failure, game over, retry and loading an older save.
+- Verify every start and extraction pair, indoor traversal, vehicle collision, NPC pursuit and loss of contact, ally regrouping, no late spawns, no NPC healing, exact ally restoration, recovery timing and interruption, simultaneous outcomes, frozen campaign time and exactly-once settlement.
+- Verify legacy saves and exports, offline first entry, offline restore before and after settlement, protected checkpoint isolation, failed storage, renderer failure, repeated retries and no practice side effects.
+- Test native desktop pointer lock, keyboard, touch, focus loss, portrait and landscape including 320 px and 844 px widths. Inspect screenshots at spawn, indoors, near vehicles, during a populated encounter and at extraction. Compare with the baseline. Check console errors, missing assets and sound playback.
+- Profile a full traversal and a maximum-roster encounter. Report frame times, load times, transfer sizes, memory where measurable and observed encounter duration. Separate real hardware results from emulation. Do not claim physical mobile validation without a device.
+- Update controls, architecture, tuning, save and offline documentation, asset credits, changelog and progress.md. Verify any changed health information against primary sources and record review dates. Commit validated milestones locally. Never publish without approval.
+- Finish with the fastest way to play a populated match, a separate Free Walk link, controls, campaign entry instructions, verification results and outstanding limitations.
