@@ -215,7 +215,7 @@ export function valid(g: Game) {
           !Number.isFinite(e.scene.progress) ||
           (e.scene.legacyCount !== undefined &&
             (!integer(e.scene.legacyCount, 5) || !e.scene.legacyCount)) ||
-          ![1, 2].includes(e.scene.version) ||
+          ![1, 2, 3].includes(e.scene.version) ||
           !sameSetup(e.scene, setup(g, e.scene.progress, e.scene.legacyCount, e.scene.version)))) ||
       j ||
       g.prison ||

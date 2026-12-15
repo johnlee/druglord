@@ -69,7 +69,7 @@ it("connects all authored starts to every exit and gives crossing priority", () 
   sim.tick(0.01);
   expect(results[0].result).toBe("Escape");
 });
-it("persists injuries by ID, skips unavailable crew and rejects duplicate and stale settlement", () => {
+it("preserves v2 injuries by ID, skips unavailable crew and rejects duplicate and stale settlement", () => {
   const g = street("gang");
   g.npcs.slice(0, 4).forEach((n) => {
     n.hired = true;
@@ -79,7 +79,8 @@ it("persists injuries by ID, skips unavailable crew and rejects duplicate and st
   g.npcs[4].cause = "Prior loss";
   capacity(g);
   step(g, { type: "enterScene" });
-  const s = g.encounter!.scene!;
+  g.encounter!.scene = setup(g, 1, undefined, 2);
+  const s = decode(g).encounter!.scene!;
   expect(s.allies.map((n) => n.id)).toEqual(g.npcs.slice(0, 2).map((n) => n.id));
   const a: Finish = {
     type: "finishScene",

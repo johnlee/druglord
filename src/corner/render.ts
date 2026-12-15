@@ -179,27 +179,38 @@ function finish(
   };
 }
 
-export async function corner(canvas: HTMLCanvasElement) {
+export async function corner(canvas: HTMLCanvasElement, files?: Record<string, string>) {
   const renderer = new T.WebGLRenderer({ canvas, powerPreference: "high-performance" });
-  renderer.info.autoReset = false;
-  const hdr = renderer.extensions.has("EXT_color_buffer_float") ? T.HalfFloatType : T.UnsignedByteType;
-  const w = new World(await surfaces());
-  const scene = w.scene;
-  const camera = new T.PerspectiveCamera(64, 1, 0.035, 165);
-  scene.background = new T.Color(0x112434);
-  scene.fog = new T.FogExp2(0x244055, 0.024);
-  const dome = new T.Mesh(
-    new T.SphereGeometry(118, 40, 24),
-    new T.ShaderMaterial({
-      side: T.BackSide,
-      depthWrite: false,
-      vertexShader: `
+  function dispose() {
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
+  try {
+    const gl = renderer.getContext();
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const software =
+      !!info &&
+      /swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+    const compact = software || navigator.maxTouchPoints > 0;
+    renderer.info.autoReset = false;
+    const hdr = renderer.extensions.has("EXT_color_buffer_float") ? T.HalfFloatType : T.UnsignedByteType;
+    const w = new World(await surfaces(files));
+    const scene = w.scene;
+    const camera = new T.PerspectiveCamera(64, 1, 0.035, 165);
+    scene.background = new T.Color(0x112434);
+    scene.fog = new T.FogExp2(0x244055, 0.024);
+    const dome = new T.Mesh(
+      new T.SphereGeometry(118, 40, 24),
+      new T.ShaderMaterial({
+        side: T.BackSide,
+        depthWrite: false,
+        vertexShader: `
       varying vec3 ray;
       void main(){
         ray=position;
         gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.);
       }`,
-      fragmentShader: `
+        fragmentShader: `
       varying vec3 ray;
       void main(){
         vec3 dir=normalize(ray);
@@ -207,125 +218,143 @@ export async function corner(canvas: HTMLCanvasElement) {
         float haze=pow(max(0.,dot(dir,normalize(vec3(.28,.5,-1.)))),11.);
         gl_FragColor=vec4(blue+vec3(.047,.072,.088)*haze,1.);
       }`,
-    }),
-  );
-  scene.add(dome);
-  scene.add(new T.HemisphereLight(0x84b8fb, 0x705454, 0.57));
-  const key = new T.DirectionalLight(0x9cc6ff, 0.87);
-  key.position.set(-6, 14, 4);
-  scene.add(key);
-  skyline(w);
-  buildings(w);
-  deli(w);
-  const idle = street(w);
-  details(w);
-  nightMarket(w);
-  const wheel = orion(w);
-  wheel(0);
-  w.batch();
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
-  key.target.position.set(20, 0, lanternZ / 2);
-  scene.add(key.target);
-  key.position.multiplyScalar(4).add(key.target.position);
-  key.castShadow = true;
-  Object.assign(key.shadow.camera, { left: -57, right: 57, bottom: -57, top: 57, near: 0.5, far: 120 });
-  key.shadow.camera.updateProjectionMatrix();
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.normalBias = 0.032;
-  scene.traverse((mesh) => {
-    if (
-      mesh instanceof T.Mesh &&
-      !mesh.material.transparent &&
-      !mesh.material.isMeshBasicMaterial &&
-      mesh !== dome
-    ) {
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-    }
-  });
-  // A single local light probe anchors vehicle paint and glass to this street.
-  // Local lamps outside their radius contribute very little. Keep the light count
-  // constant as the viewer moves to avoid compiling new shaders at corners.
-  const lamps = scene.children.filter((obj): obj is T.PointLight => obj instanceof T.PointLight);
-  function lighting() {
-    const scores = lamps.map((light) => ({
-      light,
-      d: light.position.distanceTo(camera.position) / light.distance,
-    }));
-    scores.sort((a, b) => a.d - b.d);
-    for (const [i, item] of scores.entries()) item.light.visible = i < 18;
-  }
-  lighting();
-  const probe = new T.WebGLCubeRenderTarget(256, {
-    type: hdr,
-    generateMipmaps: true,
-    minFilter: T.LinearMipmapLinearFilter,
-  });
-  const cube = new T.CubeCamera(0.15, 125, probe);
-  cube.position.set(9.5, 1.8, -4.7);
-  cube.update(renderer, scene);
-  scene.environment = probe.texture;
-  scene.environmentIntensity = 0.62;
-  w.glass.envMap = probe.texture;
-  w.glass.combine = T.AddOperation;
-  w.glass.reflectivity = 0.59;
-  const water = rainwater(w, hdr);
-  haze(w);
-  const rain = weather(w);
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cast = runners(w, reduced),
-    fx = effects(scene, reduced);
-  const post = finish(renderer, scene, camera, hdr, reduced, w);
-  let slow = 0,
-    fast = false,
-    previous = 0;
-  return {
-    camera,
-    blocks: w.blocks,
-    draw(
-      x: number,
-      y: number,
-      z: number,
-      yaw: number,
-      pitch: number,
-      seconds: number,
-      game: Round,
-      travel: number,
-    ) {
-      const now = performance.now();
-      const elapsed = now - previous;
-      previous = now;
-      if (elapsed > 46 && elapsed < 2000) slow++;
-      else slow = Math.max(0, slow - 1);
-      if (slow >= 6) fast = true;
-      const scale = Math.min(
-        devicePixelRatio,
-        (fast ? 952 : 2112) / innerWidth,
-        (fast ? 650 : 1360) / innerHeight,
-      );
-      const width = Math.round(innerWidth * scale),
-        height = Math.round(innerHeight * scale);
-      if (canvas.width !== width || canvas.height !== height) {
-        renderer.setSize(width, height, false);
-        camera.aspect = width / height;
-        camera.updateProjectionMatrix();
+      }),
+    );
+    scene.add(dome);
+    scene.add(new T.HemisphereLight(0x84b8fb, 0x705454, 0.57));
+    const key = new T.DirectionalLight(0x9cc6ff, 0.87);
+    key.position.set(-6, 14, 4);
+    scene.add(key);
+    skyline(w);
+    buildings(w);
+    deli(w);
+    const idle = street(w);
+    details(w);
+    nightMarket(w);
+    const wheel = orion(w);
+    wheel(0);
+    w.batch();
+    renderer.shadowMap.enabled = !software;
+    renderer.shadowMap.type = T.PCFShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+    key.target.position.set(20, 0, lanternZ / 2);
+    scene.add(key.target);
+    key.position.multiplyScalar(4).add(key.target.position);
+    key.castShadow = true;
+    Object.assign(key.shadow.camera, {
+      left: -57,
+      right: 57,
+      bottom: -57,
+      top: 57,
+      near: 0.5,
+      far: 120,
+    });
+    key.shadow.camera.updateProjectionMatrix();
+    key.shadow.mapSize.setScalar(compact ? 1024 : 2048);
+    key.shadow.normalBias = 0.032;
+    scene.traverse((mesh) => {
+      if (
+        mesh instanceof T.Mesh &&
+        !mesh.material.transparent &&
+        !mesh.material.isMeshBasicMaterial &&
+        mesh !== dome
+      ) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
       }
-      renderer.info.reset();
-      camera.position.set(x, y, z);
-      camera.rotation.set(pitch, -yaw, 0, "YXZ");
-      const t = reduced ? 0 : seconds;
-      lighting();
-      idle(t, game.tour);
-      wheel(t);
-      cast(game);
-      fx(camera, game);
-      rain(t);
-      water(renderer, camera, t, fast);
-      post(width, height, fast, game, travel);
-      return renderer.info.render.calls;
-    },
-  };
+    });
+    // A single local light probe anchors vehicle paint and glass to this street.
+    // Local lamps outside their radius contribute very little. Keep the light count
+    // constant as the viewer moves to avoid compiling new shaders at corners.
+    const lamps = scene.children.filter((obj): obj is T.PointLight => obj instanceof T.PointLight);
+    function lighting() {
+      const scores = lamps.map((light) => ({
+        light,
+        d: light.position.distanceTo(camera.position) / light.distance,
+      }));
+      scores.sort((a, b) => a.d - b.d);
+      for (const [i, item] of scores.entries())
+        item.light.visible = i < (software ? 5 : compact ? 12 : 18);
+    }
+    lighting();
+    const probe = new T.WebGLCubeRenderTarget(compact ? 128 : 256, {
+      type: hdr,
+      generateMipmaps: true,
+      minFilter: T.LinearMipmapLinearFilter,
+    });
+    const cube = new T.CubeCamera(0.15, 125, probe);
+    cube.position.set(9.5, 1.8, -4.7);
+    if (!software) {
+      cube.update(renderer, scene);
+      scene.environment = probe.texture;
+      scene.environmentIntensity = 0.62;
+      w.glass.envMap = probe.texture;
+      w.glass.combine = T.AddOperation;
+      w.glass.reflectivity = 0.59;
+    }
+    const water = rainwater(w, hdr);
+    haze(w);
+    const rain = weather(w);
+    const reduced =
+      document.documentElement.classList.contains("reduced") ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const cast = runners(w, reduced),
+      fx = effects(scene, reduced);
+    const post = finish(renderer, scene, camera, hdr, reduced, w);
+    let slow = 0,
+      fast = compact,
+      previous = 0;
+    return {
+      camera,
+      blocks: w.blocks,
+      dispose,
+      reduced,
+      draw(
+        x: number,
+        y: number,
+        z: number,
+        yaw: number,
+        pitch: number,
+        seconds: number,
+        game: Round,
+        travel: number,
+      ) {
+        const now = performance.now();
+        const elapsed = now - previous;
+        previous = now;
+        if (elapsed > 46 && elapsed < 2000) slow++;
+        else slow = Math.max(0, slow - 1);
+        if (slow >= 6) fast = true;
+        const scale = Math.min(
+          devicePixelRatio,
+          (software ? 576 : fast ? 952 : 2112) / innerWidth,
+          (software ? 384 : fast ? 650 : 1360) / innerHeight,
+        );
+        const width = Math.round(innerWidth * scale),
+          height = Math.round(innerHeight * scale);
+        if (canvas.width !== width || canvas.height !== height) {
+          renderer.setSize(width, height, false);
+          camera.aspect = width / height;
+          camera.updateProjectionMatrix();
+        }
+        renderer.info.reset();
+        camera.position.set(x, y, z);
+        camera.rotation.set(pitch, -yaw, 0, "YXZ");
+        const t = reduced ? 0 : seconds;
+        lighting();
+        idle(t, game.tour);
+        wheel(t);
+        cast(game);
+        fx(camera, game);
+        rain(t);
+        water(renderer, camera, t, fast);
+        post(width, height, fast, game, travel);
+        return renderer.info.render.calls;
+      },
+    };
+  } catch (error) {
+    dispose();
+    throw error;
+  }
 }

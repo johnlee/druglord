@@ -39,7 +39,7 @@ Saves retain numeric balances, contracted wages, quote history and any fare alre
 
 ### Encounter scenes within campaign v3
 
-Version 2 uses the larger district and three northern exits. An unfinished version 1 scene keeps its original start and exit coordinates within the expanded scenery. Neither change requires a new database version.
+New scenes use layout version 3. The key ends in `/3`, with start and exit indices both zero for Mercer and Bay and Starlight Pier. Settlement caps player HP at the value on entry and leaves the roster's saved health intact. A version 2 scene still uses North Pier and its three northern exits. An unfinished version 1 scene keeps its original start and exit coordinates. These older scenes retain their original keys and injury rules. The campaign schema and database version are unchanged.
 
 The opening has no scene yet. Entering creates a validated snapshot with campaign/day/kind identity, derived seed, start and exit indices, equipment tier, initial and maximum HP, allies by stable ID and opponent health. Validation compares the snapshot with the campaign-derived setup. Movement, elapsed seconds, charge and aim exist only during live play. Reload restarts from this snapshot. Settlement updates HP and history, removes the encounter and saves its report and verdict in one campaign write. An autosave failure offers retry and JSON export.
 

@@ -156,6 +156,12 @@ dialog.battle:has(.arena) {
 .arena canvas {
   touch-action: none;
 }
+.arena .street-labels {
+  pointer-events: none;
+}
+.arena .street-labels[hidden] {
+  display: none;
+}
 .arena canvas {
   cursor: crosshair;
 }
@@ -234,6 +240,7 @@ dialog.battle:has(.arena) {
 .Jump {
   right: calc(var(--r) + 90px);
 }
+.arena .Sprint,
 .arena .Heal {
   right: var(--r);
   bottom: calc(var(--b) + 90px);

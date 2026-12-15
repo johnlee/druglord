@@ -11,6 +11,11 @@ let playing: { source: AudioBufferSourceNode; level: GainNode } | undefined;
 let musicVolume = 0,
   effectsVolume = 0;
 
+export const effectLevel = () => effectsVolume / 100;
+export function pauseScore(paused: boolean) {
+  if (music) music.gain.setTargetAtTime(paused ? 0 : musicVolume / 100, ctx.currentTime, 0.025);
+}
+
 async function score() {
   const track = musicVolume ? scene : undefined;
   if (requested === track) return;

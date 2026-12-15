@@ -111,7 +111,7 @@ The outcome screen uses the relevant panorama from the battle sheet. The full re
 
 ## Midnight on Mercer
 
-The desktop preview covers an 80 × 80 m fictional district between Mercer Street and Orion Avenue. Free Walk and shooting matches share the same streets. The files below live in `src/corner/assets/`. Source and license review took place on 14 December 2026. The models, material scans and recorded rain use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Attribution is optional.
+The campaign and desktop preview share an 80 × 80 m fictional district between Mercer Street and Orion Avenue. The campaign populates the district with active hires and the current opponents. The files below live in `src/corner/assets/`. Source and license review took place on 14 December 2026. The models, material scans and recorded rain use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Attribution is optional.
 
 ### Models
 
@@ -145,7 +145,7 @@ Mint supplies the following GLBs through its [CC0 model catalog](https://github.
 | [Woman in Tracksuit](https://mint.gg/free-3d-models/woman-in-tracksuit) | `woman-in-tracksuit.glb` |
 | [Closed Fist Hand](https://mint.gg/free-3d-models/closed-fist-hand) | `closed-fist-hand.glb` |
 
-The ten match models are reused across the roster. The preview adds skeletal weights, procedural movement, outfit tints, hats and contact shadows. The first-person view uses the hand mesh with a custom pose, cuff and chain. The fictional Mercer movie prop uses original geometry and generated surface artwork in both views.
+The ten match models are reused across the roster. The shared renderer adds skeletal weights, procedural movement, outfit tints, hats and contact shadows. The first-person view uses the hand mesh with a custom pose, cuff and chain. The fictional Mercer movie prop uses original geometry and generated surface artwork in both views.
 
 ### Materials and audio
 

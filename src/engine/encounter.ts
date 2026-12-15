@@ -13,7 +13,7 @@ export const pulses = [
   "Nova",
   "Zenith",
 ].map((name, tier) => ({ name, power: 10 + tier }));
-export function setup(g: Game, progress = 1, legacyCount?: number, version = 2) {
+export function setup(g: Game, progress = 1, legacyCount?: number, version = 3) {
   const e = g.encounter!;
   const count =
     legacyCount ??
@@ -25,10 +25,10 @@ export function setup(g: Game, progress = 1, legacyCount?: number, version = 2) 
     version,
     ...(legacyCount ? { legacyCount } : {}),
     kind: e.kind,
-    key: [g.id, g.day, e.kind, seed].join("/"),
+    key: [g.id, g.day, e.kind, seed].join("/") + (version === 3 ? "/3" : ""),
     seed,
-    spawn: seed % 3,
-    exit: (seed >>> 6) % 3,
+    spawn: version === 3 ? 0 : seed % 3,
+    exit: version === 3 ? 0 : (seed >>> 6) % 3,
     health: g.health,
     max: maxHealth(g),
     tier: g.equipment,
@@ -51,14 +51,16 @@ export function settleScene(g: Game, a: Extract<Action, { type: "finishScene" }>
     a.key !== s.key ||
     !Number.isInteger(a.hp) ||
     a.hp < 0 ||
-    a.hp > Math.min(s.max, s.health + 35) ||
+    a.hp > (s.version === 3 ? s.health : Math.min(s.max, s.health + 35)) ||
     !["Victory", "Escape", "Defeat", "Conceded"].includes(a.result) ||
     (a.hp === 0) !== (a.result === "Defeat") ||
     !a.crew ||
     s.allies.some((n) => !Number.isInteger(a.crew[n.id]) || a.crew[n.id] < 0 || a.crew[n.id] > n.health)
   )
     return false;
-  for (const n of active(g)) {
+  // Older attempts retain their saved injury rules. In the new layout an
+  // ally can leave the match without changing their health in the career.
+  for (const n of s.version === 3 ? [] : active(g)) {
     const hp = Math.max(1, a.crew[n.id]);
     if (hp === n.health) continue;
     const note = n.name + " −" + (n.health - hp) + " HP" + (hp < 70 ? " · Injured" : "");

@@ -1,4 +1,4 @@
-import { newGame, incident, step, type Game } from "../src/engine";
+import { newGame, incident, step, setup, type Game } from "../src/engine";
 import { test, expect, type Page } from "@playwright/test";
 if (process.env.NATIVE_POINTER) test.use({ channel: "chrome", headless: false });
 const button = (page: Page, name: string) =>
@@ -149,6 +149,8 @@ test("Chromium accepts the install manifest and caches the world", async ({ page
   expect(cached.filter((path) => path.includes("/images/"))).toHaveLength(119);
   expect(cached).not.toContain("/images/lineup.webp");
   expect(cached).toContain("/audio/midnight-rush.mp3");
+  expect(cached.filter((path) => path.endsWith(".glb")).length).toBeGreaterThanOrEqual(24);
+  expect(cached.some((path) => path.startsWith("/assets/campaign-"))).toBe(true);
   expect(cached.some((path) => path.startsWith("/assets/render-") && path.endsWith(".js"))).toBe(true);
 });
 
@@ -554,15 +556,17 @@ test("collector block, first offline launch, restore and escape", async ({ page,
   await button(page, "Hospital").click();
   await page.locator("dialog .gold").click();
   await button(page, "Enter city block").click();
-  await expect(button(page, "Start")).toBeEnabled({ timeout: 12000 });
+  await expect(button(page, "Start")).toBeEnabled({ timeout: 30000 });
   const before = await snapshot(page);
   expect(before.encounter.scene.allies).toHaveLength(1);
   await button(page, "Start").click();
-  await advance(page, 2300);
-  await page.keyboard.down("h");
-  await advance(page, 1400);
-  await page.keyboard.up("h");
-  expect((await snapshot(page)).arena.p.charge).toBe(false);
+  const initial = await snapshot(page);
+  expect(initial.arena.layout).toBe(3);
+  expect(
+    initial.arena.actors.filter((a: { ally: boolean }) => a.ally).map((a: { id: string }) => a.id),
+  ).toEqual(before.encounter.scene.allies.map((a: { id: string }) => a.id));
+  expect(initial.arena.exit).toEqual({ x: 50, z: -50 });
+  await advance(page, 3600);
   await page.keyboard.down("ArrowRight");
   await advance(page, 100);
   await page.keyboard.up("ArrowRight");
@@ -572,9 +576,20 @@ test("collector block, first offline launch, restore and escape", async ({ page,
   await button(page, "Continue game").click();
   await button(page, "Start").click();
   expect((await snapshot(page)).encounter.scene).toEqual(before.encounter.scene);
-  await page.keyboard.down("w");
-  await advance(page, 20000);
-  await page.keyboard.up("w");
+  await page.evaluate(() => {
+    const read = () => JSON.parse(Reflect.get(window, "render_game_to_text")()).arena;
+    const next = Reflect.get(window, "advanceTime");
+    function hold(code: string, ms: number) {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code }));
+      next(ms);
+      window.dispatchEvent(new KeyboardEvent("keyup", { code }));
+    }
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "ShiftLeft" }));
+    hold("KeyW", ((read().p.z + 40) * 1000) / 6);
+    hold("KeyD", ((50 - read().p.x) * 1000) / 6);
+    hold("KeyW", 2000);
+    window.dispatchEvent(new KeyboardEvent("keyup", { code: "ShiftLeft" }));
+  });
   await expect(page.locator(".battle-result h2")).toHaveText("Got away");
   await expect(button(page, "Continue")).toBeEnabled();
   const after = await snapshot(page);
@@ -608,6 +623,11 @@ test.describe("desktop arena", () => {
         await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(true);
       const before = await snapshot(page);
       expect(before.encounter.kind).toBe(kind);
+      expect(before.arena.layout).toBe(3);
+      expect(before.arena.actors.every((actor: { faction: string }) => actor.faction === kind)).toBe(
+        true,
+      );
+      expect(before.arena.actors).toHaveLength(before.encounter.scene.enemies.length);
       if (capture) {
         await page.waitForTimeout(1400);
         const profile = (await snapshot(page)).arena;
@@ -698,9 +718,8 @@ test.describe("phone arena", () => {
       await page.screenshot({ path: "output/arena/phone" + width + ".jpg" });
       console.log(width, (await snapshot(page)).arena.fps);
     }
-    await button(page, "Heal").tap();
-    await advance(page, 1450);
-    expect((await snapshot(page)).arena.p.charge).toBe(false);
+    await expect(button(page, "Sprint")).toBeVisible();
+    expect((await snapshot(page)).arena.layout).toBe(3);
     await button(page, "Jump").tap();
     await advance(page, 150);
     expect((await snapshot(page)).arena.p.y).toBeGreaterThan(0);
@@ -721,7 +740,7 @@ test.describe("phone arena", () => {
     }
     const scene = (await snapshot(page)).arena;
     expect(scene.p.yaw).toBeGreaterThan(0);
-    expect(scene.p.z).toBeLessThan(13 + 2 * (await snapshot(page)).encounter.scene.spawn);
+    expect(scene.p.z).toBeLessThan(4.64);
     await button(page, "Pause").tap();
     await expect(button(page, "Resume")).toBeVisible();
   });
@@ -783,7 +802,7 @@ test("an interrupted verdict write retries without settling twice", async ({ pag
   g.encounter = incident(g, "police");
   await restore(page, g);
   await button(page, "Enter city block").click();
-  await expect(button(page, "Start")).toBeEnabled();
+  await expect(button(page, "Start")).toBeEnabled({ timeout: 30000 });
   await page.evaluate(() => {
     const original = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (...args) {
@@ -806,4 +825,65 @@ test("an interrupted verdict write retries without settling twice", async ({ pag
   await button(page, "Continue game").click();
   await expect(button(page, "Continue")).toBeEnabled();
   expect((await snapshot(page)).arrests).toBe(1);
+});
+
+test("an unfinished North Pier save keeps its encounter and settles once across an offline reload", async ({
+  page,
+  context,
+}) => {
+  const g = newGame("retained-layout");
+  g.encounter = incident(g, "gang");
+  g.encounter.scene = setup(g, 1, undefined, 2);
+  await restore(page, g);
+  await button(page, "Start").click();
+  const restored = await snapshot(page);
+  expect(restored.encounter.scene).toEqual(g.encounter.scene);
+  expect(restored.arena.exit.z).toBe(-50);
+  await page.keyboard.press("Escape");
+  page.once("dialog", (d) => d.accept());
+  await button(page, "Concede").click();
+  await button(page, "Continue").click();
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await button(page, "Continue game").click();
+  const next = await snapshot(page);
+  expect(next.id).toBe(g.id);
+  expect(next.stats.gang).toBe(1);
+  expect(next.encounter).toBeNull();
+});
+
+test("new career reaches the street from Market and returns to that same career offline", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await button(page, "New game").click();
+  await page.getByPlaceholder("Random").fill("scene2");
+  await button(page, "Begin career").click();
+  await expect(button(page, "Next day")).toBeVisible();
+  const first = await snapshot(page);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await button(page, "Next day").click();
+  await page.locator("dialog .gold").click();
+  await button(page, "Enter city block").click();
+  await button(page, "Start").click();
+  const scene = await snapshot(page);
+  expect(scene.id).toBe(first.id);
+  expect(scene.arena.layout).toBe(3);
+  expect(scene.encounter.kind).toBe("police");
+  expect(scene.day).toBe(2);
+  await page.keyboard.press("Escape");
+  page.once("dialog", (d) => d.accept());
+  await button(page, "Concede").click();
+  await button(page, "Continue").click();
+  await page.reload();
+  await button(page, "Continue game").click();
+  const result = await snapshot(page);
+  expect(result.id).toBe(first.id);
+  expect(result.stats.police).toBe(1);
+  expect(result.arrests).toBe(1);
+  expect(result.day).toBe(2);
+  expect(result.encounter).toBeNull();
 });

@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, type ReactNode, type PointerEvent } from "react";
 import { cities, pulses, setup, options, type Game, type Action } from "../engine";
-import { cue } from "../sound";
-import { blocks, simulation, type Sim } from "./sim";
+import { cue, pauseScore } from "../sound";
+import { blocks, simulation, type Sim, type Finish } from "./sim";
+import type { Session } from "../corner/session";
 import { live } from "./live";
 import "./arena.css";
 type Mode = "loading" | "ready" | "playing" | "paused" | "error";
@@ -43,8 +44,11 @@ export function Arena({
     yaw: 0,
     distance: 0,
   });
+  const [plan, map] = useState(blocks);
+  const labels = useRef<HTMLCanvasElement>(null),
+    audioControl = useRef<((active: boolean) => void) | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null),
-    game = useRef<Sim | null>(null),
+    game = useRef<Sim | Session | null>(null),
     playing = useRef(false);
   const submit = useRef(run);
   submit.current = run;
@@ -57,6 +61,8 @@ export function Arena({
       sim.input.x = sim.input.z = 0;
     }
     pointer.current = null;
+    audioControl.current?.(false);
+    pauseScore(true);
     set("paused");
     if (document.pointerLockElement) document.exitPointerLock();
   }
@@ -67,19 +73,14 @@ export function Arena({
       failed = false,
       raf = 0,
       last = 0,
-      graphics: ReturnType<typeof import("./render").view> | undefined;
-    const sim = simulation(
-      s,
-      (a) => {
-        if (!cancelled) {
-          pause();
-          submit.current(a);
-        }
-      },
-      cue,
-      tour,
-    );
-    game.current = sim;
+      graphics: { draw: () => number | undefined; dispose: () => void } | undefined;
+    let sim: Sim | Session;
+    const finish = (action: Finish) => {
+      if (!cancelled) {
+        pause();
+        submit.current(action);
+      }
+    };
     const fail = () => {
       if (!cancelled) {
         failed = true;
@@ -105,8 +106,8 @@ export function Arena({
         z,
         yaw,
         distance: Math.round(Math.hypot(exit.x - p.x, exit.z - p.z)),
-        hp: p.hp,
-        heal: p.healing > 0 ? "Healing" : p.charge ? "Heal ×1" : "Used",
+        hp: Math.ceil(p.hp),
+        heal: p.healing > 0 ? "Healing" : "charge" in p ? (p.charge ? "Heal ×1" : "Used") : "HP",
         ammo: p.reload > 0 ? "Reload" : p.ammo + " / 6",
         foes: sim.actors.filter((a) => !a.ally && a.hp).length,
         allies: sim.actors.filter((a) => a.ally && a.hp).length,
@@ -116,9 +117,10 @@ export function Arena({
       );
     }
     function advance(ms: number) {
-      if (!playing.current) return;
-      for (let i = 0; i < ms; i += 1000 / 60) sim.tick(Math.min(1 / 60, (ms - i) / 1000));
-      draw();
+      if (!playing.current || !Number.isFinite(ms) || ms <= 0) return;
+      const count = Math.ceil(ms / 12);
+      for (let i = 0; playing.current && i < count; i++) sim.tick(ms / 1000 / count);
+      if (playing.current) draw();
     }
     function frame(now: number) {
       try {
@@ -133,19 +135,55 @@ export function Arena({
         fail();
       }
     }
-    const timeout = window.setTimeout(fail, 20000);
-    import("./render")
-      .then(({ view }) => {
-        if (cancelled || failed || !el?.isConnected) return;
-        clearTimeout(timeout);
-        graphics = view(el!, sim);
-        draw();
-        set("ready");
-        raf = requestAnimationFrame(frame);
-      })
-      .catch(fail);
+    const timeout = window.setTimeout(fail, 60000);
+    async function load(scene: NonNullable<typeof s>, element: HTMLCanvasElement) {
+      // On a first installation a restored match can mount while the worker
+      // is still taking control. Give its offline cache priority, with a
+      // direct network fallback if installation is unavailable or slow.
+      const worker = navigator.serviceWorker;
+      if (location.protocol !== "file:" && worker && !worker.controller) {
+        await new Promise<void>((resolve) => {
+          function ready() {
+            clearTimeout(timer);
+            worker.removeEventListener("controllerchange", ready);
+            resolve();
+          }
+          const timer = window.setTimeout(ready, 2400);
+          worker.addEventListener("controllerchange", ready);
+        });
+        if (cancelled || failed) return;
+      }
+      if (scene.version === 3) {
+        const { campaign } = await import("../corner/campaign");
+        if (cancelled || failed || !element.isConnected || !labels.current) return;
+        const view = await campaign(element, labels.current, scene, finish, tour);
+        if (cancelled || failed || !element.isConnected) {
+          view.dispose();
+          return;
+        }
+        graphics = view;
+        sim = view.sim;
+        audioControl.current = view.setPlaying;
+        map(sim.game.obstacles);
+      } else {
+        const { view } = await import("./render");
+        if (cancelled || failed || !element.isConnected) return;
+        sim = simulation(scene, finish, cue, tour);
+        graphics = view(element, sim);
+        map(blocks);
+      }
+      game.current = sim;
+      draw();
+      clearTimeout(timeout);
+      set("ready");
+      raf = requestAnimationFrame(frame);
+    }
+    load(s, el).catch((error) => {
+      if (!cancelled) console.warn("Street loading failed", error);
+      fail();
+    });
     live.read = () => ({
-      ...sim.state(),
+      ...sim?.state(),
       calls,
       fps: elapsed ? Math.round((1000 * frames) / elapsed) : 0,
       playing: playing.current,
@@ -155,7 +193,7 @@ export function Arena({
       if (!playing.current) return;
       if (ev.key === "Escape") return pause();
       const code = ev.code === "Enter" ? "Fire" : ev.code;
-      if (/^(Key[WASDH]|Arrow.*|Space|Fire)$/.test(code)) {
+      if (/^(Key[WASDHJ]|ShiftLeft|ShiftRight|Arrow.*|Space|Fire)$/.test(code)) {
         ev.preventDefault();
         if (ev.type === "keyup") sim.keys.delete(code);
         else if (!ev.repeat) {
@@ -173,7 +211,7 @@ export function Arena({
         sim.look(ev.movementX * 0.002, -ev.movementY * 0.002);
     }
     function release() {
-      sim.keys.delete("Fire");
+      sim?.keys.delete("Fire");
     }
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", key);
@@ -188,6 +226,9 @@ export function Arena({
       clearTimeout(timeout);
       playing.current = false;
       cancelAnimationFrame(raf);
+      audioControl.current = null;
+      game.current = null;
+      pauseScore(false);
       graphics?.dispose();
       delete live.read;
       delete live.advance;
@@ -203,10 +244,11 @@ export function Arena({
     };
   }, [s, attempt, pending, tour]);
   const info = s ?? setup(g);
+  const modern = info.version === 3;
   const title = (
     <>
       <small>{tour ? "Practice · Free walk" : cities[g.city].name + " · Day " + g.day}</small>
-      <h2>{tour ? "North Pier district" : e.title}</h2>
+      <h2>{tour ? "Mercer Street" : e.title}</h2>
     </>
   );
   if (!s)
@@ -238,6 +280,8 @@ export function Arena({
     );
   function start() {
     if (game.current) game.current.input.assist = touch && assist;
+    audioControl.current?.(true);
+    pauseScore(false);
     playing.current = true;
     set("playing");
     if (matchMedia("(pointer:fine)").matches)
@@ -257,10 +301,21 @@ export function Arena({
             c.items +
             " units." +
             (e.kind === "police" ? " You will enter custody." : "")) +
-          " Current injuries carry over. Concede?",
+          (modern
+            ? " Your remaining health carries over, up to your starting health. Concede?"
+            : " Current injuries carry over. Concede?"),
       )
-    )
-      game.current?.end("Conceded");
+    ) {
+      if (game.current) game.current.end("Conceded");
+      else
+        submit.current({
+          type: "finishScene",
+          key: info.key,
+          result: "Conceded",
+          hp: info.health,
+          crew: Object.fromEntries(info.allies.map((n) => [n.id, n.health])),
+        });
+    }
   }
   function stick(ev: PointerEvent<HTMLButtonElement>) {
     const el = ev.currentTarget,
@@ -305,6 +360,7 @@ export function Arena({
           }
         }}
       />
+      {modern && <canvas className="street-labels" ref={labels} aria-hidden="true" />}
       {mode === "playing" ? (
         <>
           {!tour && (
@@ -316,12 +372,20 @@ export function Arena({
           <svg
             className="overview"
             aria-label="Street plan with your position and the exit"
-            viewBox="-57 -57 114 114"
+            viewBox={modern ? "-21 -61 82 82" : "-57 -57 114 114"}
           >
-            <path d="M-54 0H54 M0 -54V54 M-54 -25H54 M-54 25H54" stroke="#5be9ff38" strokeWidth="3" />
-            {blocks.map(([x, z, w, d]) => (
+            <path
+              d={
+                modern
+                  ? "M-20 0H60 M0 -60V20 M-20 -40H60 M40 -60V20"
+                  : "M-54 0H54 M0 -54V54 M-54 -25H54 M-54 25H54"
+              }
+              stroke="#5be9ff38"
+              strokeWidth="3"
+            />
+            {plan.map(([x, z, w, d], i) => (
               <rect
-                key={x + "," + z}
+                key={i}
                 x={x - w / 2}
                 y={z - d / 2}
                 width={w}
@@ -332,6 +396,24 @@ export function Arena({
                 strokeWidth=".5"
               />
             ))}
+            {modern &&
+              game.current?.actors.map(
+                (a) =>
+                  a.hp > 0 &&
+                  (a.ally ? (
+                    <circle key={a.id} cx={a.x} cy={a.z} r="1.42" fill="#94d9f3" />
+                  ) : (
+                    <rect
+                      key={a.id}
+                      x={a.x - 1.5}
+                      y={a.z - 1.5}
+                      width="3"
+                      height="3"
+                      fill="#ff735a"
+                      transform={"rotate(45 " + a.x + " " + a.z + ")"}
+                    />
+                  )),
+              )}
             {!tour && (
               <g transform={"translate(" + game.current?.exit.x + " " + game.current?.exit.z + ")"}>
                 <circle r="6" fill="#33ffbd47" />
@@ -379,7 +461,11 @@ export function Arena({
                 <i />
               </button>
               {Object.entries(
-                tour ? { Jump: "Space" } : { Fire: "Fire", Jump: "Space", Heal: "KeyH" },
+                tour
+                  ? { Jump: "Space" }
+                  : modern
+                    ? { Fire: "Fire", Jump: "Space", Sprint: "ShiftLeft" }
+                    : { Fire: "Fire", Jump: "Space", Heal: "KeyH" },
               ).map(([label, key]) => (
                 <button
                   key={key}
@@ -405,7 +491,7 @@ export function Arena({
           {title}
           {mode === "error" ? (
             <>
-              <p>3D unavailable. Check WebGL. Retry restarts this attempt.</p>
+              <p>3D unavailable. Check the connection and WebGL. Retry restarts this attempt.</p>
               <button
                 onClick={() => {
                   set("loading");
@@ -419,11 +505,14 @@ export function Arena({
             <>
               {tour ? (
                 <p>
-                  Explore at your own pace. Head north to the pier or east to the covered market. Pause
-                  to return to practice.
+                  Explore at your own pace. Follow Mercer north to the market and Lantern east to the
+                  pier. Pause to return to practice.
                 </p>
               ) : (
-                <p>Defeat red diamonds or reach the green exit. Reloading restarts this attempt.</p>
+                <p>
+                  Clear the red diamonds or reach the green exit{modern ? " at the pier" : ""}. Reloading
+                  restarts this attempt.
+                </p>
               )}
               {touch ? (
                 <>
@@ -437,10 +526,20 @@ export function Arena({
               ) : (
                 <p>
                   WASD move · Mouse or arrows look · Space jump · Esc pause{" "}
-                  {!tour && " · Click or Enter fire · H heal"}
+                  {!tour &&
+                    (modern
+                      ? " · Click, J or Enter fire · Shift sprint"
+                      : " · Click or Enter fire · H heal")}
                 </p>
               )}
-              {!tour && <p>{pulses[info.tier].name} · Automatic reload · One heal (+35 HP)</p>}
+              {!tour && (
+                <p>
+                  {pulses[info.tier].name} · Automatic reload ·{" "}
+                  {modern
+                    ? "Health recovers up to 60% after 5 seconds without damage."
+                    : "One heal (+35 HP)"}
+                </p>
+              )}
               {!tour && info.allies.length > 0 && (
                 <details>
                   <summary>Cyan + allies · {info.allies.length}</summary>

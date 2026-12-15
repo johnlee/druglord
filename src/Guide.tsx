@@ -34,10 +34,12 @@ export function Guide({ g }: { g: Game }) {
           Police, rivals and collectors pause the day. Choose a non-combat option before entering the
           block, or face the red diamonds with your cyan allies. Reach the green exit or clear all
           opponents. Use WASD to move, mouse or arrows to aim, click or Enter to fire, Space to jump and
-          H for one heal. Reload is automatic. On touch, use the left stick, drag the street to look and
-          tap the action buttons. Aim assist is optional. Escape or losing focus pauses play. Resume
-          keeps your position. Reloading the page restarts an unfinished attempt from its saved setup.
-          Conceding after confirmation counts as a loss.
+          Shift to sprint. Reload is automatic. After five seconds without damage, health recovers to 60%
+          at most. You leave with no more health than you brought in. Crew injuries in this match are
+          temporary. Older saved encounters keep their original controls and injury rules. On touch, use
+          the left stick, drag the street to look and tap the action buttons. Aim assist is optional.
+          Escape or losing focus pauses play. Resume keeps your position. Reloading the page restarts an
+          unfinished attempt from its saved setup. Conceding after confirmation counts as a loss.
         </p>
         <h2>Staying afloat</h2>
         <p>

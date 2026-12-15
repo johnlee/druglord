@@ -83,7 +83,7 @@ export function display(canvas: HTMLCanvasElement, camera: T.Camera) {
     c.fill();
     c.restore();
   }
-  return (game: Round, show: boolean) => {
+  return (game: Round, show: boolean, labelsOnly = false) => {
     canvas.hidden = !show || game.tour;
     if (canvas.hidden) return;
     if (game !== last) chart(game);
@@ -151,6 +151,7 @@ export function display(canvas: HTMLCanvasElement, camera: T.Camera) {
       else diamond(x, y - 4, 3.7, rose);
       c.restore();
     }
+    if (labelsOnly) return;
     const mapSize = w > 800 ? 151 : 112,
       left = 24,
       top = 24;
@@ -192,7 +193,7 @@ export function display(canvas: HTMLCanvasElement, camera: T.Camera) {
     c.fillStyle = "#465362";
     c.fillRect(37, h - 47, 204, 7);
     c.fillStyle = col;
-    c.fillRect(37, h - 47, (204 * p.hp) / 100, 7);
+    c.fillRect(37, h - 47, (204 * p.hp) / game.maxHP, 7);
     panel(w - 220, h - 92, 199, 68);
     label(p.reload ? "RELOADING" : "AMMO", w - 204, h - 61, 13, p.reload ? gold : mint);
     label(p.ammo + " / 6", w - 38, h - 59, 20, cream, "right");

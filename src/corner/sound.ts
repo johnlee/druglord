@@ -5,7 +5,7 @@ declare const nightScore: string;
 
 // Continuous rain and the shop compressor share one source buffer, with
 // separate filters, positions and gains for each surface and each room.
-export function ambience() {
+export function ambience(rainURL?: string) {
   const ctx = new AudioContext();
   const rand = random(25);
   const out = ctx.createGain();
@@ -55,9 +55,11 @@ export function ambience() {
   muffle.type = "lowpass";
   muffle.connect(rainfall).connect(out);
   let recorded = false;
-  const mp3 = Uint8Array.from(atob(rainRecording), (c) => c.charCodeAt(0));
-  ctx
-    .decodeAudioData(mp3.buffer)
+  const recording = rainURL
+    ? fetch(rainURL).then((r) => r.arrayBuffer())
+    : Promise.resolve(Uint8Array.from(atob(rainRecording), (c) => c.charCodeAt(0)).buffer);
+  recording
+    .then((data) => ctx.decodeAudioData(data))
     .then((buffer) => {
       const loop = ctx.createBufferSource();
       loop.buffer = buffer;
@@ -105,18 +107,19 @@ export function ambience() {
   const score = ctx.createGain();
   score.gain.value = 0;
   score.connect(out);
-  ctx
-    .decodeAudioData(Uint8Array.from(atob(nightScore), (c) => c.charCodeAt(0)).buffer)
-    .then((buffer) => {
-      const loop = ctx.createBufferSource();
-      loop.buffer = buffer;
-      loop.loop = true;
-      loop.connect(score);
-      loop.start();
-    })
-    .catch(() => {
-      /* The synthesized cue mix works independently of music. */
-    });
+  if (!rainURL)
+    ctx
+      .decodeAudioData(Uint8Array.from(atob(nightScore), (c) => c.charCodeAt(0)).buffer)
+      .then((buffer) => {
+        const loop = ctx.createBufferSource();
+        loop.buffer = buffer;
+        loop.loop = true;
+        loop.connect(score);
+        loop.start();
+      })
+      .catch(() => {
+        /* The synthesized cue mix works independently of music. */
+      });
   const pitches = {
     hit: 159,
     out: 220,
@@ -207,6 +210,12 @@ export function ambience() {
     cue,
     intensity(level: number) {
       score.gain.setTargetAtTime(level, ctx.currentTime, 0.38);
+    },
+    dispose() {
+      void ctx.close();
+    },
+    volume(level: number) {
+      out.gain.value = 0.48 * level;
     },
     enabled(on: boolean) {
       if (on) void ctx.resume();

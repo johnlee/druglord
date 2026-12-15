@@ -1,6 +1,8 @@
 import { build } from "esbuild";
 import { mkdirSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { assets, rain } from "./inline-assets.mjs";
 const result = await build({
+  define: { "import.meta.glob": "undefined" },
   entryPoints: ["scripts/practice.tsx"],
   bundle: true,
   minify: true,
@@ -29,9 +31,12 @@ const css = readFileSync(
 ).replace(/@font-face\s*\{[^}]*\}/g, "");
 writeFileSync(
   "output/practice/index.html",
-  '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>Nightfall · Practice</title><style>' +
+  '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>Druglord · Practice</title><style>' +
     css +
     ' :root{--display:system-ui}</style><div id="root"></div><script>' +
+    "const practiceAssets=" +
+    JSON.stringify({ ...assets, "rain.mp3": "data:audio/mpeg;base64," + rain }) +
+    ";" +
     js +
     "</script><!-- " +
     readFileSync("public/three-LICENSE.txt", "utf8") +

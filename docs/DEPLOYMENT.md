@@ -1,21 +1,14 @@
 # Static deployment
 
-## Midnight on Mercer desktop demo
+## One Druglord release
 
-This standalone desktop release contains shooting mode and Free Walk. Its single HTML file embeds the assets and Three.js license. It has no campaign saves or service worker. Build and package it from the repository root.
+Use `output/druglord-hostgator.zip` for the entire game. There is one entry page at `/druglord/`. Police, rival and collector encounters load the street from the same installation and return to the active career. Mercer is a street in that district. The development previews are excluded.
 
-```sh
-npm run corner
-zip -Xqj - output/midnight/index.html > output/midnight-on-mercer-hostgator.zip
-unzip -tq output/midnight-on-mercer-hostgator.zip
-unzip -l output/midnight-on-mercer-hostgator.zip
-```
+For an upgrade, export the current career from **Settings → Export JSON**. Back up the entire existing hosted directory outside the public web root. Keep the local source project and the browser's site data intact. Extract the ZIP to a fresh folder and check that `index.html`, `sw.js`, `assets/` and `images/` sit directly inside it. Once approved, switch the prepared folder into the original location at the same HTTPS address. Keep the backup for rollback.
 
-Verify that the archive contains only `index.html`. After approval, create a new empty `mercer` folder in the site's document root, such as `public_html/mercer/` on the primary domain. Use [HostGator File Manager](https://www.hostgator.com/help/article/compressed-files-rar-zip-tar-gz) to upload and extract the ZIP there. Keep the site's homepage and campaign directory intact. Once extraction succeeds, remove the uploaded ZIP.
+Open the original address in the same browser profile, accept **Update available · Reload** if offered and choose **Continue game**. Verify the career and wait for **Offline ready**. New encounters use the rainy district. A previously started North Pier encounter keeps its layout until it ends.
 
-Open `https://YOUR-DOMAIN/mercer/` in a desktop browser with WebGL 2. Choose **Start shooting** and check for 15 crew and 16 opponents. Press Esc and choose **Free Walk** to check the second mode. The first load transfers the full page. For offline sharing, distribute the same ZIP and open its extracted HTML file locally.
-
-## Global Empire campaign
+## Building and checking the campaign
 
 1. Use a clean npm installation from the lockfile on Node 22.14. Run the validation steps in README.
 2. Run `npm run build`. The postbuild script hashes the complete distribution including images. Plain Vite build alone omits the service worker.

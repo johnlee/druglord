@@ -25,7 +25,7 @@ function Practice() {
   const [muted, mute] = useState(true);
   function toggleAudio() {
     battleMusic(true);
-    audio(muted ? 0.35 : 0, muted ? 0.55 : 0);
+    audio(muted ? 35 : 0, muted ? 55 : 0);
     mute(!muted);
   }
   return (

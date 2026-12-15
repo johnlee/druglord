@@ -1,3 +1,4 @@
+import type { Setup } from "../engine/types";
 import { height, orionX, lanternZ } from "./world";
 import { type Point, clear, contact, distance, streetPlan } from "./routes";
 
@@ -84,23 +85,28 @@ export type Cue =
   | "Escape"
   | "Defeat";
 export type Signal = (cue: Cue, point?: Point) => void;
-export function lineup(mode: Mode) {
+type Encounter = { setup: Setup; power: number };
+
+export function lineup(mode: Mode, setup?: Setup) {
   const all = mode === "all";
   const positions =
     mode === "walk"
       ? []
-      : all
-        ? [...team, ...opposition]
-        : [...team.slice(0, 3), ...opposition.slice(0, 6)];
-  const count = all ? crew.length : 3;
+      : setup
+        ? [...team.slice(0, setup.allies.length), ...opposition.slice(0, setup.enemies.length)]
+        : all
+          ? [...team, ...opposition]
+          : [...team.slice(0, 3), ...opposition.slice(0, 6)];
+  const count = setup?.allies.length ?? (all ? crew.length : 3);
   return positions.map(([x, z], i) => {
     const ally = i < count,
       k = i - count;
     const faction: Faction = ally ? "crew" : mode === "walk" || mode === "all" ? factions[k % 3] : mode;
-    const health = ally ? 82 : 72;
+    const hire = ally ? setup?.allies[i] : undefined;
+    const health = ally ? (hire?.health ?? 82) : (setup?.enemies[k] ?? 72);
     return {
-      id: ally ? "crew-" + i : "opponent-" + k,
-      name: ally ? crew[i] : names[faction],
+      id: hire?.id ?? (ally ? "crew-" + i : "opponent-" + k),
+      name: hire?.name ?? (ally ? crew[i] : names[faction]),
       faction,
       ally,
       x,
@@ -141,13 +147,16 @@ const stops = [
   { x: 0, z: -40 },
 ];
 const plus = (p: Point, x: number, z: number) => ({ x: p.x + x, z: p.z + z });
-export function round(blocks: number[][], mode: Mode, cue: Signal = () => {}) {
+export function round(blocks: number[][], mode: Mode, cue: Signal = () => {}, encounter?: Encounter) {
   const tour = mode === "walk";
-  const actors = lineup(mode);
+  const actors = lineup(mode, encounter?.setup);
+  const maxHP = encounter?.setup.max ?? 100;
+  const recoveryLimit = Math.floor(maxHP * 0.6);
   const p = {
     ...spawn,
     ...(tour ? {} : { yaw: 0, pitch: -0.029 }),
-    hp: 100,
+    hp: encounter?.setup.health ?? 100,
+    assist: false,
     ammo: 6,
     reload: 0,
     delay: 0,
@@ -214,7 +223,7 @@ export function round(blocks: number[][], mode: Mode, cue: Signal = () => {}) {
         d = x * cx + z * cz;
       if (d < 0 || d > best) continue;
       const elevation = y + slope * d - height(a.x, a.z);
-      const margin = Math.min(0.25, d * 0.009);
+      const margin = p.assist ? Math.min(1.15, d * 0.045) : Math.min(0.25, d * 0.009);
       if (elevation < -0.04 || elevation > 1.97 + margin || Math.abs(z * cx - x * cz) > 0.4 + margin)
         continue;
       best = d;
@@ -222,7 +231,7 @@ export function round(blocks: number[][], mode: Mode, cue: Signal = () => {}) {
     }
     emit(p, plus(p, cx * best, cz * best), "player", !!target, y + best * slope);
     if (target) {
-      tag(target, 26);
+      tag(target, encounter?.power ?? 26);
       stats.hit = stats.time + 0.14;
       stats.tagged++;
       if (!target.hp) {
@@ -319,7 +328,7 @@ export function round(blocks: number[][], mode: Mode, cue: Signal = () => {}) {
     }
   }
   function tick(dt: number, shoot = false) {
-    if (stats.result || tour || dt <= 0) return;
+    if (stats.result || tour || dt < 0) return;
     stats.time += dt;
     while (shots.length && shots[0].at < stats.time - 0.24) shots.shift();
     if (!p.hp) return finish("Defeat");
@@ -331,17 +340,18 @@ export function round(blocks: number[][], mode: Mode, cue: Signal = () => {}) {
     }
     if (shoot && p.delay <= 0 && p.ammo) fire();
     if (!remaining()) return finish("Victory");
+    if (!dt) return;
     for (const [i, a] of actors.entries()) {
       if (a.hp) advanceActor(a, i, dt);
       if (!p.hp) return finish("Defeat");
       if (a.ally && a.flash > stats.time && !remaining()) return finish("Victory");
     }
-    if (p.hp < 60 && stats.time - stats.hurt >= 5) {
+    if (p.hp < recoveryLimit && stats.time - Math.max(0, stats.hurt) >= 5) {
       if (!p.healing) cue("restore");
       p.healing += dt;
-      p.hp = Math.min(60, p.hp + dt * 5);
+      p.hp = Math.min(recoveryLimit, p.hp + dt * 5);
     } else p.healing = 0;
   }
-  return { mode, p, actors, stats, obstacles, shots, crewCount, remaining, tour, visible, tick };
+  return { mode, p, maxHP, actors, stats, obstacles, shots, crewCount, remaining, tour, visible, tick };
 }
 export type Round = ReturnType<typeof round>;

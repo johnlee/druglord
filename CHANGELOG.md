@@ -1,3 +1,9 @@
+# Druglord · Global Empire · Integrated street encounters
+
+- Police, rival and collector encounters now open the rainy district in the campaign. Active crew, health and equipment come from the current career. Continue returns to the same game after the result is saved.
+- New encounters include sprint, partial health recovery and temporary crew injuries. Previously saved North Pier encounters keep their original rules until completed.
+- One installation and offline cache cover the entire game. Use `output/druglord-hostgator.zip` for deployment.
+
 # Midnight on Mercer · Shooting mode
 
 - Doubled the district to 80 × 80 m. Bay and Lantern now connect to Orion Avenue, the station and Starlight Pier.

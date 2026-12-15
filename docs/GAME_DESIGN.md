@@ -24,13 +24,15 @@ World events run independently of personal incidents. The opening offers payment
 
 ## First-person encounters
 
-Police, rivals and collectors pause the day. Choose a non-combat option before entering the block, or face the red diamonds with your cyan allies. Reach the green exit or clear all opponents. Use WASD to move, mouse or arrows to aim, click or Enter to fire, Space to jump and H for one heal. Reload is automatic. On touch, use the left stick, drag the street to look and tap the action buttons. Aim assist is optional. Escape or losing focus pauses play. Resume keeps your position. Reloading the page restarts an unfinished attempt from its saved setup. Conceding after confirmation counts as a loss.
+Police, rivals and collectors pause the day. Take an opening option or choose **Enter city block**. Every city shares an 80 × 80 m district in the rain at midnight. Start at Mercer and Bay. Reach the green exit at Starlight Pier or clear all opponents. The minimap shows the streets and the exit. The arrow and distance point directly to the exit, even across a building.
 
-The North Pier district stands in for every campaign city. Its 108 × 108 footprint includes 16 buildings, two rail spans, an eastern market and a western promenade. Three starts connect to three northern gates. The street plan shows your heading and the gate. Distance measures a straight line. The green arrow points directly toward the destination, including when a building intervenes. Opponents range from one to five. Collector stages add one opponent per visit until five. Only active hires join. Allies follow and assist automatically. Friendly fire is off. Incapacitated allies return with one health and remain injured under the existing eligibility rules. Permanent staff outcomes remain possible through the opening decisions.
+Each encounter has one to five opponents from the current group. Each collector stage adds one opponent up to five. You can enter solo or with up to 15 active hires. Cyan labels identify crew. Friendly fire is off. Crew health changes last for the encounter. Opening decisions can still have lasting staff consequences. The nine equipment tiers retain their existing costs and bonuses.
 
-Tiers zero through eight grant Spark, Orbit, Halo, Prism, Flux, Comet, Aurora, Nova and Zenith respectively. All are fictional pulses with 10 + tier abstract points per hit. Existing equipment purchases, including defensive tiers, retain their costs and shared bonuses. The single heal takes 1.2 seconds and restores up to 35 HP within the campaign cap.
+Use WASD to move, mouse or arrows to look, Shift to sprint and Space to jump. Click, J or Enter fires in the game. Reload is automatic. On touch, use the stick, drag to look and tap the action buttons. Aim assist is optional. Esc or lost focus pauses play. Resume preserves your position. Reload restarts the attempt from its saved setup.
 
-Victory and escape settle as successes. Concession settles current injuries and the ordinary financial and custody penalties. Incapacitation checks Second Chance, then recovery or a permanent career ending. A collector outcome leaves unpaid principal and advances the collection schedule. Continue dismisses the verdict. The detailed result stays in Career.
+After five seconds without damage, the player recovers five HP per second up to 60% of maximum health. Health on return to the campaign cannot exceed entry health. Unfinished North Pier saves retain their original layout, single heal and injury rules.
+
+Victory and escape settle as successes. Confirming concession counts as a loss. Incapacitation checks Second Chance and can lead to recovery or a permanent career ending. A collector outcome leaves unpaid principal and advances the collection schedule. Continue dismisses the verdict. The detailed result stays in Career.
 
 ## Unpaid debt
 

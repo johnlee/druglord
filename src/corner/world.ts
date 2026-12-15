@@ -58,13 +58,13 @@ export function height(x: number, z: number) {
     ? curb
     : 0;
 }
-export async function surfaces() {
+export async function surfaces(files: Record<string, string> = cornerAssets) {
   const textures = new T.TextureLoader();
   const models = new GLTFLoader();
   const maps = new Map<string, T.Texture>();
   const objects = new Map<string, T.Group>();
   await Promise.all(
-    Object.entries(cornerAssets).map(async ([file, url]) => {
+    Object.entries(files).map(async ([file, url]) => {
       if (file.endsWith(".glb")) {
         const gltf = await models.loadAsync(url);
         objects.set(file.slice(0, -4), gltf.scene);
