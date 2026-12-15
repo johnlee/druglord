@@ -1,3 +1,10 @@
+# Druglord · Global Empire · Progression and history
+
+- Full repayments after a day build credit and capacity. Higher tiers also require rank. Druglord requires XP and completed days.
+- Market charts reflect local trends. Difficulty affects matching and onward opportunities. Desktop World news shows up to eight eligible stories.
+- Settings includes a read-only comparison of the rules. The Encyclopedia adds real-world history, with a rotating destination fact on each visit.
+- Older careers retain their earned ranks, possessions and quotes. Repayment tracking begins with new borrowing.
+
 # Druglord · Global Empire · Mobile encounters
 
 - Phones and tablets use the original green and gold timing meter in portrait and landscape. The 3D street is available on desktop with a mouse or trackpad and a window at least 1024 × 600.

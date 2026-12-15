@@ -16,7 +16,7 @@ The route is the great-circle distance between approximate city centers using [J
 
 - Work pays $306 for eight hours at the MIT single-adult $38.21 hourly benchmark. New recruit pay uses two hours at annual pay divided by 2,080. In rank order the New York County analogues are food service, transportation, sales, engineering and business or financial operations. The resulting wages are $43, $54, $70, $100 and $110. Assigning occupations to ranks and the three-day hiring fee are game choices.
 - Hospital cost uses [AHRQ, HCUP Statistical Brief 268](https://hcup-ts.ahrq.gov/reports/statbriefs/sb268-ED-Costs-2017.jsp), the $530 US mean cost of an emergency department visit in 2017. This historical facility cost differs from a patient bill. The maximum Second Chance charge is the lesser of $530 and available cash.
-- The [Federal Reserve G.19 release of 7 December 2026](https://www.federalreserve.gov/releases/g19/20261207/) reports 11.90% APR on 24-month US commercial bank personal loans in Q3. Each day the game adds whole dollars of accrued interest to the balance, carrying fractions until paid off. The $90 daily cap, $6,000 borrowing limit, collector visits and their outcomes are fictional.
+- The [Federal Reserve G.19 release of 7 December 2026](https://www.federalreserve.gov/releases/g19/20261207/) reports 11.90% APR on 24-month US commercial bank personal loans in Q3. Each day the game adds whole dollars of accrued interest to the balance, carrying fractions until paid off. The $90 daily cap, $6,000–$1,000,000 credit limits, collector visits and their outcomes are fictional.
 
 ## Holdings and other rules
 

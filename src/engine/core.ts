@@ -32,7 +32,45 @@ export const worth = (g: Game) =>
   sum(g.inventory.map((q, i) => q * sellPrice(g, i))) +
   sum(g.values.map((v, i) => g.assets[i] * v));
 export const threat = (g: Game) => threats[min(4, floor(g.heat / 20))];
-export const nextXP = (g: Game) => round(b.xp[min(4, g.rank + 1)] * b.progress[diff(g)]);
+export const creditTiers = [
+  [0, b.loan, b.capacity],
+  [0, 10000, 100],
+  [0, 15000, 150],
+  [0, 20000, 200],
+  [0, 30000, 250],
+  [0, 50000, 300],
+  [1, 100000, 500],
+  [2, 200000, 1000],
+  [3, 400000, 2500],
+  [3, 800000, 5000],
+  [4, 1000000, 10000],
+].map(([rank, limit, base], count) => ({ rank, limit, base, count }));
+export function earned(g: Game) {
+  return creditTiers.filter((t) => t.rank <= g.rank && t.count <= g.repayments).at(-1)!;
+}
+export const credit = (g: Game) => max(b.rankCredit[g.rank], earned(g).limit);
+export const availableCredit = (g: Game) => max(0, credit(g) - g.debt);
+export const rankXP = (difficulty: number, rank: number) => round(b.xp[rank] * b.progress[difficulty]);
+export const turnsNeeded = (g: Game) => b.turns[diff(g)];
+export function finalProgress(g: Game) {
+  const goal = rankXP(diff(g), 4),
+    turns = turnsNeeded(g);
+  return g.rank === 4
+    ? "Druglord · Rank earned"
+    : "Druglord · " +
+        g.xp +
+        "/" +
+        goal +
+        " XP · " +
+        (g.day - 1) +
+        "/" +
+        turns +
+        " turns" +
+        (g.xp >= goal && g.day <= turns
+          ? " · " + (turns - g.day + 1) + (turns === g.day ? " turn left" : " turns left")
+          : "");
+}
+export const nextXP = (g: Game) => rankXP(diff(g), min(4, g.rank + 1));
 export const team = (g: Game) => g.npcs.filter((n) => n.hired);
 export const status = (n: NPC) =>
   n.cause
@@ -157,12 +195,10 @@ export function chapter(g: Game) {
     );
   if (g.day === b.legendary) g.legendary = true;
 }
+export const totalCapacity = (g: Game) =>
+  earned(g).base + b.crewCapacity * team(g).length + (g.assets[0] ? b.vehicleCapacity : 0);
 export function capacity(g: Game) {
-  g.capacity =
-    b.capacity +
-    b.rankCapacity * g.rank +
-    b.crewCapacity * team(g).length +
-    (g.assets[0] ? b.vehicleCapacity : 0);
+  g.capacity = totalCapacity(g);
   let excess = used(g) - g.capacity;
   if (excess <= 0) return "";
   const note = "Capacity fell to " + g.capacity + " · " + excess + " excess units lost";

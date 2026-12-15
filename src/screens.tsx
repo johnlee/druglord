@@ -1,3 +1,4 @@
+import { Tidbit } from "./education/HistoryView";
 import { sources, reviewed } from "./engine/benchmarks";
 import { useState, type ReactNode } from "react";
 import { ArrowUpRight, BookOpen, Globe2 } from "lucide-react";
@@ -207,6 +208,7 @@ export function World({ g, run, go, initial }: Props & { initial: number }) {
               Travel · {money(cost)} · {days} d
             </button>
           )}
+          <Tidbit g={g} id={id} arrival={id === g.city} />
           <CostSources />
           <p>
             {fact(id % goods.length)}{" "}

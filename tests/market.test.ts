@@ -38,7 +38,7 @@ it("holds quotes intraday, limits orders, rejects remote trades and clears basis
   expect(maxBuy(g, 0)).toBe(Math.min(g.stock[0], Math.floor(g.cash / g.prices[0])));
   g.stock[0] = 2;
   expect(maxBuy(g, 0)).toBe(2);
-  g.inventory[1] = 31;
+  g.inventory[1] = g.capacity - 1;
   expect(maxBuy(g, 0)).toBe(1);
   step(g, { type: "buy", id: 0, qty: 1 });
   step(g, { type: "sell", id: 0, qty: 1 });
@@ -71,7 +71,6 @@ it("keeps existing stories and ordinary prices synchronized through arrival and 
   const event = live(g).find((e) => e.city !== 0)!;
   const days = travel(g, event.city).days;
   g.rank = 4;
-  g.capacity += 20;
   for (let i = 0; i < days; i++) {
     step(g, i ? { type: "advance" } : { type: "travel", id: event.city });
     step(stay, { type: "hospital" });
@@ -124,7 +123,6 @@ for (const kind of ["gang", "police"] as const)
     g.encounter = incident(g, kind);
     const solo = options(g).choices[1];
     g.rank = 3;
-    g.capacity += 15;
     const promoted = options(g).choices[1];
     expect(promoted.chance).toBeGreaterThan(solo.chance);
     const hire = options(g).choices[2];

@@ -9,8 +9,8 @@ export const offset = (city: number, i = 0) => city * goods.length + i;
 // difficulty spread so a rounded resale quote also stays inside the band.
 const lowestResaleFactor = 1 - b.spread - Math.max(...b.spreadAdjustment);
 const ranges = b.base.map((base) => {
-  const low = Math.ceil(base * 0.5);
-  return { low, high: Math.floor(base * 1.75), minBuy: Math.ceil(low / lowestResaleFactor) };
+  const low = Math.ceil(base * b.priceFloor);
+  return { low, high: Math.floor(base * b.priceCeiling), minBuy: Math.ceil(low / lowestResaleFactor) };
 });
 export const priceRange = (id: number) => ranges[id];
 const reference = cities.flatMap((city, c) =>
@@ -135,12 +135,14 @@ function localNews(g: Game, active: MarketEvent[], recent: Set<string | undefine
   const here = active.filter((e) => e.city === g.city);
   if (here.length >= rules.localLimit || here.some((e) => g.day - e.start < rules.localInterval)) return;
   const cooling = new Set(
-    g.events.filter((e) => e.city === g.city && e.start + e.duration + 2 > g.day).map((e) => e.good),
+    g.events
+      .filter((e) => e.city === g.city && e.start + e.duration + b.news.localCooldown > g.day)
+      .map((e) => e.good),
   );
   const eligible = goods.map((_, id) => id).filter((id) => !cooling.has(id));
   if (!eligible.length) return;
   const held = eligible.filter((id) => g.inventory[id] > 0);
-  const spike = rand() < (held.length ? rules.heldShortageChance : 0.5);
+  const spike = rand() < (held.length ? rules.heldShortageChance : rules.standardShortage);
   // A single bonus draw per story, independent of quantity and number of holdings.
   const pool = rand() < rules.heldPickChance && spike && held.length ? held : eligible;
   const good = pool[Math.floor(rand(pool.length))];
@@ -157,16 +159,25 @@ function localNews(g: Game, active: MarketEvent[], recent: Set<string | undefine
 
 // Give a fresh local surplus a matching destination. On arrival there can
 // also be a new opportunity in the opposite direction on a different good.
-function connectMarkets(g: Game, today: number[], recent: Set<string | undefined>, origin?: number) {
+export type NewsCheck = (kind: "match" | "onward", passed: boolean, created: boolean) => void;
+function connectMarkets(
+  g: Game,
+  today: number[],
+  recent: Set<string | undefined>,
+  origin?: number,
+  audit?: NewsCheck,
+) {
   if (g.journey || g.prison || g.recovery) return;
   const rand = dailyStream(g, 1913);
   const active = live(g);
   const here = active.filter((e) => e.city === g.city);
   const arriving = origin !== undefined;
   const surplus = here.find((e) => e.scale < 0 && (arriving || e.start === g.day));
-  if (surplus) {
-    if (rand() >= b.news.matchChance) return;
-  } else if (!arriving || here.length >= b.news.localLimit || rand() >= b.news.onwardChance) return;
+  if (!surplus && (!arriving || here.length >= b.news.localLimit)) return;
+  const kind = surplus ? "match" : "onward";
+  const passed =
+    rand() < (surplus ? b.news.matchChance : b.news.onwardChance)[difficulties.indexOf(g.difficulty)];
+  if (!passed) return audit?.(kind, false, false);
 
   // A player arriving with stock may first sell into the local shortage.
   // Count only its minimum resale value. The UI always checks actual cash.
@@ -187,8 +198,8 @@ function connectMarkets(g: Game, today: number[], recent: Set<string | undefined
       );
     })
   )
-    return;
-  const cooling = g.events.filter((e) => e.start + e.duration + 2 > g.day);
+    return audit?.(kind, true, false);
+  const cooling = g.events.filter((e) => e.start + e.duration + b.news.localCooldown > g.day);
   const fresh = surplus
     ? [surplus.good]
     : goods.map((_, id) => id).filter((id) => !cooling.some((e) => e.city === g.city && e.good === id));
@@ -203,7 +214,8 @@ function connectMarkets(g: Game, today: number[], recent: Set<string | undefined
     );
     return pool.length ? [{ id, cost, days, pool, busy: busy.length > 0 }] : [];
   });
-  if (!candidates.length) return;
+  if (!candidates.length) return audit?.(kind, true, false);
+  audit?.(kind, true, true);
   // Prefer the return trip when possible. Otherwise sample two fares to
   // favor shorter trips while keeping every eligible city in rotation.
   // Keep the last two unused starter cities for expiring world stories.
@@ -230,7 +242,7 @@ function connectMarkets(g: Game, today: number[], recent: Set<string | undefined
   add(target.id, true, Math.min(8, target.days + 4 + Math.floor(rand(3))));
 }
 
-function headlines(g: Game, today: number[], origin?: number) {
+function headlines(g: Game, today: number[], origin?: number, audit?: NewsCheck) {
   const rand = dailyStream(g, 343),
     int = (n: number) => Math.floor(rand(n));
   g.events = g.events.filter((e) => e.start + e.duration > g.day - 29);
@@ -246,7 +258,13 @@ function headlines(g: Game, today: number[], origin?: number) {
   );
   const busy = new Set(
     g.events
-      .filter((e) => e.start + e.duration + (accessible.has(e.city) ? 1 : 2) > g.day)
+      .filter(
+        (e) =>
+          e.start +
+            e.duration +
+            (accessible.has(e.city) ? b.news.reachableCooldown : b.news.localCooldown) >
+          g.day,
+      )
       .map((e) => e.city),
   );
   const recent = new Set(
@@ -255,7 +273,7 @@ function headlines(g: Game, today: number[], origin?: number) {
   const available = idsByCity.filter((id) => !busy.has(id));
   const pick = <T>(list: T[]) => list[int(list.length)];
   const routes = dailyStream(g, 562);
-  const usualLimit = 14;
+  const usualLimit = b.news.limit;
   const ids = goods.map((_, id) => id);
   const starterEvents = (spike: boolean) =>
     active.filter((e) => cities[e.city].rank === 0 && Math.sign(e.scale) === (spike ? 1 : -1));
@@ -326,7 +344,7 @@ function headlines(g: Game, today: number[], origin?: number) {
     }
   }
   localNews(g, active, recent);
-  if (!opening) connectMarkets(g, today, recent, origin);
+  if (!opening) connectMarkets(g, today, recent, origin, audit);
 }
 export function effect(e: MarketEvent, day: number) {
   return e.scale * Math.pow(1 - (day - e.start) / e.duration, e.curve);
@@ -349,26 +367,90 @@ function citySwings(g: Game) {
     return swing;
   };
 }
-export function market(g: Game, migrating = false, origin?: number) {
+// Slots share neither news nor encounter draws. Age counts priced days only.
+export function trendWindows(g: Game) {
+  const rules = b.trend;
+  const events = new Map(live(g).map((e) => [offset(e.city, e.good), e.scale]));
+  const blocked = new Set(events.keys());
+  g.rested = g.rested.filter((r) => g.day - r.day < rules.cooldown);
+  for (const r of g.rested) blocked.add(r.index);
+  const counts = cities.map(() => 0);
+  const duration = (v: number) => rules.min + Math.floor(v * (rules.max - rules.min + 1));
+  g.trends = g.trends.filter((t) => {
+    blocked.add(t.index);
+    let ended = t.age === t.length;
+    const event = events.get(t.index);
+    if (!ended && t.paused && event === undefined) {
+      const draw = dailyStream(g, 30000 + t.index);
+      const roll = draw();
+      t.paused = false;
+      if (roll >= rules.resume + rules.end) {
+        t.up = !t.up;
+        t.age = 0;
+        t.length = duration(draw());
+      } else if (roll >= rules.resume) ended = true;
+    }
+    if (ended) {
+      g.rested.push({ index: t.index, day: g.day });
+      return false;
+    }
+    if (event !== undefined && event > 0 !== t.up) t.paused = true;
+    counts[Math.floor(t.index / goods.length)]++;
+    return true;
+  });
+  counts.forEach((count, c) => {
+    if (count >= rules.slots) return;
+    const pool = goods.map((_, i) => offset(c, i)).filter((i) => !blocked.has(i));
+    const pick = dailyStream(g, 40000 + c);
+    while (count++ < rules.slots && pool.length) {
+      const [index] = pool.splice(Math.floor(pick(pool.length)), 1);
+      const draw = dailyStream(g, 50000 + index);
+      g.trends.push({ index, age: 0, length: duration(draw()), up: draw() < rules.rise, paused: false });
+    }
+  });
+  const windows = new Map<number, number>();
+  for (const t of g.trends) {
+    if (t.paused) continue;
+    const fraction = t.age++ / (t.length - 1);
+    if (dailyStream(g, 60000 + t.index)() < rules.bias)
+      windows.set(t.index, (t.up ? fraction : 1 - fraction) * (1 - rules.width));
+  }
+  return windows;
+}
+export function market(g: Game, migrating = false, origin?: number, audit?: NewsCheck) {
   const rand = dailyStream(g, 701);
   const d = difficulties.indexOf(g.difficulty);
   const vol = b.volatility[d];
-  const today: number[] = [];
+  const today: number[] = [],
+    backgrounds: number[] = [],
+    draws: number[] = [];
   const swing = citySwings(g);
   const previous = g.history.at(-1);
+  // Generate the ordinary quotes for eligibility first, then reprice only
+  // biased slots with the same draws before applying each news event once.
+  function ordinary(index: number, draw: number) {
+    const noise = draw * 2 * vol - vol;
+    const move = Math.max(-b.ordinaryLimit, Math.min(b.ordinaryLimit, backgrounds[index] + noise));
+    const { minBuy, high } = ranges[index % goods.length];
+    return Math.max(minBuy + 1, Math.min(high - 1, Math.round(reference[index] * (1 + move))));
+  }
   const cycle = b.base.map((_, i) => 0.035 * Math.sin(g.day / 4 + i));
   for (let c = 0; c < cities.length; c++) {
     const cityNoise = swing() + rand(0.02) - 0.01;
     for (let i = 0; i < goods.length; i++) {
       const index = offset(c, i);
-      const noise = rand(2 * vol) - vol;
-      const move = Math.max(-0.17, Math.min(0.17, cityNoise + cycle[i] + noise));
-      const { minBuy, high } = ranges[i];
-      // Leave a dollar of room in either direction for a new story.
-      today.push(Math.max(minBuy + 1, Math.min(high - 1, Math.round(reference[index] * (1 + move)))));
+      backgrounds.push(cityNoise + cycle[i]);
+      const draw = rand();
+      draws.push(draw);
+      today.push(ordinary(index, draw));
     }
   }
-  if (!migrating) headlines(g, today, origin);
+  if (!migrating) {
+    headlines(g, today, origin, audit);
+    for (const [index, start] of trendWindows(g)) {
+      today[index] = ordinary(index, start + draws[index] * b.trend.width);
+    }
+  }
   const stock = goods.map(() => 14 + Math.floor(rand(22)));
   for (const e of live(g)) {
     const index = offset(e.city, e.good);

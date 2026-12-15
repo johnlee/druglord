@@ -1,14 +1,64 @@
 # Survival balance
 
-See [dollar estimates](ECONOMIC_SOURCES.md) for the economic benchmarks and their limits. See `src/engine/data.ts`. All new careers start with zero debt. Normal starts with $5,000 cash and 32 capacity. Existing careers retain their balances. XP thresholds are 42, 130, 250 and 350. A day earns 2, a first daily trade 6, a new city 5 and a police or gang incident 4. Global Empire requires Druglord and 550 strength. Scores cap at 1,000. Static world benchmarks put 650 in the top ten and 950 at number one.
+See [dollar estimates](ECONOMIC_SOURCES.md) for the economic benchmarks and their limits. See `src/engine/data.ts`. All new careers start with zero debt. Normal starts with $5,000 cash and 50 capacity. Existing careers retain their balances and ranks. Normal XP thresholds are 60, 180, 900 and 1,600. A day earns 2, a first daily trade 6, a new city 5 and a police or gang incident 4. Global Empire requires Druglord and 550 strength. Scores cap at 1,000. Static world benchmarks put 650 in the top ten and 950 at number one.
 
 ## Tuning
 
 The Normal spread is 5.5%. Resale rounds down per unit. The first trade adds two heat and each eight units traded adds city pressure. Daily cooling removes four. Rest is free and reduces exposure by another 20 before the draw. Risk uses heat before ordinary cooling so the 100 band remains reachable. Transit rolls only on arrival. Hospital, custody and mandatory recovery suppress the draw. Incident severity rises through day 250. Strength and rank increase clearance odds on a logistic curve. Resilience reduces both injury risk and damage on a setback. Hiring consumes a slot and the joining fee even on success. No choice guarantees clearance.
 
-Below $800 in liquid funds a workday pays $306. Staff each add four capacity and the vehicle adds eight. Debt can grow beyond the $6,000 borrowing ceiling. The collector starts after seven days of debt and escalates to daily visits. See [encounters](GAME_DESIGN.md).
+Below $800 in liquid funds a workday pays $306. Staff each add four capacity and the vehicle adds eight. Debt can grow beyond the current credit limit. The collector starts after seven days of debt and escalates to daily visits. See [encounters](GAME_DESIGN.md).
 
-## Matched markets and travel rivals · 14 December 2026
+## Progression and opportunities · Prompt 06
+
+| Career | Dealer | Distributor | Kingpin | Druglord | Completed days for Druglord |
+|---|---:|---:|---:|---:|---:|
+| Easy | 51 | 153 | 765 | 1,360 | 100 |
+| Normal | 60 | 180 | 900 | 1,600 | 200 |
+| Hard | 66 | 198 | 990 | 1,760 | 300 |
+| Extreme (existing saves) | 72 | 216 | 1,080 | 1,920 | 300 |
+
+Day one starts at zero turns. Each day of travel counts. XP and repayments accumulate while gated. The top rank requires both XP and turns. Retirement remains optional from day 250.
+
+| Full payments / tier | Minimum rank | Limit | Base units |
+|---:|---|---:|---:|
+| 0 | Street Hustler | $6,000 | 50 |
+| 1 | Street Hustler | $10,000 | 100 |
+| 2 | Street Hustler | $15,000 | 150 |
+| 3 | Street Hustler | $20,000 | 200 |
+| 4 | Street Hustler | $30,000 | 250 |
+| 5 | Street Hustler | $50,000 | 300 |
+| 6 | Dealer | $100,000 | 500 |
+| 7 | Distributor | $200,000 | 1,000 |
+| 8 | Kingpin | $400,000 | 2,500 |
+| 9 | Kingpin | $800,000 | 5,000 |
+| 10 | Druglord | $1,000,000 | 10,000 |
+
+Rank floors in order are $6,000, $15,000, $35,000, $75,000 and $150,000. Use the higher limit, then subtract outstanding debt with a floor of zero. No automatic cash award. Any positive loan amount qualifies once cleared on a later day. Additional borrowing shares the open balance. Interest and expenses alone earn nothing.
+
+Run `node --import tsx scripts/opportunities.ts` for 501 identical seeds per difficulty. The fixed-wallet calendar alternates New York and Toronto for 30 arrivals to isolate the two rolls. Each eligible arrival uses just one. Legacy Extreme uses Hard odds. The last column counts affordable active matches after pricing, including natural or continuing matches even after a failed roll.
+
+| Difficulty | Check | Target | Passed / eligible | New pairs or destinations | Arrivals with a usable match |
+|---|---|---:|---:|---:|---:|
+| Easy | Match | 90% | 6,849 / 7,570 | 857 | 7,482 |
+| Easy | Onward | 70% | 4,892 / 6,976 | 4,892 | 4,892 |
+| Normal | Match | 85% | 5,702 / 6,671 | 858 | 6,514 |
+| Normal | Onward | 50% | 3,880 / 7,696 | 3,880 | 3,880 |
+| Hard | Match | 75% | 4,689 / 6,239 | 832 | 5,925 |
+| Hard | Onward | 40% | 3,322 / 8,093 | 3,322 | 3,322 |
+
+A separate career per seed sells holdings when free and chooses the best positive displayed shortage margin per travel day after the fare. Otherwise it advances. The policy uses the same quick decisions and carries terminal wealth forward. All figures subtract starting net worth. Existing starting cash, volatility, resale discounts and encounter odds still differ, so this compares whole difficulties.
+
+| Difficulty | Turn 10 median / mean | Turn 30 median / mean | Rising / falling trends moving as intended |
+|---|---:|---:|---:|
+| Easy | $21,783 / $23,051 | $77,573 / $78,227 | 76.3% / 77.8% |
+| Normal | $13,183 / $15,027 | $56,316 / $56,852 | 79.9% / 81.5% |
+| Hard | $8,129 / $10,413 | $41,717 / $42,554 | 82.3% / 83.9% |
+
+Direction compares the last five mean quotes with the first five for completed uninterrupted runs on the fixed calendar. Each direction had over 30,000 observations per difficulty. City swings, cycle and noise can overwhelm the bias. A comparison against the preceding revision checked all 1,600 city pairs, city and asset inputs and unchanged balance parameters including starting cash, base prices, spreads, volatility and heat. The stock calculation is unchanged.
+
+**Capacity limits.** Fresh stock is normally 14–35 per item. The largest observed single-item stock after trades in these runs was 79, including resales. Even a generous bound of 23 × 49 fresh units per market is below tier 8. High capacity is mainly useful across multiple days or holdings. At zero heat a 400-unit trade adds 52 or 102 before clamping to 100, while ordinary cooling removes four a day. Stock constrains a single purchase and heat constrains sustained volume.
+
+## Earlier matched markets and travel rivals · before Prompt 06
 
 The opening pair starts with a local surplus 80% of the time. The scheduler prefers reachable cities on 94% of eligible draws. If the candidate pool has no reachable destination and minimum coverage is met, it skips optional extra stories on 75% of those draws. The full comparison still includes distant cities.
 

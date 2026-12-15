@@ -26,6 +26,8 @@ import {
   Check,
   ExternalLink,
 } from "lucide-react";
+import { places, communities, substances } from "./history";
+import { Archive, Account, Online } from "./HistoryView";
 import { entries, reference } from "./catalog";
 import "./reference.css";
 export { names, fact } from "./catalog";
@@ -84,7 +86,8 @@ function Link({ id }: { id: Parameters<typeof reference>[0] }) {
   const [title, url] = reference(id);
   return (
     <a href={url} target="_blank" rel="noopener noreferrer">
-      {title} <ExternalLink size={12} aria-hidden="true" />
+      {title}
+      <Online /> <ExternalLink size={12} aria-hidden="true" />
     </a>
   );
 }
@@ -129,87 +132,122 @@ function Support() {
 
 type Props = { initial: number; unlocked: number[]; onRead: (index: number) => void };
 export function Encyclopedia({ initial, unlocked, onRead }: Props) {
+  const [tab, switchTab] = useState(0);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(initial);
   const matches = entries.filter((item) =>
     (item.name + " " + item.group).toLowerCase().includes(query.trim().toLowerCase()),
   );
   const item = matches.find((m) => m.index === selected) ?? matches[0];
+  const related =
+    item &&
+    entries[
+      [1, 0, 3, 2, 0, 6, 5, 5, 9, 10, 9, 12, 11, 14, 13, 17, 17, 15, 19, 18, 18, 3, 5][item.index]
+    ];
   const read = item && unlocked.includes(item.index);
   return (
-    <div className="ed-guide">
-      <div className="ed-index">
-        <input
-          type="search"
-          aria-label="Search by substance or class"
-          placeholder="Search substance or class"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <div className="ed-meta" role="status">
-          {matches.length} results · {unlocked.length} / {entries.length} discovered
-        </div>
-        <div className="ed-scroll">
-          {matches.map((m) => (
-            <button
-              type="button"
-              key={m.index}
-              aria-pressed={m === item}
-              onClick={() => setSelected(m.index)}
-            >
-              <Sigil index={m.index} size={18} />
-              {m.name}
-              {unlocked.includes(m.index) && <Check aria-label="Discovered" size={16} />}
-            </button>
-          ))}
-        </div>
+    <>
+      <div className="archive-nav">
+        {["Substances", "Cities", "Gang history"].map((label, i) => (
+          <button key={label} aria-pressed={tab === i} onClick={() => switchTab(i)}>
+            {label}
+          </button>
+        ))}
       </div>
-      <div className="ed-body">
-        <div className="ed-meta">Real-world health guide · Reviewed 14 Dec 2026</div>
-        {item ? (
-          <article>
-            <div className="ed-title">
-              <Sigil index={item.index} size={32} />
-              <h2>{item.name}</h2>
+      {tab ? (
+        <Archive key={tab} initial={tab === 1 ? places[0] : communities[0]} />
+      ) : (
+        <div className="ed-guide">
+          <div className="ed-index">
+            <input
+              type="search"
+              aria-label="Search by substance or class"
+              placeholder="Search substance or class"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <div className="ed-meta" role="status">
+              {matches.length} results · {unlocked.length} / {entries.length} discovered
             </div>
-            <div className="ed-group">{item.group}</div>
-            <p>{item.summary}</p>
-            <p>{item.context}</p>
-            <h3>Dependence & withdrawal</h3>
-            <p>{item.withdrawal}</p>
-            <details>
-              <summary>Medical costs by diagnosis</summary>
-              <p>
-                A US study estimated the extra medical spending per person in 2018 for people with a
-                diagnosed substance use disorder and employer-sponsored insurance outside Medicare. These
-                averages describe diagnosis groups. Individual costs and out-of-pocket bills vary.
-              </p>
-              <ul>
-                <li>Cannabis · $9,205</li>
-                <li>Hallucinogens · $3,029</li>
-                <li>Opioids · $11,871</li>
-                <li>Sedatives · $7,120</li>
-                <li>Stimulants · $5,183</li>
-              </ul>
-              <a href="https://stacks.cdc.gov/view/cdc/125207" target="_blank" rel="noreferrer">
-                Medical costs study · Table 4 <ExternalLink size={14} />
-              </a>
-            </details>
-            <div>
-              {item.refs.map((id) => (
-                <Link key={id} id={id} />
+            <div className="ed-scroll">
+              {matches.map((m) => (
+                <button
+                  type="button"
+                  key={m.index}
+                  aria-pressed={m === item}
+                  onClick={() => setSelected(m.index)}
+                >
+                  <Sigil index={m.index} size={18} />
+                  {m.name}
+                  {unlocked.includes(m.index) && <Check aria-label="Discovered" size={16} />}
+                </button>
               ))}
             </div>
-            <button type="button" className="ed-read" onClick={() => onRead(item.index)} disabled={read}>
-              {read ? "✓ Discovered" : "Mark as read"}
-            </button>
-          </article>
-        ) : (
-          <p>No matching entry. Try a name or category such as “opioid”.</p>
-        )}
-        <Support />
-        <small>General information only. Game values are fictional. Sources open online.</small>
-      </div>
-    </div>
+          </div>
+          <div className="ed-body">
+            <div className="ed-meta">Real-world health guide · Reviewed 14 Dec 2026</div>
+            {item ? (
+              <article>
+                <div className="ed-title">
+                  <Sigil index={item.index} size={32} />
+                  <h2>{item.name}</h2>
+                </div>
+                <div className="ed-group">{item.group}</div>
+                <p>{item.summary}</p>
+                <p>{item.context}</p>
+                <h3>Dependence & withdrawal</h3>
+                <p>{item.withdrawal}</p>
+                <details>
+                  <summary>Medical costs by diagnosis</summary>
+                  <p>
+                    A US study estimated the extra medical spending per person in 2018 for people with a
+                    diagnosed substance use disorder and employer-sponsored insurance outside Medicare.
+                    These averages describe diagnosis groups. Individual costs and out-of-pocket bills
+                    vary.
+                  </p>
+                  <ul>
+                    <li>Cannabis · $9,205</li>
+                    <li>Hallucinogens · $3,029</li>
+                    <li>Opioids · $11,871</li>
+                    <li>Sedatives · $7,120</li>
+                    <li>Stimulants · $5,183</li>
+                  </ul>
+                  <a href="https://stacks.cdc.gov/view/cdc/125207" target="_blank" rel="noreferrer">
+                    Medical costs study · Table 4 <Online /> <ExternalLink size={14} />
+                  </a>
+                </details>
+                <div>
+                  {item.refs.map((id) => (
+                    <Link key={id} id={id} />
+                  ))}
+                </div>
+                <Account article={substances[item.index]} />
+                <button
+                  className="link"
+                  onClick={() => {
+                    setQuery("");
+                    setSelected(related.index);
+                  }}
+                >
+                  Related · {related.name}
+                </button>{" "}
+                <button
+                  type="button"
+                  className="ed-read"
+                  onClick={() => onRead(item.index)}
+                  disabled={read}
+                >
+                  {read ? "✓ Discovered" : "Mark as read"}
+                </button>
+              </article>
+            ) : (
+              <p>No matching entry. Try a name or category such as “opioid”.</p>
+            )}
+            <Support />
+            <small>General information only. Game values are fictional. Sources open online.</small>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

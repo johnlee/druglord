@@ -1,3 +1,4 @@
+import { Tidbit } from "./education/HistoryView";
 import { battleMusic, cue } from "./sound";
 import { Arena } from "./arena/Arena";
 import { Battle } from "./Battle";
@@ -23,6 +24,7 @@ import {
   options,
   preview,
   rescue,
+  finalProgress,
   nextXP,
   maxHealth,
   equipment,
@@ -71,6 +73,7 @@ export function Interlude({ g }: Props) {
           <h2>{journey?.remaining || g.prison || g.recovery} d remaining</h2>
         </div>
         <section>
+          {journey && <Tidbit g={g} id={journey.id} />}
           <h2>Next day · {money(l.net)} net</h2>
           <p>
             Income {money(l.income)} · Payroll {money(l.payroll)} · Upkeep {money(l.upkeep)} · Overhead{" "}
@@ -99,6 +102,7 @@ export function Organization({ g, run }: Props) {
         <h2>
           {ranks[g.rank]} · {g.xp} XP {g.rank < 4 ? " / " + nextXP(g) : " · Highest rank"}
         </h2>
+        <p>{finalProgress(g)}</p>
         <progress aria-label="Rank progress" value={Math.min(g.xp, nextXP(g))} max={nextXP(g)} />
         <p>
           Health {g.health}/{maxHealth(g)} · {condition(g)} · Heat {g.heat}/100 · {threat(g)} ·{" "}

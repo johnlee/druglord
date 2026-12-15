@@ -20,7 +20,7 @@ function encounter(kind: Encounter["kind"], size = 0) {
   const g = newGame("duel-" + kind);
   g.rank = 4;
   g.health = 175;
-  g.capacity += 20 + size * 4;
+  g.capacity += size * 4;
   for (const n of g.npcs.slice(0, size)) n.hired = true;
   if (kind === "collector") {
     g.debt = 500;
@@ -296,7 +296,6 @@ it("keeps easy travel rivals at the saved rank in either mode", () => {
     const g = newGame("frequent-46");
     for (const id of [5, 0]) step(g, { type: "travel", id });
     g.rank = rank;
-    g.capacity += 5 * rank;
     step(g, { type: "travel", id: 5 });
     expect(g.encounter?.travelRank).toBe(rank);
     const v = battleView(g);

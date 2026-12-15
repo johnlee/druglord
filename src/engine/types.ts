@@ -69,6 +69,11 @@ export type Game = {
   visited: number[];
   cash: number;
   bank: number;
+  repayments: number;
+  borrowedDay?: number;
+  visits: number[];
+  trends: Trend[];
+  rested: { index: number; day: number }[];
   debt: number;
   interestRemainder?: number;
   collection?: { due: number; stage: number; failedRuns?: number };
@@ -180,3 +185,4 @@ export type Encounter = {
   danger: number;
   participants: number[];
 };
+export type Trend = { index: number; up: boolean; age: number; length: number; paused: boolean };

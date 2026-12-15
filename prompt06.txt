@@ -1,0 +1,143 @@
+# Druglord Global Empire — Progression, World news and real-world history
+
+## Assignment
+
+When the user asks to execute this prompt, read prompt01.txt and progress.md first, then AGENTS.md. Update progression, World news, local market trends, the desktop Market sidebar and the educational content in the existing game. Add a read-only guide to game rules and probabilities in Settings. Keep the economy fictional and deterministic. Preserve unrelated features and existing careers. Leave all changes unstaged and uncommitted for the user. Never publish or deploy without approval.
+
+## 1. Approved progression
+
+Reward reliable repayment early in the game. From tier 6 onward, require both repayment history and rank. Reserve tier 10 for a Druglord with at least ten qualifying repayments.
+
+| Tier | Full repayments | Minimum rank   | Credit limit | Base capacity |
+|-----:|----------------:|----------------|-------------:|--------------:|
+|    0 |               0 | Street Hustler |       $6,000 |            50 |
+|    1 |               1 | Street Hustler |      $10,000 |           100 |
+|    2 |               2 | Street Hustler |      $15,000 |           150 |
+|    3 |               3 | Street Hustler |      $20,000 |           200 |
+|    4 |               4 | Street Hustler |      $30,000 |           250 |
+|    5 |               5 | Street Hustler |      $50,000 |           300 |
+|    6 |               6 | Dealer         |     $100,000 |           500 |
+|    7 |               7 | Distributor    |     $200,000 |         1,000 |
+|    8 |               8 | Kingpin        |     $400,000 |         2,500 |
+|    9 |               9 | Kingpin        |     $800,000 |         5,000 |
+|   10 |              10 | Druglord       |   $1,000,000 |        10,000 |
+
+Use these exact values. They supersede the earlier percentage growth estimates. The highest row for which the player meets both requirements determines the earned tier.
+
+## 2. Repayments and promotions
+
+- Count a qualifying loan once when the player fully repays it after at least one in-game day. A partial payment reduces debt. Only the final payment can advance the tier. A same-day borrow and repayment earns no credit toward progression.
+- Count full repayment through Assets or a collector. Exclude debt caused solely by unpaid expenses. Preserve the existing interest and collector rules.
+- Keep the repayment count for the entire career, including payments made while a higher tier is rank-locked. Recalculate immediately after repayment and promotion. Never require another payment to unlock a tier already earned.
+- Retain the independent minimum credit limits by rank. Street Hustler starts at $6,000, Dealer at $15,000, Distributor at $35,000, Kingpin at $75,000 and Druglord at $150,000.
+- Use the higher of the rank minimum and the earned tier's credit limit. Cap total credit at $1,000,000. Available borrowing equals the limit minus outstanding debt, with a minimum of zero. An increase in credit does not deposit cash.
+- Use the earned tier's base capacity, then apply employee and vehicle bonuses separately. The 10,000-unit figure is the top base capacity before bonuses.
+
+## 3. Player feedback and saves
+
+Show the current tier, qualifying repayment count, credit limit, available credit and next unlock requirements in Assets. Show the next capacity increase alongside the credit increase. At the maximum tier, show that progression is complete. Keep Market, Assets and the game engine consistent.
+
+Save repayment progress and the information needed to enforce the one-day rule. Preserve cash, debt, bank balances, inventory, crew, vehicles and existing campaign progress on upgrade. Loading a save must never award a repayment twice or discard inventory.
+
+## 4. Slow promotions on every difficulty
+
+Move every promotion later, including Distributor. Only Druglord also requires a minimum number of completed turns. Keep the existing XP awards. The first successful trade each day earns 6 XP, each day advanced earns 2, the first visit to a new city earns 5 and resolving a police or gang encounter earns 4. Repayments affect the tiers above and do not award rank XP.
+
+Proposed cumulative XP thresholds, with the current Normal values for comparison
+
+| Rank           | Old Normal | Easy | Normal |  Hard |
+|----------------|-----------:|-----:|-------:|------:|
+| Street Hustler |          0 |    0 |      0 |     0 |
+| Dealer         |         42 |   51 |     60 |    66 |
+| Distributor    |        130 |  153 |    180 |   198 |
+| Kingpin        |        250 |  765 |    900 |   990 |
+| Druglord       |        350 | 1360 |   1600 |  1760 |
+
+- Use the Normal column as the base and retain the current XP multipliers and rounding. Easy uses 0.85, Normal 1.0 and Hard 1.1. Existing Extreme saves retain 1.2. Keep the three current new-game choices.
+- Druglord requires 100 completed turns on Easy, 200 on Normal and 300 on Hard and existing Extreme saves. XP multipliers apply only to XP.
+- One turn is one completed in-game day. A career begins on Day 1 with zero turns completed. The turn requirement is met on Day 101 on Easy, Day 201 on Normal and Day 301 on Hard and legacy Extreme. Count elapsed days during travel. Multiple actions on the same day and individual encounter rounds add no turns.
+- Require both the XP threshold and the turn minimum for the career's difficulty. Keep accumulating XP while waiting. Promote as soon as the second condition is met, in either order. Recheck banked repayments immediately. Tier 10 still requires ten qualifying repayments.
+- Preserve existing XP and earned ranks on upgrade. Show both XP and completed turns toward Druglord in the Guide and rank progress displays. If the XP target is met early, tell the player how many turns remain.
+
+## 5. World news opportunities by difficulty
+
+Give players on Easy more chances to earn money in a shorter career. Tune how often opportunities arise. Keep base prices, price bands, resale spreads, event strength, travel costs, starting cash and all other dollar settings unchanged except for the credit limits in sections 1 and 2.
+
+| Chance per eligible opportunity                                 | Easy | Normal | Hard |
+|-----------------------------------------------------------------|-----:|-------:|-----:|
+| Match a local surplus with a reachable shortage of the same good |  90% |    85% |  75% |
+| Offer a new trade on arrival when there is no local surplus      |  70% |    50% |  40% |
+
+- Use these odds for the existing matchChance and onwardChance checks. Use Hard odds for legacy Extreme saves. Try only the applicable check once. A failed match cannot trigger a second attempt through the arrival check.
+- Keep the existing rank, affordability, travel time, expiry and cooldown checks. These are chances to try creating an opportunity. A suitable market must still exist. Preserve natural matches, opening news, priority for reachable cities and the increased chance of local news while staying in town or holding goods.
+
+## 6. Long-term trends in each city
+
+Give players a reason to check back on a city they visited a week or two ago. The same fictional good can be rising in one city and falling in another. Use the same trend rules on every difficulty.
+
+- In each of the 40 cities, start three independent trends on distinct goods chosen uniformly from the 23 available. Give each a 50% chance of rising and 50% of falling. Pick its duration uniformly from 14 through 28 in-game days. When it ends, choose a new eligible good for that slot. Avoid duplicates, goods already in a local news event and repeats of a trend on the same good in that city for seven days. If none qualify, retry the next day.
+- On 80% of trend days, draw the good's ordinary price variation from a window one quarter as wide as its existing variation range. For a rising trend, slide the window evenly from the bottom quarter on the first day to the top quarter on the last. Mirror this for a falling trend. On the other 20% of days, draw from the full ordinary range. Keep citywide swings, everyday noise and price limits. Never compound the previous day's price or guarantee a profit.
+- World news takes priority for the affected city and good. Apply the usual event effect once. A shortage can reinforce a rise and a surplus can reinforce a fall. If the event pushes against the trend, pause the trend for the event. When it expires, roll once for a 50% chance to resume the remaining trend, 30% to end it and free the slot, or 20% to reverse direction for a fresh 14–28 days. Leave unrelated trends alone.
+- Advance every city's trends on the game calendar, even while the player is elsewhere. Use a separate deterministic random stream keyed by career seed, city, good and day. Keep results stable through travel, browsing, save and offline restore. Preserve existing quotes and history on upgrade. Keep encounter rolls independent.
+- Let players spot the pattern in the existing 30-day charts and see where news interrupted it. Show actual history and event markers only. Keep future direction, duration and reversal rolls hidden.
+
+## 7. Desktop Market sidebar
+
+- Give World news the top of the sidebar and enough height to show up to eight eligible stories directly, up from three. Let the list extend down the page without a three-row scroll box. Keep Compare markets below the stories and put a compact Recent activity section with View activity at the very bottom.
+- Keep the existing local and reachable story selection, including matching surpluses and shortages and shortages for goods the player holds. Show fewer stories on quiet days. Preserve the story details, city and item selection, full news list and filters. Make the count clear when the sidebar shows only some of the active stories.
+- Keep the sidebar display independent of event generation. Leave travel eligibility and the mobile Market layout unchanged.
+
+## 8. Real history in the Encyclopedia
+
+Extend the existing Encyclopedia and related information pages. Make cities, substances and gang history easy to browse and cross-link related entries. Label real-world history clearly and keep it separate from fictional prices, news, rival factions and encounters.
+
+- Cover all 40 cities. Open each article with a specific place, person or turning point. Explain what changed for residents and what a visitor can still see. Give cities a history beyond crime.
+- Add a history section to all 23 existing substance entries. Explore origins, changes in medicine, law or public attitudes, and consequences for communities where the evidence supports them. Retain the health guide, warnings, emergency information and recovery resources.
+- Include documented histories of real gangs in several regions. Explain how groups emerged, the impact on residents and how communities responded. Include voices from affected neighborhoods. Distinguish documented events from legend. Keep real groups out of playable factions. Exclude operational crime details.
+- Research each topic on the web. Prefer local archives, museums, original records and scholarly research. Verify health claims against primary sources. Write original, concise accounts and link each fact to a supporting page with its title, institution and review date. Record the sources in docs/EDUCATIONAL_SOURCES.md.
+
+## 9. Travel tidbits
+
+Show one short, destination-specific history fact in the Travel preview and carry it into the journey or arrival view. Cover one-day trips that skip the journey screen. On return trips, rotate through different facts about that city. Use the same reviewed material as the Encyclopedia. Keep health references available separately.
+
+Offer two clear links beside the fact. “Read more about Lima” opens the relevant section in the game. A named source link such as “Miraflores municipality” opens the supporting page on the real website. Let players return to their exact place without losing a selected destination, paying twice or advancing time. Keep the fact optional and readable on desktop and mobile, with no extra travel step. Bundle the text for offline reading and mark external links as requiring internet when offline. Reading and rotation must leave gameplay randomness untouched.
+
+### Research examples reviewed 14 December 2026
+
+Use these as starting points. The short lines illustrate the travel and info cards. Expand each story in the linked Encyclopedia entry.
+
+- Lima — A 25-metre pyramid rises in Miraflores. In 1981, Isabel Flores Espinoza and her team began researching and restoring Huaca Pucllana. [Municipality of Miraflores · Huaca Pucllana (Spanish)](https://www.miraflores.gob.pe/historia-y-atractivos-de-huaca-pucllana-fueron-difundidos-durante-seminario-en-feria-turismo-peru-2022/)
+- Toronto — When downtown Toronto caught fire in April 1904, firefighters from Hamilton and Buffalo raced to the city by special express train. The archive lets you compare the same street before and after the fire. [City of Toronto Archives · The Great Fire of 1904](https://www.toronto.ca/explore-enjoy/history-art-culture/online-exhibits/web-exhibits/web-exhibits-significant-events/the-great-fire-of-1904/)
+- Singapore — A giant sandstone slab once stood at the river mouth, covered in about 50 lines of writing. A fragment survived its destruction in 1843 and is now in the National Museum. [National Library Board Singapore · Bukit Larangan](https://curiocity.nlb.gov.sg/digital-stories/fort-canning-hill/bukit-larangan/)
+- Heroin and cocaine — What could a customer learn from a medicine bottle in 1906? A new US law required labels to disclose the amounts of certain ingredients, including heroin and cocaine. [FDA · The 1906 Food and Drugs Act](https://www.fda.gov/about-fda/changes-science-law-and-regulatory-authorities/part-i-1906-food-and-drugs-act-and-its-enforcement)
+- Crack cocaine — In 2010, the US Congress removed the federal mandatory minimum sentence for simple possession of crack cocaine. The full story can follow what changed in sentencing afterward. [US Sentencing Commission · Impact of the Fair Sentencing Act](https://www.ussc.gov/research/congressional-reports/2015-report-congress-impact-fair-sentencing-act-2010)
+- New York — In 1971, after peace advocate Cornell Benjamin was killed, Benjamin Melendez of the Ghetto Brothers brought rival gangs together on Hoe Avenue in the Bronx for peace talks. [Fordham University · The Bronx and the birth of hip-hop](https://now.fordham.edu/fordham-magazine/fordham-grad-teams-with-chuck-d-to-explore-the-bronx-birth-of-hip-hop/)
+- Chicago — What finally brought a guilty verdict against Prohibition-era gang leader Al Capone? In 1931, a federal jury convicted him of tax evasion. The original verdict is online. [US National Archives · Al Capone’s Guilty Verdict](https://www.archives.gov/chicago/highlights/capone)
+
+## 10. Read-only game rules in Settings
+
+Add a small “How the game works” text link below Sound & display and above the saves in Settings. Open a read-only reference with short explanations and compact tables. Compare Easy, Normal and Hard side by side where values differ. Highlight the active career's difficulty when available and show the applicable rules for a legacy save.
+
+- **World news** — Show the odds of opening surpluses, reachable stories, matching shortages and follow-up trades. Explain how days in one city and inventory affect local events, including cooldowns, limits and travel eligibility.
+- **City trends** — Show how many goods trend, direction odds, duration, daily variation and the chances of resuming, ending or reversing after a conflicting event. Keep individual hidden trends and future outcomes private.
+- **Money and progression** — Show starting cash, price variation, resale spreads, travel costs, XP awards, rank thresholds, turn minimums, repayment rules, credit limits and capacity tiers including bonuses.
+- **Encounters** — Explain how heat, difficulty, rank and frequent travel affect police and rival encounters. Show the relevant probabilities, travel bonuses and reset rules.
+
+Read values from the same rules and calculations the game uses. Explain when each percentage applies. For example, an 85% match chance on Normal means the game tries to find a matching shortage for an eligible surplus. A suitable destination must still be available. Provide no controls for changing these values or rerolling outcomes. Closing the reference returns the player to Settings.
+
+## 11. Verification
+
+Check each table row, same-day repayment, partial payments, full payment to a collector, promotions with banked repayments, employee and vehicle bonuses, the final cap and offline save restoration.
+
+- A Street Hustler with seven qualifying repayments stays at tier 5. Promotion to Dealer unlocks tier 6 and promotion to Distributor unlocks tier 7 without another payment.
+- A Kingpin with ten qualifying repayments stays at tier 9. Promotion to Druglord unlocks $1,000,000 credit and 10,000 base capacity immediately.
+- A Druglord with no qualifying repayments has the $150,000 rank minimum and has yet to earn tier 10.
+
+- Check each promotion just below and at its XP threshold on every difficulty. Confirm earned ranks survive an upgrade. With surplus XP and ten repayments, verify a Kingpin stays at tier 9 until the turn minimum and then reaches Druglord and tier 10 together. Test turns 99 and 100 on Easy, 199 and 200 on Normal, and 200, 299 and 300 on Hard and legacy Extreme. If the player reaches the turn minimum first, require the missing XP. Test both orders across save and restore, including a two-day trip spanning the threshold.
+- Simulate the same seeds and trading strategy across difficulties. Measure the two news rolls separately from realized opportunities and compare median net worth gains after 10 and 30 turns, excluding starting wealth. Confirm that Easy earns faster on average and that fares, base prices and other financial settings outside sections 1 and 2 are unchanged.
+- Check rising and falling trends in different cities, including unvisited ones. Compare the first and last five-day average quotes across many uninterrupted trends. Confirm the intended direction is visible more often than chance and occasional reversals remain possible. Test reinforcing events, all three outcomes after opposing events, price bounds and identical replay after an offline save mid-event.
+- Check the desktop sidebar with zero, three, eight and more than eight eligible stories. Verify placement, story selection, full news access and the unchanged mobile Market.
+- Verify coverage of every city and substance, the gang histories, source links and review dates. Test a one-day trip, a two-day trip, a repeat visit, returning from an article and restoring offline. Reading must not change the fare, day, market or encounter outcomes.
+- Check the Settings link and read-only reference on desktop and mobile, including keyboard access and offline use. Verify the displayed values against the engine for each difficulty. Opening and closing it must leave preferences, career data, time and random outcomes unchanged.
+
+Run npm test, npm run lint, npm run build and npm run e2e. Check desktop and mobile layouts. Update the relevant documentation. Report whether market stock or heat limits the usefulness of higher capacity. Leave unrelated balance changes for a separate prompt.

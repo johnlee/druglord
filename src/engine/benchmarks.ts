@@ -84,6 +84,7 @@ export const returns = {
 export type Sector = keyof typeof returns;
 export const investmentCycle = 15;
 
+export const fare = { speed: 910, rate: 0.2074, hours: 12 };
 export function passage(a: { lat: number; lon: number }, c: { lat: number; lon: number }) {
   const radians = Math.PI / 180;
   const haversine =
@@ -92,7 +93,7 @@ export function passage(a: { lat: number; lon: number }, c: { lat: number; lon: 
       Math.cos(c.lat * radians) *
       Math.sin(((a.lon - c.lon) * radians) / 2) ** 2;
   const km = 2 * 6371.0084 * Math.asin(Math.sqrt(Math.min(1, haversine)));
-  const hours = km / 910;
-  const cost = Math.round((km / 1.609344) * 0.2074);
-  return { km: Math.round(km), hours, cost, days: km === 0 ? 0 : Math.ceil(hours / 12) };
+  const hours = km / fare.speed;
+  const cost = Math.round((km / 1.609344) * fare.rate);
+  return { km: Math.round(km), hours, cost, days: km === 0 ? 0 : Math.ceil(hours / fare.hours) };
 }

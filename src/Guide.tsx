@@ -1,5 +1,5 @@
 import { sources } from "./engine/benchmarks";
-import { balance as b, ranks, difficulties, type Game } from "./engine";
+import { credit, rankXP, finalProgress, balance as b, ranks, difficulties, type Game } from "./engine";
 export function Guide({ g, desktop }: { g: Game; desktop: boolean }) {
   return (
     <section>
@@ -24,15 +24,16 @@ export function Guide({ g, desktop }: { g: Game; desktop: boolean }) {
         </p>
         <p>
           Only the first trade each day earns {b.tradeXP} XP. A new city earns 5, a police or gang
-          encounter {b.encounterXP} and a day {b.dailyXP}. Each promotion adds 5 capacity, eight
-          destinations and a larger team.
+          encounter {b.encounterXP} and a day {b.dailyXP}. Full repayments unlock capacity. Each
+          promotion adds eight destinations and a larger team.
         </p>
         {ranks.map((r, i) => (
           <p key={r}>
-            {r} · {Math.round(b.xp[i] * b.progress[difficulties.indexOf(g.difficulty)])} XP ·{" "}
-            {b.maxHealth[i]} health · {b.staff[i]} staff
+            {r} · {rankXP(difficulties.indexOf(g.difficulty), i)} XP · {b.maxHealth[i]} health ·{" "}
+            {b.staff[i]} staff
           </p>
         ))}
+        <p>{finalProgress(g)}</p>
         <h2>Encounters</h2>
         <p>
           From your third arrival in seven days, frequent travel adds 4, 6 and then at most 8 percentage
@@ -69,8 +70,8 @@ export function Guide({ g, desktop }: { g: Game; desktop: boolean }) {
           The debt collector visits after {b.collectionGrace} days, then returns after 5, 3 and 2 days,
           then daily. Paying half during a visit reduces immediate risk. Negotiating risks a bigger
           injury if it fails. Only full repayment stops visits. Unpaid visits can end your career.
-          Interest and unpaid expenses can push debt past ${b.loan.toLocaleString("en-US")}, blocking new
-          loans. Use Repay in Assets.
+          Interest and unpaid expenses can push debt past ${credit(g).toLocaleString("en-US")}, blocking
+          new loans. Use Repay in Assets.
         </p>
         <h2>Cost estimates</h2>
         <p>

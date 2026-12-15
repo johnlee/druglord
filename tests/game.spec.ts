@@ -338,7 +338,7 @@ test("the Market city list grays out higher ranks even offline and ignores cash"
 });
 test("promotion and organization controls", async ({ page }) => {
   const g = newGame("promotion");
-  g.xp = 40;
+  g.xp = 54;
   await restore(page, g);
   await button(page, "Market").click();
   const locked = page.getByLabel("Market city").locator('[data-locked="true"]');
@@ -611,7 +611,7 @@ test("World news shows both price directions and filters reachable markets offli
   await page.setViewportSize({ width: 1440, height: 960 });
   await start(page);
   const cards = page.locator("aside .news");
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(4);
   await expect(cards.filter({ hasText: "Shortage" }).first()).toBeVisible();
   await expect(cards.filter({ hasText: "Surplus" }).first()).toBeVisible();
   await button(page, "Compare markets").click();
@@ -921,7 +921,7 @@ test.describe("mobile meters", () => {
       const count = kind === "collector" ? 15 : kind === "gang" ? 3 : 1;
       g.rank = 4;
       g.health = 175;
-      g.capacity += 20 + count * 4;
+      g.capacity += count * 4;
       for (const n of g.npcs.slice(0, count)) n.hired = true;
       g.npcs[0].health = 70;
       if (kind === "collector") {
@@ -1100,7 +1100,6 @@ test.describe("mobile meters", () => {
   }) => {
     const g = newGame("narrow-escape");
     g.rank = 4;
-    g.capacity += 20;
     g.health = 175;
     g.debt = 1000;
     g.collection = { due: 1, stage: 0 };
@@ -1412,5 +1411,173 @@ test("a tablet reporting desktop Safari still gets the meter with a trackpad", a
     await expect(button(page, "Enter city block")).toHaveCount(0);
   } finally {
     await page.close();
+  }
+});
+
+for (const count of [0, 3, 8, 11])
+  test("sidebar shows eligible stories · " + count, async ({ page }) => {
+    const g = newGame("sidebar");
+    g.rank = 4;
+    g.cash = 50000;
+    g.events = Array.from({ length: count }, (_, i) => ({ ...g.events[0], city: i, good: i }));
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await restore(page, g);
+    const aside = page.locator("aside");
+    await expect(aside.locator(".news")).toHaveCount(Math.min(count, 8));
+    await expect(aside.locator(".count")).toHaveText(Math.min(count, 8) + " of " + count + " active");
+    const compare = button(page, "Compare markets");
+    const activity = button(page, "View activity");
+    expect((await compare.boundingBox())!.y).toBeLessThan((await activity.boundingBox())!.y);
+    if (count > 0)
+      expect((await aside.locator(".news").last().boundingBox())!.y).toBeLessThan(
+        (await compare.boundingBox())!.y,
+      );
+    if (count === 11) await aside.screenshot({ path: "output/qa06/sidebar.png" });
+    await compare.click();
+    await expect(page.locator("dialog .news")).toHaveCount(count);
+  });
+for (const [i, mode] of ["Easy", "Normal", "Hard", "Extreme"].entries())
+  test("read-only rules · " + mode, async ({ page, context }) => {
+    const phone = i % 2 === 0;
+    const g = newGame("rules", mode);
+    await page.setViewportSize({ width: phone ? 320 : 1420, height: 810 });
+    await restore(page, g);
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await context.setOffline(true);
+    if (phone) await button(page, "More").click();
+    await button(page, "Settings").click();
+    const before = await snapshot(page);
+    const prefs = await page.evaluate(() => localStorage.getItem("options"));
+    const link = button(page, "How the game works");
+    await link.focus();
+    await page.keyboard.press("Enter");
+    const book = page.locator(".rulebook");
+    await expect(book.locator("th.current").first()).toHaveText(mode);
+    await expect(book.locator("td.current").first()).toHaveText(["90%", "85%", "75%", "75%"][i]);
+    await expect(book).toContainText(String([1360, 1600, 1760, 1920][i]));
+    expect(await page.locator("dialog").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(
+      true,
+    );
+    await page.screenshot({ path: "output/qa06/" + mode + ".png" });
+    await page.keyboard.press("Escape");
+    await expect(link).toBeVisible();
+    expect(await snapshot(page)).toEqual(before);
+    expect(await page.evaluate(() => localStorage.getItem("options"))).toEqual(prefs);
+  });
+for (const id of [5, 25])
+  test("history stays with the trip offline · " + id, async ({ page, context }) => {
+    const g = newGame("trip");
+    g.cash = 50000;
+    await page.setViewportSize({ width: id === 5 ? 360 : 1440, height: 820 });
+    await restore(page, g);
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await context.setOffline(true);
+    await button(page, "Travel").click();
+    const select = page.getByLabel("Destination", { exact: true });
+    await select.selectOption(String(id));
+    const fact = page.locator(".tidbit>p");
+    const first = await fact.innerText();
+    await expect(page.locator(".tidbit>a")).toContainText("Internet required");
+    const before = await snapshot(page);
+    await page.locator(".tidbit>button").click();
+    await expect(page.locator("dialog")).toContainText(first);
+    await page.screenshot({ path: "output/qa06/trip" + id + ".png" });
+    await button(page, "Close").click();
+    expect(await snapshot(page)).toEqual(before);
+    await expect(select).toHaveValue(String(id));
+    await page.getByRole("button", { name: /Travel ·/ }).click();
+    await resolve(page);
+    step(g, { type: "travel", id });
+    await expect(fact).toHaveText(first);
+    await expect(page.getByTestId("save-state")).toHaveText("Saved");
+    await page.reload();
+    await button(page, "Continue game").click();
+    await expect(fact).toHaveText(first);
+    if (g.journey) {
+      await button(page, "Next day").click();
+      await resolve(page);
+      step(g, { type: "advance" });
+    }
+    await expect(fact).toHaveText(first);
+    expect(await snapshot(page)).toMatchObject({
+      cash: g.cash,
+      day: g.day,
+      rng: g.rng,
+      prices: g.prices,
+      visits: g.visits,
+    });
+    if (id === 5) {
+      await button(page, "Travel").click();
+      await select.selectOption("0");
+      await page.getByRole("button", { name: /Travel ·/ }).click();
+      await resolve(page);
+      await button(page, "Travel").click();
+      await select.selectOption("5");
+      await expect(fact).not.toHaveText(first);
+      await button(page, "More").click();
+      await button(page, "Encyclopedia").click();
+      await button(page, "Cities").click();
+      await button(page, "Toronto").click();
+      await expect(page.locator(".history-account")).toContainText(first);
+      await button(page, "Gang history").click();
+      await expect(page.locator(".history-account")).toContainText("Hoe Avenue");
+      await page.screenshot({ path: "output/qa06/archive.png" });
+    }
+  });
+
+test("offline collector repayment and paused trend survive two reloads", async ({ page, context }) => {
+  const g = newGame("offline-tier");
+  g.cash = 50000;
+  step(g, { type: "borrow", qty: 500 });
+  const t = g.trends[0];
+  g.events.push({
+    city: Math.floor(t.index / 23),
+    good: t.index % 23,
+    start: 1,
+    scale: t.up ? -0.2 : 0.2,
+    curve: 1,
+    duration: 3,
+    cause: "Temporary change",
+    baseline: 200,
+  });
+  step(g, { type: "hospital" });
+  expect(t.paused).toBe(true);
+  g.collection = { stage: 0, due: g.day };
+  g.encounter = incident(g, "collector");
+  await page.setViewportSize({ width: 390, height: 850 });
+  await restore(page, g);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await button(page, "Continue game").click();
+  await page.locator(".battle-quick summary").first().click();
+  await page.locator("dialog .decision:enabled").first().click();
+  await button(page, "Continue").click();
+  step(g, { type: "choice", id: 0 });
+  step(g, { type: "ack" });
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
+  await page.reload();
+  await button(page, "Continue game").click();
+  await button(page, "Assets").click();
+  await expect(page.locator(".credit-progress")).toContainText("Tier 1 · 1 qualifying repayment");
+  await page.screenshot({ path: "output/qa06/credit.png", animations: "disabled" });
+  for (let i = 0; i < 2; i++) {
+    // Separate deliberate turns beyond the 310 ms double-submit guard.
+    if (i) await page.waitForTimeout(350);
+    await button(page, "Next day").click();
+    await resolve(page);
+    step(g, { type: "advance" });
+    if (g.encounter) {
+      step(g, { type: "choice", id: 0 });
+      step(g, { type: "ack" });
+    }
+    expect(await snapshot(page)).toMatchObject({
+      prices: g.prices,
+      rng: g.rng,
+      day: g.day,
+      repayments: 1,
+      debt: 0,
+      capacity: 100,
+    });
   }
 });

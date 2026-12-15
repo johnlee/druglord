@@ -1498,3 +1498,33 @@ dialog .collection {
   color: var(--gold);
   white-space: nowrap;
 }
+.exchange .final-progress {
+  display: block;
+  font-size: 0.76rem;
+  margin-top: 5px;
+  color: #ffe4b4;
+  text-shadow: 0 1px 3px black;
+}
+.exchange aside {
+  grid-template-rows: auto auto;
+  align-content: start;
+}
+@media (max-width: 700px) {
+  .exchange .final-progress {
+    font-size: 0.68rem;
+    max-width: 31ch;
+  }
+}
+.credit-progress {
+  border-left: 2px solid #d4a766;
+  padding: 0.35rem 0.85rem;
+  margin: 0.8rem 0;
+  background: #e9ba7509;
+  max-width: 68ch;
+}
+.credit-progress strong {
+  color: #ffda99;
+}
+.credit-progress p {
+  margin: 0.24rem 0;
+}

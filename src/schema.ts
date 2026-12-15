@@ -1,5 +1,7 @@
 import {
   newGame,
+  totalCapacity,
+  goods,
   commands,
   roundLimit,
   resolveLimit,
@@ -41,6 +43,8 @@ const integer = (x: number, max = Number.MAX_SAFE_INTEGER) =>
   Number.isSafeInteger(x) && x >= 0 && x <= max;
 const pattern = {
   ...sample,
+  rested: [{ index: 0, day: 0 }],
+  trends: [{ index: 0, age: 0, length: 0, up: true, paused: false }],
   activity: [{ day: 0, title: "", amount: 0 }],
   events: [{ city: 0, good: 0, start: 0, duration: 0, scale: 0, curve: 0, baseline: 0, cause: "" }],
   visited: [0],
@@ -74,6 +78,20 @@ function sameSetup(a: unknown, b: unknown): boolean {
     Object.keys(a).length === Object.keys(b).length &&
     Object.entries(b).every(([key, v]) => Object.hasOwn(a, key) && sameSetup(Reflect.get(a, key), v))
   );
+}
+function validSlots(g: Game) {
+  const indices = new Set<number>();
+  const counts = cities.map(() => 0);
+  for (const t of g.trends) {
+    if (indices.has(t.index) || ++counts[Math.floor(t.index / goods.length)] > b.trend.slots)
+      return false;
+    indices.add(t.index);
+  }
+  for (const t of g.rested) {
+    if (indices.has(t.index) || g.day - t.day >= b.trend.cooldown) return false;
+    indices.add(t.index);
+  }
+  return true;
 }
 export function valid(g: Game) {
   if (
@@ -167,12 +185,25 @@ export function valid(g: Game) {
   )
     return false;
   if (
-    g.capacity !==
-      b.capacity +
-        b.rankCapacity * g.rank +
-        b.crewCapacity * team(g).length +
-        (g.assets[0] ? b.vehicleCapacity : 0) ||
-    used(g) > g.capacity ||
+    !integer(g.repayments, g.day - 1) ||
+    g.rested.length > cities.length * b.trend.slots * b.trend.cooldown ||
+    !validSlots(g) ||
+    (g.borrowedDay !== undefined && (!integer(g.borrowedDay, g.day) || !g.borrowedDay || !g.debt)) ||
+    g.visits.length !== cities.length ||
+    !g.visits.every((n) => integer(n, g.day)) ||
+    g.trends.length > cities.length * b.trend.slots ||
+    !g.trends.every(
+      (t) =>
+        integer(t.index, cities.length * goods.length - 1) &&
+        integer(t.length, b.trend.max) &&
+        t.length >= b.trend.min &&
+        integer(t.age, t.length),
+    ) ||
+    !g.rested.every(
+      (t) => integer(t.index, cities.length * goods.length - 1) && integer(t.day, g.day),
+    ) ||
+    g.capacity !== totalCapacity(g) ||
+    used(g) > g.capacity + (g.rank === 4 && !g.repayments ? 2 : 0) ||
     !integer(g.equipment, 8) ||
     !integer(g.prison, 5) ||
     !integer(g.cooldown, b.cooldown) ||
@@ -440,6 +471,17 @@ export function decode(input: unknown): Game {
     const title = "Arrived in " + cities[game.city]?.name;
     const arrival = game.activity.find((a) => a?.title === title);
     game = { ...game, citySince: arrival?.day ?? (game.visited?.length === 1 ? 1 : game.day) };
+  }
+  if (
+    raw.version < 3 ||
+    (game.repayments === undefined &&
+      game.trends === undefined &&
+      game.visits === undefined &&
+      game.rested === undefined &&
+      game.borrowedDay === undefined)
+  ) {
+    game = { ...game, repayments: 0, visits: cities.map(() => 0), trends: [], rested: [] };
+    game.capacity = totalCapacity(game);
   }
   if (!valid(game)) throw Error("Invalid save");
   if ("fx" in raw || "fx" in game) {

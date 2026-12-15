@@ -97,7 +97,6 @@ it("defers until arrival or release and suppresses the ordinary draw that day", 
     g.heat = 100;
     if (transit) {
       g.rank = 4;
-      g.capacity += 20;
       step(g, { type: "travel", id: 36 });
     } else {
       g.prison = 2;

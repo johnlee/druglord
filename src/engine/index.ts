@@ -8,6 +8,8 @@ import {
   entry,
   ledger,
   nextXP,
+  availableCredit,
+  turnsNeeded,
   once,
   position,
   preview,
@@ -45,6 +47,10 @@ export function newGame(seed: string, difficulty = "Normal", id = seed + "-" + d
   for (const c of seed) rng = Math.imul(rng ^ c.charCodeAt(0), 16777619) >>> 0;
   const g: Game = {
     version: 3,
+    repayments: 0,
+    visits: cities.map(() => 0),
+    trends: [],
+    rested: [],
     events: [],
     activity: [],
     upgrades: assets.map(() => 0),
@@ -185,6 +191,7 @@ function tick(g: Game, action: string) {
   }
   if (arrival) {
     g.city = journey.id;
+    g.visits[g.city]++;
     g.citySince = g.day;
     activity(g, "Arrived in " + cities[g.city].name);
     g.journey = null;
@@ -227,14 +234,21 @@ function settle(g: Game, oldWorth: number, oldPower: number, a: Action, oldDay: 
   }
   if (g.debt) g.collection ??= { due: g.day + b.collectionGrace, stage: 0 };
   else {
+    if (g.borrowedDay !== undefined) {
+      if (g.day > g.borrowedDay) {
+        g.repayments++;
+        capacity(g);
+      }
+      delete g.borrowedDay;
+    }
     delete g.collection;
     g.interestRemainder = 0;
   }
-  while (g.rank < 4 && g.xp >= nextXP(g) && !g.ending) {
+  while (g.rank < 4 && g.xp >= nextXP(g) && (g.rank !== 3 || g.day > turnsNeeded(g)) && !g.ending) {
     g.rank++;
     capacity(g);
     const title = "Promoted to " + ranks[g.rank];
-    once(g, title, "Higher health limit, more capacity and new recruits");
+    once(g, title, "Higher health limit, more credit options and new recruits");
     record(g, g.news, title);
     g.message += " · " + title;
   }
@@ -354,7 +368,8 @@ export function step(g: Game, a: Action) {
         g.bank -= q;
         g.cash += q;
       } else {
-        if (g.debt + q > b.loan) return fail("Loan ceiling exceeded");
+        if (q > availableCredit(g)) return fail("Loan ceiling exceeded");
+        g.borrowedDay ??= g.day;
         g.debt += q;
         g.cash += q;
       }

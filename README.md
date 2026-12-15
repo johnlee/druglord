@@ -1,12 +1,16 @@
 # Druglord · Global Empire
 
-A local, single-player economic strategy game. Every trade, quote and consequence is fictional. The encyclopedia contains separate, sourced public health information.
+A local, single-player economic strategy game. Every trade, quote and consequence is fictional. The Encyclopedia keeps sourced public health information and real-world history separate from play.
 
 ## Run locally
 
 Use Node 22.14 or newer in the 22 series and npm. Run `npm ci`, then `npm run dev`. For offline play, run `npm run build` followed by `npm run preview`. Open the local URL and wait for **Offline ready**. Use the browser's install or home screen action where supported. Keep the same origin to retain saves.
 
 ## Play Druglord
+
+Open **Settings → How the game works** to compare difficulty, promotion requirements and odds. Assets tracks credit and carrying capacity. Clear a borrowed balance after at least one completed day to earn a repayment. Repayments carry forward when your rank blocks a tier.
+
+Desktop Market shows up to eight reachable stories. Watch the 30-day chart for local changes, including the gold dots for news. Travel previews a rotating piece of city history. Open the article and close it to resume the same trip. The 40 city articles, 23 substance histories and 15 community histories work offline. External references need internet access.
 
 The [deployment ZIP](docs/DEPLOYMENT.md) contains the entire campaign. Police, rivals and collectors use the timing meter on phones and tablets in either orientation. The 3D street requires a desktop browser with a mouse or trackpad and a window at least 1024 × 600. The same career supplies your active crew, health and equipment and records the outcome. Use a desktop browser with WebGL 2 and hardware acceleration for the street. See the [art credits](docs/ART.md#midnight-on-mercer).
 
@@ -32,4 +36,4 @@ The game autosaves after decisions. Wait for **Saving…** to clear before closi
 
 Run `node --import tsx scripts/news.ts` to compare World news across ranks and budgets. Run `npm test`, `npm run lint`, `npm run markets`, `npm run balance` and `npm run build`. Install Chromium with `npx playwright install chromium --only-shell` before `npm run e2e`. The browser suite serves the production build on port 4174. Screenshots go to output. Run `npm run format` for Biome formatting.
 
-See [design](docs/GAME_DESIGN.md), [architecture](docs/ARCHITECTURE.md), [data](docs/DATA_MODEL.md), [balancing](docs/GAME_BALANCING.md), [health sources](docs/EDUCATIONAL_SOURCES.md), [art](docs/ART.md), [deployment](docs/DEPLOYMENT.md) and [limitations](docs/BACKLOG.md).
+See [design](docs/GAME_DESIGN.md), [architecture](docs/ARCHITECTURE.md), [data](docs/DATA_MODEL.md), [balancing](docs/GAME_BALANCING.md), [health and history sources](docs/EDUCATIONAL_SOURCES.md), [art](docs/ART.md), [deployment](docs/DEPLOYMENT.md) and [limitations](docs/BACKLOG.md).

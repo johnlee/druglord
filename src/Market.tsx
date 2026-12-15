@@ -1,3 +1,4 @@
+import { Tidbit } from "./education/HistoryView";
 import { useState, useRef, useEffect, type CSSProperties } from "react";
 import {
   ArrowRight,
@@ -29,6 +30,7 @@ import {
   goods,
   ranks,
   nextXP,
+  finalProgress,
   used,
   worth,
   maxHealth,
@@ -107,6 +109,7 @@ function Banner({ g, go, run, inventory }: Props & { inventory: () => void }) {
             </small>
             <ChevronRight />
           </button>
+          <small className="final-progress">{finalProgress(g)}</small>
         </div>
         <div className="vitals">
           <div className="pair">
@@ -512,6 +515,7 @@ export function Market({
   const opposite = events.findIndex((e) => e.scale * events[0].scale < 0);
   if (!partner && opposite >= 3 && (events[opposite].reachable || !events[2].reachable))
     events.splice(2, 0, ...events.splice(opposite, 1));
+  const sidebar = events.filter((e) => e.reachable).slice(0, 8);
   const [direction, filterNews] = useState("All");
   const [reachableOnly, withinReach] = useState(false);
   function openNews() {
@@ -643,6 +647,7 @@ export function Market({
           focus(-1);
         }}
       />
+      {g.citySince === g.day && g.visits[g.city] > 0 && <Tidbit g={g} id={g.city} arrival />}
       <div className="mobile quick">
         <button onClick={openNews}>
           <Radio />
@@ -751,9 +756,12 @@ export function Market({
           <section>
             <h2 className="flex">
               <Radio />
-              World news <span className="count">{events.length} active</span>
+              World news{" "}
+              <span className="count">
+                {sidebar.length} of {events.length} active
+              </span>
             </h2>
-            {stories(events.filter((e) => e.reachable).slice(0, 3))}
+            {stories(sidebar)}
             <button className="foot" onClick={openNews}>
               Compare markets <ArrowRight />
             </button>
@@ -763,7 +771,7 @@ export function Market({
               <History />
               Recent activity
             </h2>
-            {activity(4)}
+            {activity(2)}
             <button className="foot" onClick={() => show("Recent activity")}>
               View activity <ArrowRight />
             </button>

@@ -41,6 +41,7 @@ import {
 import { World, Popup, money } from "./screens";
 import { Assets } from "./Assets";
 import { Day } from "./Day";
+import { Rules } from "./Rules";
 import { Guide } from "./Guide";
 import { Market, localView } from "./Market";
 import "./market.css";
@@ -285,6 +286,8 @@ function App() {
                     ? { ...battleView(game), commands, timing: timingState() }
                     : undefined,
                 arena: live.read?.(),
+                trends: undefined,
+                rested: undefined,
                 timeline: undefined,
                 transactions: undefined,
                 news: undefined,
@@ -426,6 +429,7 @@ function App() {
             Reset preferences
           </button>
         </section>
+        <Rules active={game?.difficulty} />
         {saves}
       </div>
     </>

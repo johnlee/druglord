@@ -723,3 +723,32 @@ a.link {
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
+dialog:has(.rulebook) {
+  width: min(42rem, 96vw);
+}
+.rulebook table {
+  width: 100%;
+  font-size: clamp(0.68rem, 2.9vw, 0.91rem);
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+.rulebook :is(td, th) {
+  padding: 0.45em 0.18em;
+  border-bottom: 1px solid #ffffff20;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.rulebook tr > :first-child {
+  text-align: left;
+}
+.rulebook .current {
+  background: #e9ba7514;
+  color: #ffda99;
+}
+.rulebook h3 {
+  margin: 1.2rem 0 0.6rem;
+  color: #ffda99;
+}
+.rulebook p {
+  line-height: 1.55;
+}

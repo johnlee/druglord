@@ -1,12 +1,26 @@
 import { aprBasisPoints, returns, sources, investmentCycle } from "./engine/benchmarks";
 import { useState } from "react";
-import { collectionDue, assets, holding, ledger, worth, balance as b, ranks } from "./engine";
+import {
+  credit,
+  earned,
+  creditTiers,
+  availableCredit,
+  collectionDue,
+  assets,
+  holding,
+  ledger,
+  worth,
+  balance as b,
+  ranks,
+} from "./engine";
 import { Chart, Popup, Feed, money, signed, type Props } from "./screens";
 export function Assets({ g, run, go }: Props) {
   const [category, filter] = useState("All"),
     [owned, show] = useState(false),
     [amount, set] = useState("500"),
     [open, toggle] = useState(false);
+  const current = earned(g),
+    next = creditTiers[current.count + 1];
   const l = ledger(g);
   const value = g.assets.reduce((s, q, i) => s + q * g.values[i], 0);
   const list = assets
@@ -35,12 +49,37 @@ export function Assets({ g, run, go }: Props) {
             Cash {money(g.cash)} · Bank {money(g.bank)} · Debt {money(g.debt)}
           </h2>
           <p>
-            Credit limit {money(b.loan)} ·{" "}
+            Credit limit {money(credit(g))} · Available {money(availableCredit(g))} ·{" "}
             <a className="link" target="_blank" rel="noreferrer" href={sources.loan}>
               {(aprBasisPoints / 100).toFixed(2)}% APR
             </a>{" "}
             · Interest today {money(l.interest)}
           </p>
+          <div className="credit-progress">
+            <strong>
+              Tier {current.count} · {g.repayments} qualifying{" "}
+              {g.repayments === 1 ? "repayment" : "repayments"}
+            </strong>
+            <p>
+              Capacity {g.capacity.toLocaleString("en-US")} · {current.base.toLocaleString("en-US")} base
+              + {g.capacity - current.base} bonus
+            </p>
+            <p>
+              {next ? (
+                <>
+                  Next · {next.count} full {next.count === 1 ? "repayment" : "repayments"} and{" "}
+                  {ranks[next.rank]} or higher · {money(Math.max(credit(g), next.limit))} credit ·{" "}
+                  {next.base.toLocaleString("en-US")} base units
+                </>
+              ) : (
+                "Progression complete"
+              )}
+            </p>
+            <p>
+              Clear a borrowed balance after at least one day to earn credit. Partial payments and
+              expenses alone don’t count.
+            </p>
+          </div>
           <p>
             Interest adds to debt daily, up to {money(b.interestCap)}. Fractions carry over. Repay from
             cash at any time.
@@ -67,7 +106,7 @@ export function Assets({ g, run, go }: Props) {
               disabled={
                 !Number.isSafeInteger(+amount) ||
                 +amount <= 0 ||
-                +amount > [g.cash, g.bank, b.loan - g.debt, Math.min(g.debt, g.cash)][i]
+                +amount > [g.cash, g.bank, availableCredit(g), Math.min(g.debt, g.cash)][i]
               }
               onClick={() => run({ type: t, qty: +amount })}
             >

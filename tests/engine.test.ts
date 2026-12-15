@@ -121,7 +121,6 @@ it("settles each journey day once for all destinations", () => {
   for (let id = 1; id < cities.length; id++) {
     const g = newGame("world");
     g.rank = 4;
-    g.capacity += 20;
     const { cost, days } = travel(g, id),
       before = worth(g),
       net = ledger(g).net;
@@ -204,7 +203,6 @@ it("checks once at zero, persists recovery, and respects cooldown and cap", () =
   g.day = 251;
   g.health = 1;
   g.rank = 4;
-  g.capacity += 20;
   g.equipment = 8;
   for (let i = 0; i < 15; i++) Object.assign(g.npcs[i], { hired: true, loyalty: 100, strength: 60 });
   g.capacity += 60;
@@ -276,7 +274,6 @@ it("returns detained staff, promotes them and requires both rank and strength", 
   step(g, { type: "advance" });
   expect(n.level).toBe(2);
   g.rank = 4;
-  g.capacity += 20;
   g.cash = 1e6;
   step(g, { type: "upgrade" });
   expect(g.milestones).not.toContain("Global Empire");
