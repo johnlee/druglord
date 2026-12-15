@@ -1,5 +1,22 @@
 # Static deployment
 
+## Midnight on Mercer desktop demo
+
+This standalone desktop release contains shooting mode and Free Walk. Its single HTML file embeds the assets and Three.js license. It has no campaign saves or service worker. Build and package it from the repository root.
+
+```sh
+npm run corner
+zip -Xqj - output/midnight/index.html > output/midnight-on-mercer-hostgator.zip
+unzip -tq output/midnight-on-mercer-hostgator.zip
+unzip -l output/midnight-on-mercer-hostgator.zip
+```
+
+Verify that the archive contains only `index.html`. After approval, create a new empty `mercer` folder in the site's document root, such as `public_html/mercer/` on the primary domain. Use [HostGator File Manager](https://www.hostgator.com/help/article/compressed-files-rar-zip-tar-gz) to upload and extract the ZIP there. Keep the site's homepage and campaign directory intact. Once extraction succeeds, remove the uploaded ZIP.
+
+Open `https://YOUR-DOMAIN/mercer/` in a desktop browser with WebGL 2. Choose **Start shooting** and check for 15 crew and 16 opponents. Press Esc and choose **Free Walk** to check the second mode. The first load transfers the full page. For offline sharing, distribute the same ZIP and open its extracted HTML file locally.
+
+## Global Empire campaign
+
 1. Use a clean npm installation from the lockfile on Node 22.14. Run the validation steps in README.
 2. Run `npm run build`. The postbuild script hashes the complete distribution including images. Plain Vite build alone omits the service worker.
 3. Serve the contents of dist together over HTTPS or localhost, under one directory with a trailing slash. Use the normal content types for JavaScript, WebP, SVG, WOFF2 and web manifests. No API, secrets, database service or URL rewriting is needed. Opening the HTML from disk bypasses installation.
