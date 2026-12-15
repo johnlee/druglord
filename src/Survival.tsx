@@ -1,5 +1,8 @@
 import { battleMusic, cue } from "./sound";
 import { Arena } from "./arena/Arena";
+import { Battle } from "./Battle";
+import type { Playback } from "./battleArt";
+import { turnEffects, type Command } from "./engine";
 import { useEffect, useState } from "react";
 
 import {
@@ -289,7 +292,8 @@ function Collection({ g, run }: Pick<Props, "g" | "run">) {
   );
 }
 export function Moment({
-  g,
+  g: current,
+  desktop,
   pending,
   run,
   retire,
@@ -297,6 +301,7 @@ export function Moment({
   toggleAudio,
 }: {
   g: Game;
+  desktop: boolean;
   run: Props["run"];
   pending: boolean;
   retire: () => void;
@@ -304,6 +309,45 @@ export function Moment({
   toggleAudio: () => void;
 }) {
   const [seen, set] = useState(false);
+  const [play, setPlay] = useState<Playback & { snapshot: Game }>();
+  const g = play?.snapshot ?? current;
+  function commit(move: Command, ally?: string, marks?: number[]) {
+    if (play || !g.encounter) return;
+    const reduced =
+      document.documentElement.classList.contains("reduced") ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setPlay({
+      snapshot: g,
+      ...turnEffects(g, move, ally, marks),
+      counter: false,
+      reduced,
+      duration: reduced ? 450 : move === "Run" ? 850 : move === "Strike" ? 800 : 500,
+    });
+    run({ type: "battle", move, round: g.encounter.meter?.round ?? 1, ally, marks });
+  }
+  useEffect(() => {
+    if (!play) return;
+    cue(
+      play.counter
+        ? "counter"
+        : play.critical
+          ? "critical"
+          : play.move === "Strike" && !play.hit
+            ? "miss"
+            : play.move,
+      play.reduced,
+    );
+    const id = setTimeout(
+      () =>
+        setPlay(
+          !play.counter && play.damage
+            ? { ...play, counter: true, duration: play.reduced ? 550 : 850 }
+            : undefined,
+        ),
+      play.duration,
+    );
+    return () => clearTimeout(id);
+  }, [play]);
   const e = g.encounter,
     retired = g.ending === "Retired in luxury";
   const fighting = !!e;
@@ -328,6 +372,8 @@ export function Moment({
       : !e && !g.report && !g.legendary
   )
     return null;
+  const timed = !desktop || !!e?.meter || !!play;
+  const EncounterView = timed ? Battle : Arena;
   const collector = e?.kind === "collector";
   const story = e && !collector ? options(g) : null;
   const showOutcome = !!g.report && !g.ending && !e;
@@ -339,7 +385,7 @@ export function Moment({
         if (el && !el.open) el.showModal();
       }}
       onCancel={(ev) => ev.preventDefault()}
-      className={e ? "battle" : showOutcome ? "battle-result" : undefined}
+      className={e ? (timed ? "battle timed" : "battle") : showOutcome ? "battle-result" : undefined}
       aria-label={e ? "Encounter" : "Career moment"}
     >
       {!e && !showOutcome && (
@@ -367,7 +413,10 @@ export function Moment({
           </button>
         </>
       ) : e ? (
-        <Arena {...{ muted, toggleAudio, g, run, pending }}>
+        <EncounterView
+          key={e.meter?.round ?? 1}
+          {...{ muted, toggleAudio, g, run, pending, play, commit }}
+        >
           {collector ? (
             <Collection g={g} run={run} />
           ) : e && story ? (
@@ -455,7 +504,7 @@ export function Moment({
               </details>
             </>
           ) : null}
-        </Arena>
+        </EncounterView>
       ) : g.report ? (
         <div className="battle-verdict" data-positive={outcome?.positive}>
           <div

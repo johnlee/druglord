@@ -97,6 +97,10 @@ The built-in image generator produced two original sheets. Sharp sliced and enco
 > Row 4: office tower, boutique hotel, luxury resort pool, illuminated stadium, casino roulette wheel.
 > Row 5: software design office, server racks, solar farm, telecom towers, multinational skyline.
 
+## Timed encounters
+
+The mobile canvas reuses the game's original `duels.webp` panoramas and transparent `lineup.webp` cast from the earlier timing game. The six-column, three-row sheet contains twelve crew designs and two opponents for each encounter type. The individual crew portraits remain in the roster. The escape animation is drawn in Canvas.
+
 ## Dusk street · 14 December 2026
 
 The opening and verdict use the original generated `duels.webp` panoramas in collector, police and rival order. The encounter geometry, storefront lettering, skyline, character parts and effects are original procedural work. The district batches building details, lights, foliage and tower geometry. The figures have articulated hips, knees, shoulders and heads, with separate fabric, panel and accent batches. Canvas textures supply the windows, signs, shadows and skyline. A reflected camera feeds the wet asphalt shader. Stationary views reuse that texture for up to 200 ms. Reduced motion stops the rain and character animation. The renderer limits pixel width and lowers it further after sustained slow frames. Three.js is bundled under the MIT license, copied to `public/three-LICENSE.txt`.

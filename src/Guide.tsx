@@ -1,6 +1,6 @@
 import { sources } from "./engine/benchmarks";
 import { balance as b, ranks, difficulties, type Game } from "./engine";
-export function Guide({ g }: { g: Game }) {
+export function Guide({ g, desktop }: { g: Game; desktop: boolean }) {
   return (
     <section>
       <div>
@@ -39,17 +39,26 @@ export function Guide({ g }: { g: Game }) {
           points to the gang chance. These extra rivals are easy at every rank. Meeting them resets the
           count. Regular encounters still depend on heat.
         </p>
-        <p>
-          Police, rivals and collectors pause the day. Choose a non-combat option before entering the
-          block, or face the red diamonds with your cyan allies. Reach the green exit or clear all
-          opponents. Use WASD to move, mouse or arrows to aim, click or Enter to fire, Space to jump and
-          Shift to sprint. Reload is automatic. After five seconds without damage, health recovers to 60%
-          at most. You leave with no more health than you brought in. Crew injuries in this match are
-          temporary. Older saved encounters keep their original controls and injury rules. On touch, use
-          the left stick, drag the street to look and tap the action buttons. Aim assist is optional.
-          Escape or losing focus pauses play. Resume keeps your position. Reloading the page restarts an
-          unfinished attempt from its saved setup. Conceding after confirmation counts as a loss.
-        </p>
+        {desktop ? (
+          <p>
+            Police, rivals and collectors pause the day. Choose a non-combat option before entering the
+            block, or face the red diamonds with your cyan allies. Reach the green exit or clear all
+            opponents. Use WASD to move, mouse or arrows to aim, click or Enter to fire, Space to jump
+            and Shift to sprint. Reload is automatic. After five seconds without damage, health recovers
+            to 60% at most. You leave with no more health than you brought in. Crew injuries in this
+            match are temporary. Older saved encounters keep their original controls and injury rules.
+            Escape or losing focus pauses play. Resume keeps your position. Reloading the page restarts
+            an unfinished attempt from its saved setup. Conceding after confirmation counts as a loss.
+          </p>
+        ) : (
+          <p>
+            Police, rivals and collectors pause the day. Choose a quick decision before your first move,
+            or start Strike and tap the meter as the marker crosses green. Gold gives a critical hit.
+            Recover restores health and stamina. Crew assist lets an active ally take a turn. To escape,
+            start Run and hit green twice in three tries. You have eight rounds to escape or empty the
+            opponent’s resolve. Each completed round saves automatically.
+          </p>
+        )}
         <h2>Staying afloat</h2>
         <p>
           Net worth includes cash, bank, resale inventory and asset values less debt. Shortfalls draw

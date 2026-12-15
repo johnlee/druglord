@@ -986,7 +986,8 @@ Operate autonomously within the project repository.
 - Break large tasks into manageable implementation milestones.
 - Run relevant tests after each significant change.
 - Fix identified defects before proceeding where practical.
-- Create meaningful Git commits at validated milestones.
+- Each future update requires a new numbered promptNN.txt file supplied by the user. Implement only that file's scope. Wait for the file before making changes.
+- The user handles all Git commits. Leave validated changes unstaged and uncommitted. This supersedes the milestone commit instructions in earlier briefs.
 - Never commit secrets, credentials or unnecessary generated files.
 - Do not introduce paid dependencies without explicit approval.
 - Do not push to external repositories or deploy publicly without approval.

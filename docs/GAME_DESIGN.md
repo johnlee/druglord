@@ -26,15 +26,21 @@ After two days in town, an extra local event becomes possible. The odds increase
 
 World events run independently of personal incidents. The opening offers payment or negotiation for collectors, penalty or appeal for police, negotiation for rivals and eligible mediator hiring for police and rivals. A mediator joins permanently with a fee and salary. These choices settle immediately. Active strength raises clearance odds and resilience reduces injury probability and damage. Rank improves clearance. Only police can impose a sentence. The larger business catalog provides an optional source of income with variable values and upgrade costs.
 
-## First-person encounters
+## Encounter modes
+
+Phones and tablets use timed turns in either orientation. A desktop with a fine pointer, hover and a viewport at least 1024 × 600 can enter the 3D street. Smaller windows and touch-only devices use the meter. The city, day, crew, and career are shared. Quick decisions are available at the opening.
+
+**Timed turns** — Strike hits on green, with maximum damage on gold. Run needs two green taps in three attempts. Failed collector escapes narrow the target until the debt is cleared. Recover restores health and stamina. An active crew member can assist and take the counter. Repeating Strike or Crew assist increases the counter by 50%. Empty resolve or escape within eight rounds. Easy travel rivals have 20 to 36 resolve based on rank.
 
 The third, fourth and subsequent arrivals within seven days add 4, 6 and 8 percentage points respectively to the gang chance. The additional encounters have one or two easy rivals based on rank. Negotiating with these rivals succeeds at least 92% of the time. A negotiation setback costs at most $25 with no injury, inventory or staff loss. An optional mediator still charges the listed fee and wages. Meeting these rivals clears the recent trip count. Ordinary heat incidents retain their existing difficulty.
+
+### Desktop street
 
 Police, rivals and collectors pause the day. Take an opening option or choose **Enter city block**. Every city shares an 80 × 80 m district in the rain at midnight. Start at Mercer and Bay. Reach the green exit at Starlight Pier or clear all opponents. The minimap shows the streets and the exit. The arrow and distance point directly to the exit, even across a building.
 
 Each encounter has one to five opponents from the current group. Each collector stage adds one opponent up to five. You can enter solo or with up to 15 active hires. Cyan labels identify crew. Friendly fire is off. Crew health changes last for the encounter. Opening decisions can still have lasting staff consequences. The nine equipment tiers retain their existing costs and bonuses.
 
-Use WASD to move, mouse or arrows to look, Shift to sprint and Space to jump. Click, J or Enter fires in the game. Reload is automatic. On touch, use the stick, drag to look and tap the action buttons. Aim assist is optional. Esc or lost focus pauses play. Resume preserves your position. Reload restarts the attempt from its saved setup.
+Use WASD to move, mouse or arrows to look, Shift to sprint and Space to jump. Click, J or Enter fires in the game. Reload is automatic. Esc or lost focus pauses play. Resume preserves your position. Reload restarts the attempt from its saved setup.
 
 After five seconds without damage, the player recovers five HP per second up to 60% of maximum health. Health on return to the campaign cannot exceed entry health. Unfinished North Pier saves retain their original layout, single heal and injury rules.
 

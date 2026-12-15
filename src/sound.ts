@@ -1,3 +1,5 @@
+import type { Command } from "./engine";
+
 const tracks = {
   city: "./audio/rain-on-glass.mp3",
   battle: "./audio/midnight-rush.mp3",
@@ -130,9 +132,37 @@ function rush(delay: number, duration: number, high: number, low: number) {
   source.start(t);
 }
 
-export function cue(move: "pulse" | "heal" | "counter" | "win" | "loss") {
+export function cue(
+  move: Command | "pulse" | "heal" | "counter" | "critical" | "miss" | "win" | "loss",
+  reduced = false,
+) {
   if (!effectsVolume) return;
   switch (move) {
+    case "Run":
+      for (let i = 0; i < (reduced ? 2 : 5); i++) {
+        rush(i * 0.156, 0.12, 1900, 540);
+        note(i % 2 ? 175 : 140, 63, i * 0.156, 0.15, 0.24);
+      }
+      break;
+    case "miss":
+      rush(0, 0.36, 620, 2600);
+      note(184, 77, 0.13, 0.27, 0.1);
+      break;
+    case "Recover":
+      tone([587, 698, 880, 1175]);
+      break;
+    case "critical":
+      rush(0, 0.36, 800, 5300);
+      note(230, 37, 0.12, 0.52, 0.56, "triangle");
+      tone([880, 1175, 1760]);
+      break;
+    case "Crew assist":
+    case "Strike":
+      rush(0, 0.3, 380, 4800);
+      if (move === "Crew assist") note(440, 880, 0, 0.21, 0.18, "triangle");
+      rush(0.14, 0.19, 3200, 120);
+      note(210, 48, 0.15, 0.29, 0.48, "triangle");
+      break;
     case "pulse":
       note(860, 125, 0, 0.16, 0.22, "triangle");
       break;

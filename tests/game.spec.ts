@@ -149,8 +149,8 @@ test("Chromium accepts the install manifest and caches the world", async ({ page
     const requests = await (await caches.open(all[0])).keys();
     return requests.map((req) => new URL(req.url).pathname);
   });
-  expect(cached.filter((path) => path.includes("/images/"))).toHaveLength(119);
-  expect(cached).not.toContain("/images/lineup.webp");
+  expect(cached.filter((path) => path.includes("/images/"))).toHaveLength(120);
+  expect(cached).toContain("/images/lineup.webp");
   expect(cached).toContain("/audio/midnight-rush.mp3");
   expect(cached.filter((path) => path.endsWith(".glb")).length).toBeGreaterThanOrEqual(24);
   expect(cached.some((path) => path.startsWith("/assets/campaign-"))).toBe(true);
@@ -814,67 +814,342 @@ test("unavailable WebGL leaves the encounter unsettled until retry", async ({ pa
   await page.keyboard.press("Escape");
   await expect(button(page, "Resume")).toBeVisible();
 });
-test.describe("phone arena", () => {
+// Sample and tap on the same painted frame, independent of runner latency.
+async function tapMarker(page: Page, aim: "middle" | "early" = "middle") {
+  await page.waitForFunction((aim) => {
+    const cursor = document.querySelector(".timing-cursor");
+    const target = document.querySelector(".timing-zone");
+    const panel = document.querySelector<HTMLButtonElement>(".timing");
+    if (!cursor || !target || !panel) return false;
+    const bar = cursor.parentElement!.getBoundingClientRect();
+    const zone = target.getBoundingClientRect();
+    const marker = cursor.getBoundingClientRect();
+    const pos = marker.left + marker.width / 2;
+    const goal =
+      aim === "middle"
+        ? zone.left + (zone.width < 18 ? 0 : zone.width * 0.46)
+        : bar.left + bar.width * 0.05;
+    if (pos < goal) return false;
+    panel.click();
+    return true;
+  }, aim);
+}
+async function escapeGame(page: Page) {
+  await button(page, "Start Run").click();
+  await tapMarker(page);
+  await expect(page.locator(".timing-steps i[data-hit=true]")).toHaveCount(1);
+  await tapMarker(page);
+}
+test.describe("mobile meters", () => {
   test.use({ hasTouch: true, isMobile: true });
-  test("crew and controls in both orientations", async ({ page, context }) => {
-    const g = newGame("phone");
-    g.xp = 140;
-    g.cash = 50000;
-    for (let i = 0; i < 3; i++) step(g, { type: "hire", id: i });
+  test("a wide tablet, portrait and landscape phone all use the same meter", async ({
+    page,
+    context,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    const g = newGame("phone-turn");
     g.encounter = incident(g, "gang");
-    g.health = 70;
-    await page.setViewportSize({ width: 320, height: 640 });
+    await page.setViewportSize({ width: 1366, height: 1024 });
     await restore(page, g);
-    await button(page, "Enter city block").tap();
-    await button(page, "Aim assist on").tap();
-    await button(page, "Start").tap();
-    expect((await snapshot(page)).encounter.scene.allies.length).toBeGreaterThan(1);
-    const session = await context.newCDPSession(page);
+    const start = button(page, "Start Strike");
+    const street = button(page, "Enter city block");
     for (const [width, height] of [
-      [320, 640],
-      [844, 390],
+      [1366, 1024],
+      [390, 844],
+      [932, 430],
     ]) {
       await page.setViewportSize({ width, height });
-      await page.waitForTimeout(400);
-      const boxes = await page
-        .locator(".arena button,.bearing,.readout,.reticle,.overview")
-        .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON()));
-      for (const [i, a] of boxes.entries()) {
-        expect(a.left >= 0 && a.top >= 0 && a.right <= width + 1 && a.bottom <= height + 1).toBe(true);
-        for (const b of boxes.slice(i + 1))
-          expect(a.left >= b.right || a.right <= b.left || a.top >= b.bottom || a.bottom <= b.top).toBe(
-            true,
-          );
-      }
-      await page.screenshot({ path: "output/arena/phone" + width + ".jpg" });
-      console.log(width, (await snapshot(page)).arena.fps);
+      await expect(start).toBeVisible();
+      await expect(street).toHaveCount(0);
+      await expect(page.locator(".arena")).toHaveCount(0);
+      expect((await snapshot(page)).battle.round).toBe(1);
     }
-    await expect(button(page, "Sprint")).toBeVisible();
-    expect((await snapshot(page)).arena.layout).toBe(3);
-    await button(page, "Jump").tap();
-    await advance(page, 150);
-    expect((await snapshot(page)).arena.p.y).toBeGreaterThan(0);
-    await button(page, "Fire").tap();
-    await advance(page, 150);
-    expect((await snapshot(page)).arena.p.ammo).toBeLessThan(6);
-    for (const [x, y, dx, dy] of [
-      [450, 190, 45, 0],
-      [65, 323, 0, -38],
-    ]) {
-      await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-      await session.send("Input.dispatchTouchEvent", {
-        type: "touchMove",
-        touchPoints: [{ x: x + dx, y: y + dy }],
-      });
-      await advance(page, 250);
-      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    }
-    const scene = (await snapshot(page)).arena;
-    expect(scene.p.yaw).toBeGreaterThan(0);
-    expect(scene.p.z).toBeLessThan(4.64);
-    await button(page, "Pause").tap();
-    await expect(button(page, "Resume")).toBeVisible();
+    await start.tap();
+    const tap = page.locator("button.timing");
+    await expect(tap).toBeVisible();
+    await page.screenshot({ path: "output/mobile-meter/landscape.png" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(tap).toBeVisible();
+    await expect(street).toHaveCount(0);
+    await page.waitForFunction(() => {
+      const timing = JSON.parse(Reflect.get(window, "render_game_to_text")()).battle.timing;
+      return timing?.ready && timing.position >= timing.zone.center - 125;
+    });
+    await tap.tap();
+    await expect(page.locator(".battle-head")).toContainText("Round 2");
+    const turn = (await snapshot(page)).encounter.meter;
+    expect(turn.last).toContain("resolve");
+    await expect(page.getByTestId("save-state")).toHaveText("Saved");
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await context.setOffline(true);
+    await page.reload();
+    await button(page, "Continue game").tap();
+    await expect(page.locator(".battle-head")).toContainText("Round 2");
+    expect((await snapshot(page)).encounter.meter).toEqual(turn);
+    await expect(street).toHaveCount(0);
+    await button(page, "Run").tap();
+    await escapeGame(page);
+    await expect(page.locator(".battle-result h2")).toHaveText("Got away");
+    await button(page, "Continue").tap();
+    expect((await snapshot(page)).stats.gang).toBe(1);
+    expect(errors).toEqual([]);
   });
+  test("a saved street setup opens as a timed encounter on a phone", async ({ page }) => {
+    const g = newGame("resume-mobile");
+    g.encounter = incident(g, "police");
+    step(g, { type: "enterScene" });
+    await page.setViewportSize({ width: 844, height: 390 });
+    await restore(page, g);
+    await expect(page.locator(".arena, .battle-quick")).toHaveCount(0);
+    await button(page, "Run").tap();
+    await escapeGame(page);
+    await expect(page.locator(".battle-result h2")).toHaveText("Got away");
+    await button(page, "Continue").tap();
+    expect(await snapshot(page)).toMatchObject({
+      id: g.id,
+      day: g.day,
+      stats: { police: 1 },
+      encounter: null,
+    });
+  });
+  for (const kind of ["police", "gang", "collector"] as const)
+    test("battle roster, assist and offline run · " + kind, async ({ page, context }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      const g = newGame("battle-" + kind);
+      const count = kind === "collector" ? 15 : kind === "gang" ? 3 : 1;
+      g.rank = 4;
+      g.health = 175;
+      g.capacity += 20 + count * 4;
+      for (const n of g.npcs.slice(0, count)) n.hired = true;
+      g.npcs[0].health = 70;
+      if (kind === "collector") {
+        g.debt = 1000;
+        g.collection = { due: 1, stage: 4 };
+      }
+      g.encounter = incident(g, kind);
+      g.rng = 12345;
+      await page.setViewportSize({ width: 390, height: 844 });
+      await restore(page, g);
+      const battle = page.locator("dialog.battle");
+      const roster = battle.locator(".battle-roster button");
+      await expect(roster).toHaveCount(count);
+      for (const [width, height] of [
+        [1366, 1024],
+        [844, 390],
+        [667, 375],
+        [390, 844],
+        [320, 680],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await expect
+          .poll(() => battle.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+          .toBe(true);
+        await page.waitForTimeout(150);
+        const party = await battle.locator(".battle-party").boundingBox();
+        const footer = await battle.locator(".battle-foot").boundingBox();
+        expect(party!.y + party!.height).toBeLessThanOrEqual(footer!.y + 1);
+        await page.screenshot({ path: "output/mobile-meter/" + kind + width + ".jpg" });
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
+      await roster.first().tap();
+      if (count > 1) {
+        const picker = page.getByLabel("Choose crew member");
+        await picker.selectOption(g.npcs[count - 1].id);
+        await expect(battle.locator(".battle-explain p")).toContainText(g.npcs[count - 1].name);
+        await picker.selectOption(g.npcs[0].id);
+      }
+      await page.screenshot({ path: "output/mobile-meter/assist-" + kind + ".jpg" });
+      await button(page, "Confirm Crew assist").click();
+      await expect(page.locator(".timing")).toHaveCount(0);
+      await expect(battle.locator(".battle-head")).toContainText("Round 2");
+      await expect(roster).toHaveCount(count - 1);
+      await expect(battle.locator(".battle-feedback")).toContainText("Injured");
+      const text = await battle.locator(".battle-feedback").innerText();
+      await expect(page.getByTestId("save-state")).toHaveText("Saved");
+      await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+      await context.setOffline(true);
+      await page.reload();
+      await button(page, "Continue game").click();
+      await expect(battle.locator(".battle-feedback")).toHaveText(text);
+      await expect(roster).toHaveCount(count - 1);
+      if (kind === "police") await page.setViewportSize({ width: 844, height: 390 });
+      await button(page, "Run").click();
+      await button(page, "Start Run").click();
+      const unobstructed = await page.locator(".timing").evaluate((button) => {
+        const { x, y } = button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(x + 20, y + 35));
+      });
+      expect(unobstructed).toBe(true);
+      await tapMarker(page);
+      await expect(page.locator(".timing-steps i[data-hit=true]")).toHaveCount(1);
+      await page.screenshot({ path: "output/mobile-meter/run-" + kind + ".jpg" });
+      await tapMarker(page);
+      await expect(page.locator("dialog.battle-result h2")).toHaveText("Got away");
+      expect(errors).toEqual([]);
+    });
+
+  test("counterattack locks input and requires another command before confirming", async ({ page }) => {
+    const g = newGame("counter");
+    g.encounter = incident(g, "gang");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await restore(page, g);
+    const dialog = page.locator("dialog.battle");
+    const confirm = dialog.locator(".battle-explain button");
+    const spam = () =>
+      confirm.evaluate((el) => {
+        for (let i = 0; i < 15; i++) (el as HTMLButtonElement).click();
+      });
+    await confirm.dblclick();
+    await expect(page.locator(".timing")).toBeVisible();
+    await tapMarker(page);
+    await expect(dialog.locator(".battle-feedback")).toContainText("Critical hit!");
+    await expect(confirm).toBeDisabled();
+    await spam();
+    await expect(dialog.locator(".battle-feedback")).toContainText("Counter");
+    await expect(confirm).toBeDisabled();
+    await spam();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: "output/mobile-meter/counter.jpg" });
+    await expect(dialog.locator(".battle-head")).toContainText("Round 2");
+    await expect(confirm).toBeDisabled();
+    await spam();
+    await expect(dialog.locator(".battle-head")).toContainText("Round 2");
+    await button(page, "Strike").click();
+    await expect(dialog.locator(".battle-intent")).toContainText("Heavy counter");
+    await expect(dialog.locator(".battle-explain")).toContainText("50% stronger");
+    await expect(button(page, "Guard")).toHaveCount(0);
+    await button(page, "Recover").click();
+    await expect(dialog.locator(".battle-intent")).not.toContainText("Heavy counter");
+    await button(page, "Confirm Recover").click();
+    await expect(dialog.locator(".battle-head")).toContainText("Round 3");
+    await expect(confirm).toBeDisabled();
+  });
+
+  test("battle music, effects and return to the city work offline", async ({ page, context }) => {
+    await page.addInitScript(() => {
+      const start = AudioBufferSourceNode.prototype.start;
+      const sounds = { loops: 0, effects: 0 };
+      Object.assign(window, { sounds });
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (
+          this.loop &&
+          this.buffer?.numberOfChannels === 2 &&
+          Math.abs(this.loopEnd - this.loopStart - 51.2) < 0.001
+        )
+          sounds.loops++;
+        if (!this.loop && this.buffer && this.buffer.duration < 1) sounds.effects++;
+        start.apply(this, args);
+      };
+    });
+    const read = () =>
+      page.evaluate(() => (window as unknown as { sounds: { loops: number; effects: number } }).sounds);
+    const g = newGame("sound-check0");
+    g.encounter = incident(g, "collector");
+    g.debt = 250;
+    g.collection = { due: 1, stage: 0 };
+    await page.setViewportSize({ width: 390, height: 844 });
+    await restore(page, g);
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await context.setOffline(true);
+    await page.reload();
+    await button(page, "Continue game").click();
+    expect(await read()).toEqual({ loops: 0, effects: 0 });
+    await button(page, "Enable battle audio").click();
+    await expect.poll(read).toMatchObject({ loops: 1 });
+    await button(page, "Mute battle audio").click();
+    await button(page, "Enable battle audio").click();
+    await expect.poll(read).toMatchObject({ loops: 2 });
+    await button(page, "Start Strike").click();
+    await tapMarker(page);
+    await expect.poll(async () => (await read()).effects).toBeGreaterThanOrEqual(2);
+    await page.locator(".battle-commands button").last().click();
+    await escapeGame(page);
+    await expect.poll(async () => (await read()).effects).toBeGreaterThan(2);
+    await expect(page.locator("dialog.battle-result h2")).toHaveText("Got away");
+    await expect.poll(read).toMatchObject({ loops: 3 });
+  });
+  test("missed taps, timeout and a failed sprint each allow exactly one reply", async ({ page }) => {
+    const g = newGame("missed");
+    g.encounter = incident(g, "gang");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await restore(page, g);
+    await page.setViewportSize({ width: 320, height: 680 });
+    await button(page, "Start Strike").click();
+    await expect(page.locator(".timing")).toBeVisible();
+    await page.screenshot({ path: "output/mobile-meter/strike-mobile.jpg" });
+    await tapMarker(page, "early");
+    await expect(page.locator(".battle-feedback")).toContainText("Miss!");
+    await expect(page.locator(".battle-head")).toContainText("Round 2");
+    await button(page, "Run").click();
+    await button(page, "Start Run").click();
+    await tapMarker(page, "early");
+    await expect(page.locator(".timing-steps i[data-hit=false]")).toHaveCount(1);
+    await tapMarker(page, "early");
+    await expect(page.locator(".battle-feedback")).toContainText("Caught");
+    await expect(page.locator(".battle-head")).toContainText("Round 3");
+    await button(page, "Strike").click();
+    await button(page, "Start Strike").click();
+    await expect(page.locator(".battle-feedback")).toContainText("Miss!", { timeout: 6500 });
+    await expect(page.locator(".battle-head")).toContainText("Round 4");
+  });
+  test("the smallest escape target stays visible and playable on a phone offline", async ({
+    page,
+    context,
+  }) => {
+    const g = newGame("narrow-escape");
+    g.rank = 4;
+    g.capacity += 20;
+    g.health = 175;
+    g.debt = 1000;
+    g.collection = { due: 1, stage: 0 };
+    g.encounter = incident(g, "collector");
+    g.encounter.danger = 10;
+    for (let round = 1; round <= 5; round++)
+      step(g, { type: "battle", move: "Run", round, marks: [0, 0] });
+    await page.setViewportSize({ width: 320, height: 700 });
+    await restore(page, g);
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await context.setOffline(true);
+    await page.reload();
+    await button(page, "Continue game").click();
+    await button(page, "Run").click();
+    await button(page, "Start Run").click();
+    const zone = page.locator(".timing-zone");
+    expect(await zone.evaluate((el) => el.style.width)).toBe("2%");
+    await page.screenshot({ path: "output/mobile-meter/narrow-phone.jpg" });
+    await tapMarker(page);
+    await expect(page.locator(".timing-steps i[data-hit=true]")).toHaveCount(1);
+    await tapMarker(page);
+    await expect(page.locator("dialog.battle-result h2")).toHaveText("Got away");
+  });
+});
+
+test("desktop window size gates the street and a committed meter round stays timed", async ({
+  page,
+}) => {
+  const g = newGame("window");
+  g.encounter = incident(g, "gang");
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await restore(page, g);
+  await expect(button(page, "Enter city block")).toBeVisible();
+  for (const [width, height] of [
+    [1023, 768],
+    [1280, 599],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(button(page, "Start Strike")).toBeVisible();
+    await expect(button(page, "Enter city block")).toHaveCount(0);
+  }
+  await button(page, "Recover").click();
+  await button(page, "Confirm Recover").click();
+  await expect(page.locator(".battle-head")).toContainText("Round 2");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.reload();
+  await button(page, "Continue game").click();
+  await expect(page.locator(".battle-head")).toContainText("Round 2");
+  await expect(button(page, "Enter city block")).toHaveCount(0);
 });
 
 test("legacy battle victory restores Career once and preserves the original debt offline", async ({
@@ -1120,4 +1395,22 @@ test("the third arrival previews easy travel rivals and restores the encounter o
     recentArrivals: [],
     encounter: null,
   });
+});
+
+test("a tablet reporting desktop Safari still gets the meter with a trackpad", async ({ browser }) => {
+  const page = await browser.newPage({
+    viewport: { width: 1366, height: 1024 },
+    userAgent:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15",
+  });
+  await page.addInitScript(() => Object.defineProperty(navigator, "maxTouchPoints", { get: () => 5 }));
+  try {
+    const g = newGame("tablet");
+    g.encounter = incident(g, "gang");
+    await restore(page, g);
+    await expect(button(page, "Start Strike")).toBeVisible();
+    await expect(button(page, "Enter city block")).toHaveCount(0);
+  } finally {
+    await page.close();
+  }
 });

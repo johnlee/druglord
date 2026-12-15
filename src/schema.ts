@@ -1,5 +1,9 @@
 import {
   newGame,
+  commands,
+  roundLimit,
+  resolveLimit,
+  maxRunFailures,
   setup,
   assets,
   cities,
@@ -181,6 +185,7 @@ export function valid(g: Game) {
     (!schedule ||
       !g.debt ||
       !integer(schedule.stage, b.collection.length - 1) ||
+      (schedule.failedRuns !== undefined && !integer(schedule.failedRuns, maxRunFailures)) ||
       !integer(schedule.due, g.day + b.collectionGrace) ||
       schedule.due < 1)
   )
@@ -224,6 +229,19 @@ export function valid(g: Game) {
       !integer(e.danger) ||
       "battle" in e ||
       "round" in e ||
+      (e.meter !== undefined &&
+        (!e.meter ||
+          e.scene !== undefined ||
+          !integer(e.meter.round, roundLimit) ||
+          e.meter.round < 2 ||
+          !integer(e.meter.opponents, 5) ||
+          e.meter.opponents < 1 ||
+          !integer(e.meter.resolve, resolveLimit(e.danger, e.meter.opponents, e.travelRank)) ||
+          e.meter.resolve < 1 ||
+          !integer(e.meter.stamina, 4) ||
+          !integer(e.meter.intent, 2) ||
+          (e.meter.lastMove !== undefined && !commands.includes(e.meter.lastMove)) ||
+          typeof e.meter.last !== "string")) ||
       (e.scene !== undefined &&
         (!e.scene ||
           !(e.scene.progress > 0 && e.scene.progress <= 1) ||
@@ -382,10 +400,7 @@ export function decode(input: unknown): Game {
       : raw.version === 2
         ? upgrade(structuredClone(raw) as Game)
         : (raw as Game);
-  if (
-    (game?.encounter && "round" in game.encounter) ||
-    (game?.collection && "failedRuns" in game.collection)
-  ) {
+  if (game?.encounter && "round" in game.encounter) {
     game = structuredClone(game);
     if (game.collection) Reflect.deleteProperty(game.collection, "failedRuns");
     const e = game.encounter as NonNullable<Game["encounter"]> & {
@@ -394,12 +409,18 @@ export function decode(input: unknown): Game {
     };
     if (e && "round" in e) {
       const old = e.battle;
-      if (e.scene || !integer(e.round!, 8) || !e.round || (raw.version === 3 && e.round > 1 !== !!old))
+      if (
+        e.scene ||
+        e.meter ||
+        !integer(e.round!, roundLimit) ||
+        !e.round ||
+        (raw.version === 3 && e.round > 1 !== !!old)
+      )
         throw Error("Invalid encounter");
       delete e.round;
       delete e.battle;
       if (old) {
-        const limit = 36 + old.opponents * 10 + Math.min(32, Math.floor(e.danger / 3));
+        const limit = resolveLimit(e.danger, old.opponents);
         if (
           !integer(old.opponents, 5) ||
           !old.opponents ||

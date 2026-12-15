@@ -14,15 +14,17 @@ export const pulses = [
   "Nova",
   "Zenith",
 ].map((name, tier) => ({ name, power: 10 + tier }));
+export function opponentCount(g: Game) {
+  const e = g.encounter!;
+  if (e.travelRank !== undefined) return balance.incident.rivalHealth[e.travelRank].length;
+  return e.kind === "collector"
+    ? 1 + (g.collection?.stage ?? 0)
+    : clamp(1 + Math.floor(e.danger / 36) + (g.rng % 2), 1, 5);
+}
 export function setup(g: Game, progress = 1, legacyCount?: number, version = 3) {
   const e = g.encounter!;
   const rivals = e.travelRank === undefined ? undefined : balance.incident.rivalHealth[e.travelRank];
-  const count =
-    rivals?.length ??
-    legacyCount ??
-    (e.kind === "collector"
-      ? 1 + (g.collection?.stage ?? 0)
-      : clamp(1 + Math.floor(e.danger / 36) + (g.rng % 2), 1, 5));
+  const count = legacyCount ?? opponentCount(g);
   const seed = (g.rng ^ Math.imul(g.day, 2654435761) ^ g.city) >>> 0;
   return {
     version,

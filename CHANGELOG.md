@@ -1,3 +1,8 @@
+# Druglord · Global Empire · Mobile encounters
+
+- Phones and tablets use the original green and gold timing meter in portrait and landscape. The 3D street is available on desktop with a mouse or trackpad and a window at least 1024 × 600.
+- Both modes use the same campaign, saved crew and encounter results. A completed meter round stays in timed mode until the encounter ends.
+
 # Druglord · Global Empire · Trading between cities
 
 - World news highlights local surpluses with matching shortages you can reach. The purchase preview offers to keep enough cash for the fare. On arrival, look for a return trip on a different product.

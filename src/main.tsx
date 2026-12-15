@@ -28,6 +28,8 @@ import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import {
   newGame,
+  battleView,
+  commands,
   restricted,
   act,
   cities,
@@ -47,6 +49,8 @@ import { Hall, Career } from "./Career";
 import { Encyclopedia } from "./education";
 import { hall, list, save, erase, decode, download } from "./storage";
 import { live } from "./arena/live";
+import { advanceTiming, timingState } from "./Timing";
+import { useDesktopEncounters } from "./useDesktopEncounters";
 import { tone, audio, sunset } from "./sound";
 const nav = {
   Market: ChartNoAxesCombined,
@@ -115,6 +119,7 @@ function prefs() {
   }
 }
 function App() {
+  const desktop = useDesktopEncounters();
   const [game, put] = useState<Game>(),
     [page, setPage] = useState("Menu"),
     [inPlay, play] = useState(false),
@@ -275,6 +280,10 @@ function App() {
           ...(inPlay && game
             ? {
                 ...game,
+                battle:
+                  game.encounter && (!desktop || game.encounter.meter)
+                    ? { ...battleView(game), commands, timing: timingState() }
+                    : undefined,
                 arena: live.read?.(),
                 timeline: undefined,
                 transactions: undefined,
@@ -290,7 +299,10 @@ function App() {
               }
             : {}),
         }),
-      advanceTime: (ms: number) => live.advance?.(ms),
+      advanceTime: (ms: number) => {
+        advanceTiming(ms);
+        live.advance?.(ms);
+      },
     });
   });
   function fullscreen() {
@@ -599,7 +611,7 @@ function App() {
           )}
           {help && (
             <Popup title="How to play" close={() => guide(false)}>
-              <Guide g={g} />
+              <Guide g={g} desktop={desktop} />
             </Popup>
           )}
           {day && (
@@ -638,6 +650,7 @@ function App() {
             </dialog>
           ) : (
             <Moment
+              desktop={desktop}
               pending={pending > 0}
               muted={muted}
               toggleAudio={toggleAudio}

@@ -71,7 +71,7 @@ export type Game = {
   bank: number;
   debt: number;
   interestRemainder?: number;
-  collection?: { due: number; stage: number };
+  collection?: { due: number; stage: number; failedRuns?: number };
   health: number;
   heat: number;
   capacity: number;
@@ -99,7 +99,18 @@ export type Game = {
   arrests: number;
 };
 export type Setup = ReturnType<typeof import("./encounter").setup>;
+export type Command = "Strike" | "Recover" | "Crew assist" | "Run";
+export type BattleState = {
+  round: number;
+  lastMove?: Command;
+  opponents: number;
+  resolve: number;
+  stamina: number;
+  intent: number;
+  last: string;
+};
 export type Action =
+  | { type: "battle"; move: Command; round: number; ally?: string; marks?: number[] }
   | { type: "enterScene" }
   | {
       type: "finishScene";
@@ -156,6 +167,7 @@ export type NPC = {
 };
 export type Encounter = {
   travelRank?: number;
+  meter?: BattleState;
   scene?: Setup;
   kind: "police" | "gang" | "collector";
   title: string;
