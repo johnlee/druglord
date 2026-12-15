@@ -21,6 +21,9 @@ for (const diff of difficulties) {
   let days = 0,
     move = 0,
     count = 0,
+    shortages = 0,
+    surpluses = 0,
+    mixedDays = 0,
     opportunities = 0,
     survive = 0,
     over = 0,
@@ -33,8 +36,11 @@ for (const diff of difficulties) {
     if (i % 5 === 0) step(g, { type: "borrow", qty: b.loan - g.debt });
     while (!g.ending && g.day < 251) {
       const current = live(g);
+      if (current.some((e) => e.scale > 0) && current.some((e) => e.scale < 0)) mixedDays++;
       for (const e of current)
         if (e.start === g.day) {
+          if (e.scale > 0) shortages++;
+          else surpluses++;
           causes.add(e.cause.split(" · ").at(-1)!);
           if (e.city !== g.city) {
             opportunities++;
@@ -107,6 +113,9 @@ for (const diff of difficulties) {
     days,
     move: move / count,
     causes: causes.size,
+    shortages,
+    surpluses,
+    mixedDays,
     opportunities,
     survive,
     over,

@@ -658,3 +658,48 @@ test("missed taps, timeout and a failed sprint each allow exactly one reply", as
   await expect(page.locator(".battle-feedback")).toContainText("Miss!", { timeout: 6500 });
   await expect(page.locator(".battle-head")).toContainText("Round 4");
 });
+
+test("World news shows both price directions and filters reachable markets offline", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await start(page);
+  const cards = page.locator("aside .news");
+  await expect(cards).toHaveCount(3);
+  await expect(cards.filter({ hasText: "Shortage" }).first()).toBeVisible();
+  await expect(cards.filter({ hasText: "Surplus" }).first()).toBeVisible();
+  await button(page, "Compare markets").click();
+  const news = page.getByRole("dialog", { name: "World news" });
+  const stories = news.locator(".news");
+  await expect(stories).toHaveCount(6);
+  const snapshot = await stories.allTextContents();
+  await news.getByRole("button", { name: "Shortages", exact: true }).click();
+  await expect(stories).toHaveCount(3);
+  await expect(stories.locator("b.up")).toHaveCount(3);
+  await news.getByLabel("Only markets I can reach in time").check();
+  await expect(stories).toHaveCount(2);
+  await expect(stories.filter({ hasText: "Requires" })).toHaveCount(0);
+  await news.getByRole("button", { name: "Surpluses", exact: true }).click();
+  await expect(stories.locator("b.down")).toHaveCount(2);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.setViewportSize({ width: 360, height: 805 });
+  await page.reload();
+  await button(page, "Continue game").click();
+  await page.getByRole("button", { name: /World news/ }).click();
+  await expect(stories).toHaveCount(6);
+  expect(await stories.allTextContents()).toEqual(snapshot);
+  await news.getByRole("button", { name: "Shortages", exact: true }).click();
+  await news.getByLabel("Only markets I can reach in time").check();
+  expect(await news.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await expect(news.getByRole("button", { name: "Shortages", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.waitForTimeout(260);
+  await page.screenshot({ path: "output/market-qa/shortages-phone.jpg" });
+  await stories.filter({ hasText: "fare" }).first().click();
+  await expect(page.locator(".highlighted")).toHaveCount(1);
+  await expect(page.locator(".date")).toHaveText("Day 1");
+});

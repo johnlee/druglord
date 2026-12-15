@@ -214,3 +214,71 @@ it("scales living costs and fares independently of wealth, with symmetric city l
   expect(b.work).toBe(306);
   expect(b.hospital).toBe(530);
 });
+
+it("opens with both directions, paired markets and four cities at starting rank", () => {
+  const directions = new Set();
+  for (let i = 0; i < 40; i++) {
+    const g = newGame("opening-news-" + i);
+    const opening = live(g);
+    expect(opening).toHaveLength(6);
+    expect(opening.filter((e) => e.scale > 0)).toHaveLength(3);
+    const starter = opening.filter((e) => cities[e.city].rank === 0);
+    expect(starter).toHaveLength(4);
+    expect(starter.filter((e) => e.scale > 0)).toHaveLength(2);
+    const local = opening.find((e) => e.city === g.city)!;
+    directions.add(Math.sign(local.scale));
+    expect(starter.some((e) => e.good === local.good && e.scale * local.scale < 0)).toBe(true);
+    expect(g.prices[local.good] * Math.sign(local.scale)).toBeGreaterThan(
+      local.baseline * Math.sign(local.scale),
+    );
+    // Daily stock is generated independently of city, before any local event.
+    const other = {
+      ...g,
+      city: cities.findIndex((_, id) => !opening.some((e) => e.city === id)),
+      events: [],
+      history: [],
+    };
+    market(other);
+    expect((g.stock[local.good] - other.stock[local.good]) * Math.sign(local.scale)).toBeLessThan(0);
+  }
+  expect(directions.size).toBe(2);
+});
+
+it("keeps live news mixed, prices on the right side of baseline and random streams separate", () => {
+  const g = newGame("cycle");
+  const rng = g.rng;
+  const causes = new Set();
+  let quiet = 0;
+  for (let day = 1; day <= 120; day++) {
+    if (day > 1) {
+      g.day++;
+      market(g);
+    }
+    const events = live(g);
+    if (events.every((e) => e.start !== day)) quiet++;
+    expect(new Set(events.map((e) => e.city)).size).toBe(events.length);
+    for (const direction of [-1, 1]) {
+      const side = events.filter((e) => Math.sign(e.scale) === direction);
+      expect(side.length).toBeGreaterThanOrEqual(3);
+      expect(side.some((e) => cities[e.city].rank === 0 && e.start + e.duration > day + 2)).toBe(true);
+    }
+    for (const e of events) {
+      const price = g.history.at(-1)![offset(e.city, e.good)];
+      expect((price - e.baseline) * e.scale).toBeGreaterThan(0);
+      causes.add(e.cause.split(" · ").at(-1));
+    }
+  }
+  expect(quiet).toBeGreaterThan(0);
+  expect(causes.size).toBeGreaterThan(45);
+  expect(g.rng).toEqual(rng);
+  expect(decode(JSON.parse(JSON.stringify(g))).events).toEqual(g.events);
+});
+
+it("replenishes a one-sided older news feed only when the day advances", () => {
+  const g = newGame("news-restore");
+  g.events = g.events.filter((e) => e.scale < 0);
+  const restored = decode(JSON.parse(JSON.stringify(g)));
+  expect(restored.events).toEqual(g.events);
+  step(restored, { type: "rest" });
+  expect(live(restored).filter((e) => e.scale > 0).length).toBeGreaterThanOrEqual(3);
+});

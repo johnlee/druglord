@@ -455,43 +455,81 @@ export function Market({
         y = b.values[sort];
       return x === y ? 0 : x === null ? 1 : y === null ? -1 : (x > y ? 1 : -1) * (asc ? 1 : -1);
     });
-  const events = live(g).reverse();
-  const stories = (limit: number) => (
+  const events = live(g)
+    .map((event) => {
+      const { days, cost } = travel(g, event.city);
+      const left = event.start + event.duration - g.day;
+      const local = event.city === g.city;
+      const locked = cities[event.city].rank > g.rank;
+      const reachable = local || (!locked && cost <= g.cash && days < left);
+      const price = g.history.at(-1)![offset(event.city, event.good)];
+      const change = (price / event.baseline - 1) * 100;
+      return { ...event, days, cost, left, local, locked, reachable, change };
+    })
+    .sort(
+      (a, b) =>
+        Number(b.local) - Number(a.local) ||
+        Number(b.reachable) - Number(a.reachable) ||
+        b.start - a.start ||
+        Math.abs(b.change) - Math.abs(a.change),
+    );
+  // A single regional headline must not crowd the opposite direction out of the sidebar.
+  const opposite = events.findIndex((e) => Math.sign(e.scale) !== Math.sign(events[0].scale));
+  if (opposite > 1) events.splice(1, 0, ...events.splice(opposite, 1));
+  const [direction, filterNews] = useState("All");
+  const [reachableOnly, withinReach] = useState(false);
+  function openNews() {
+    filterNews("All");
+    withinReach(false);
+    show("World news");
+  }
+  const filtered = events.filter(
+    (e) =>
+      (!reachableOnly || e.reachable) &&
+      (direction === "All" || (direction === "Shortages" ? e.scale > 0 : e.scale < 0)),
+  );
+  const stories = (list: typeof events) => (
     <>
-      {!events.length && <p className="empty">Quiet markets today</p>}
-      {events.slice(0, limit).map((e) => {
-        const price = g.history.at(-1)![offset(e.city, e.good)];
-        const change = (price / e.baseline - 1) * 100;
-        return (
-          <button
-            className="news"
-            key={e.city}
-            onClick={() => {
-              show("");
-              patch({ ...localView(e.city), highlight: e.good });
-              focus(e.good);
-            }}
-          >
-            <img alt="" src={"./images/" + e.city + ".webp"} />
-            <div>
-              <div className="flex spread">
-                <b>{cities[e.city].name}</b>
-                <b title="Since event began" className={color(change)}>
-                  {pct(change)}
-                </b>
-              </div>
-              <small>
-                {goods[e.good]} · {e.scale > 0 ? "Shortage" : "Surplus"}
-              </small>
-              <small>{e.cause}</small>
-              <small>
-                {e.city === g.city ? "Local" : travel(g, e.city).days + "d travel"} · ~
-                {e.duration + e.start - g.day}d left
-              </small>
+      {!list.length && (
+        <p className="empty">
+          {events.length ? "No matching stories. Try another filter." : "Quiet markets today"}
+        </p>
+      )}
+      {list.map((e) => (
+        <button
+          className="news"
+          key={e.city}
+          onClick={() => {
+            show("");
+            patch({ ...localView(e.city), highlight: e.good });
+            focus(e.good);
+          }}
+        >
+          <img alt="" src={"./images/" + e.city + ".webp"} />
+          <div>
+            <div className="flex spread">
+              <b>{cities[e.city].name}</b>
+              <b title="Since event began" className={color(e.change)}>
+                {pct(e.change)}
+              </b>
             </div>
-          </button>
-        );
-      })}
+            <small>
+              {goods[e.good]} ·{" "}
+              <span className={color(e.scale)}>{e.scale > 0 ? "Shortage" : "Surplus"}</span>
+            </small>
+            <small>{e.cause}</small>
+            <small>
+              {e.local ? "Local" : e.days + "d travel"} ·{" "}
+              {e.left === 1 ? "Ends today" : e.left + "d left"}
+              {e.locked
+                ? " · Requires " + ranks[cities[e.city].rank]
+                : !e.local && modal === "World news"
+                  ? " · " + money(e.cost) + " fare"
+                  : ""}
+            </small>
+          </div>
+        </button>
+      ))}
     </>
   );
   const activity = (n: number) => (
@@ -542,7 +580,7 @@ export function Market({
         }}
       />
       <div className="mobile quick">
-        <button onClick={() => show("World news")}>
+        <button onClick={openNews}>
           <Radio />
           World news <span className="gold">{events.length}</span>
         </button>
@@ -650,8 +688,8 @@ export function Market({
               <Radio />
               World news <span className="count">{events.length} active</span>
             </h2>
-            {stories(3)}
-            <button className="foot" onClick={() => show("World news")}>
+            {stories(events.slice(0, 3))}
+            <button className="foot" onClick={openNews}>
               Compare markets <ArrowRight />
             </button>
           </section>
@@ -671,10 +709,32 @@ export function Market({
         <Popup title={modal} close={() => show("")}>
           {modal === "World news" ? (
             <>
-              <p>
-                Change since onset, or against the opening baseline. Travel may require a higher rank.
-              </p>
-              {stories(events.length)}
+              <div className="news-tools">
+                <div className="seg flex" role="group" aria-label="Event type">
+                  {["All", "Shortages", "Surpluses"].map((label) => (
+                    <button
+                      key={label}
+                      aria-pressed={direction === label}
+                      className={direction === label ? "on" : ""}
+                      onClick={() => filterNews(label)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={reachableOnly}
+                    onChange={(ev) => withinReach(ev.target.checked)}
+                  />
+                  Only markets I can reach in time
+                </label>
+              </div>
+              <small className="news-note" aria-live="polite">
+                {filtered.length} of {events.length} · Price change since each event began
+              </small>
+              {stories(filtered)}
             </>
           ) : modal === "Recent activity" ? (
             <>

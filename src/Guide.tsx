@@ -12,6 +12,11 @@ export function Guide({ g }: { g: Game }) {
           and the health reference. All amounts are in US dollars.
         </p>
         <p>
+          World news shows shortages that raise prices and cut supply, and surpluses that do the reverse.
+          Filter by event type or check which cities you can reach with your current rank, cash and time.
+          Select a story to see its price. The effects fade as the event ends.
+        </p>
+        <p>
           Only the first trade each day earns {b.tradeXP} XP. A new city earns 5, a police or gang
           encounter {b.encounterXP} and a day {b.dailyXP}. Each promotion adds 5 capacity, eight
           destinations and a larger team.

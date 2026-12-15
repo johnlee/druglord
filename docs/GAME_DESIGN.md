@@ -12,6 +12,10 @@ The banner and financial strip always describe the player's location. Each marke
 
 Buy and resale prices use the current difficulty spread. The average acquisition cost weights each purchase by units and follows the player between cities. Selling preserves the average of the remaining units. Potential gain uses the full quantity at the selected city's resale value. Max Buy respects money, capacity and stock. An inline confirmation previews the exact order. A separate Next day confirmation settles travel, care, work or ordinary play.
 
+World news opens with six events split evenly between shortages and surpluses. Four take place in cities open to the starting rank. Some stories affect the same good in opposite directions in different cities. Regional disruptions can cover several cities. A shortage raises the quote above the opening baseline and reduces stock. A surplus lowers it and adds stock. Effects fade over three to eight days. The price can move back toward its baseline even while the event is active.
+
+The generator replenishes both sides as stories expire, targeting at least three of each with a two-day city cooldown. Quiet days can occur while existing stories are still active. The sidebar prioritizes local and reachable stories and includes both directions whenever available. The optional reachability filter checks rank, current cash for the fare and whether the event will still be active on arrival. It includes local events through the last day. Existing saves keep today's prices and switch to the new scheduling rules on the next day.
+
 World events run independently of personal incidents. Quick choices remain available before the first battle command. Choosing reinforcements hires a named recruit immediately, including the joining cost and ongoing salary. Active strength raises clearance odds and resilience reduces injury probability and damage. Rank improves clearance. Only police can impose a sentence. The larger business catalog provides an optional source of income with variable values and upgrade costs.
 
 ## Turn-based encounters
