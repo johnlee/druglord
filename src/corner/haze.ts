@@ -1,5 +1,5 @@
 import * as T from "three";
-import { type World, quarter } from "./world";
+import { type World, quarter, crossings, lanternZ, isOuterApproach } from "./world";
 
 // Broad shafts of light scatter through the rain and low mist. Each billboard
 // is depth-tested, so passing behind a building occludes the glow naturally.
@@ -25,29 +25,41 @@ export function haze(w: World) {
     sizes.push(width, height);
     colors.push(c.r, c.g, c.b);
   }
-  for (let i = 0; i < 4; i++) {
-    const pos = new T.Vector3();
-    const rotate = (x: number, y: number, z: number) =>
-      pos.set(x, y, z).applyAxisAngle(new T.Vector3(0, 1, 0), i * quarter);
-    const amber = i % 2 === 1;
-    rotate(5.38, 5.84, -7.65);
-    add(pos.x, pos.y, pos.z, 5.34, 8.12, amber ? 0xff9a54 : 0x93dcff, 0.069);
-    rotate(5.38, 7.54, -7.65);
-    add(pos.x, pos.y, pos.z, 2.8, 2.7, amber ? 0xffac6a : 0x9ee1ff, 0.38);
-    rotate(2.36, 4.91, -5.01);
-    add(pos.x, pos.y, pos.z, 1.95, 1.95, amber ? 0x20ffbe : 0xff2812, 0.24);
-    for (const side of [-1, 1]) {
-      const row = side > 0 ? 0xff624a : 0x96deff;
-      rotate(side * 1.9, 1.53, -29.32);
-      add(pos.x, pos.y, pos.z, 15.7, 6.63, row, 0.081);
-      rotate(side * 2.8, 6.62, -32.6);
-      add(pos.x, pos.y, pos.z, 7.3, 11.6, 0x8bc6fa, 0.155);
+  for (const z of crossings) {
+    const origin = new T.Vector3(0, 0, z);
+    const hues =
+      z === 0 ? [0xff3a1b, 0xff871d, 0x2fe3ff, 0xff4f85] : [0xff7722, 0x48e6ff, 0xf59b47, 0xe965c4];
+    for (let i = 0; i < 4; i++) {
+      const pos = new T.Vector3();
+      const rotate = (x: number, y: number, z: number) =>
+        pos
+          .set(x, y, z)
+          .applyAxisAngle(new T.Vector3(0, 1, 0), i * quarter)
+          .add(origin);
+      const amber = i % 2 === 1;
+      rotate(5.38, 5.84, -7.65);
+      add(pos.x, pos.y, pos.z, 5.34, 8.12, amber ? 0xff9a54 : 0x93dcff, 0.069);
+      rotate(5.38, 7.54, -7.65);
+      add(pos.x, pos.y, pos.z, 2.8, 2.7, amber ? 0xffac6a : 0x9ee1ff, 0.38);
+      rotate(2.36, 4.91, -5.01);
+      add(pos.x, pos.y, pos.z, 1.95, 1.95, amber ? 0x20ffbe : 0xff2812, 0.24);
+      if (isOuterApproach(z, i)) {
+        for (const side of [-1, 1]) {
+          const row = side > 0 ? 0xff624a : 0x96deff;
+          rotate(side * 1.9, 1.53, -29.32);
+          add(pos.x, pos.y, pos.z, 15.7, 6.63, row, 0.081);
+          rotate(side * 2.8, 6.62, -32.6);
+          add(pos.x, pos.y, pos.z, 7.3, 11.6, 0x8bc6fa, 0.155);
+        }
+        rotate(0, 4, -44);
+        add(pos.x, pos.y, pos.z, 39, 31, 0x60b6f4, 0.092);
+      }
+      rotate(7.23, 7.27, -7.04);
+      add(pos.x, pos.y, pos.z, 5.6, 7.3, hues[i], 0.079);
     }
-    rotate(0, 4, -44);
-    add(pos.x, pos.y, pos.z, 39, 31, 0x60b6f4, 0.092);
-    rotate(7.23, 7.27, -7.04);
-    add(pos.x, pos.y, pos.z, 5.6, 7.3, [0xff3a1b, 0xff871d, 0x2fe3ff, 0xff4f85][i], 0.079);
   }
+  add(9, 3, lanternZ - 7, 10, 6, 0xff7d2a, 0.105);
+  add(0, 5.5, lanternZ + 15, 15, 7, 0xff4517, 0.086);
   for (const side of [-1, 1]) {
     add(11.93, 0.842, -3.53 + side * 0.62, 1.66, 1.23, 0xffebc1, 0.21);
     add(11.38, 0.74, -3.53 + side * 0.62, 3.6, 1.35, 0xffebc1, 0.088);

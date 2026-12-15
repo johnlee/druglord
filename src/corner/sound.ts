@@ -1,4 +1,4 @@
-import { random } from "./world";
+import { random, lanternZ } from "./world";
 declare const rainRecording: string;
 
 // Continuous rain and the shop compressor share one source buffer, with
@@ -44,6 +44,7 @@ export function ambience() {
     hum = layer(107, "bandpass", [12.4, 1, -15.4]);
   const downspout = layer(1750, "bandpass", [7.69, 1.35, -6.14]);
   const roof = layer(490, "bandpass", [11.42, 3.49, -8.52]);
+  const marketRoof = layer(706, "bandpass", [13.68, 4.12, lanternZ - 12.8]);
   const vent = layer(4700, "bandpass", [-1.89, 0, -5.86]);
   const rumble = layer(71, "lowpass", [-21, 14, 10]);
   const rainfall = ctx.createGain(),
@@ -123,6 +124,7 @@ export function ambience() {
       city.setTargetAtTime(shop ? 0.086 : 0.31, t, 0.3);
       hum.setTargetAtTime(shop ? 0.32 : 0.009, t, 0.2);
       roof.setTargetAtTime(shelter ? 0.37 : 0.07, t, 0.19);
+      marketRoof.setTargetAtTime(shelter ? 0.41 : 0.066, t, 0.19);
       vent.setTargetAtTime(shop ? 0.016 : 0.23, t, 0.25);
       downspout.setTargetAtTime(shop ? 0.04 : 0.23, t, 0.25);
       stepDistance += distance;

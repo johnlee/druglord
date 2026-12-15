@@ -7,17 +7,26 @@ declare const cornerAssets: Record<string, string>;
 export { paint, random };
 export const curb = 0.12;
 export const quarter = Math.PI / 2;
+export const lanternZ = -40;
+export const crossings = [0, lanternZ];
+export const bounds = { west: -19.56, east: 19.56, north: lanternZ - 19.56, south: 19.56 };
+
+// Quadrants run counterclockwise from north. The two inner approaches
+// form one continuous stretch of Mercer between Bay and Lantern.
+export function isOuterApproach(z: number, direction: number) {
+  return direction !== (z === 0 ? 0 : 2);
+}
 export function inStore(x: number, z: number) {
   return x > 7.6 && x < 19.8 && z < -7.6 && z > -17;
 }
-// Bounds of the shop, restaurant, hotel entrance and cinema marquee. The
-// particle shader and listening position use these same overhead surfaces.
+// Rain, pavement ripples and the listener share these roofs and awnings.
 export const shelters = [
   [6.23, 19.8, -17, -6.23, 4.35],
   [-19.8, -7.54, -19.8, -5.86, 3.15],
   [-7.54, -5.86, -19.8, -7.58, 3.15],
   [-15.78, -11.62, 5.03, 7.6, 3.08],
   [-7.6, -5.35, 11, 16.4, 3.47],
+  [6.75, 19.9, lanternZ - 19.9, lanternZ - 6.75, 4.9],
 ];
 export const underRoofGLSL =
   "bool underRoof(vec3 p){return " +
@@ -44,7 +53,7 @@ export function sheltered(x: number, z: number) {
   return shelters.some(([left, right, north, south]) => x > left && x < right && z > north && z < south);
 }
 export function height(x: number, z: number) {
-  return Math.min(Math.abs(x), Math.abs(z)) >= 4.8 ? curb : 0;
+  return Math.min(Math.abs(x), Math.abs(z), Math.abs(z - lanternZ)) >= 4.8 ? curb : 0;
 }
 export async function surfaces() {
   const textures = new T.TextureLoader();

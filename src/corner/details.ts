@@ -1,4 +1,4 @@
-import { type World, group, paint, print, quarter, random, curb } from "./world";
+import { type World, group, paint, print, quarter, random, curb, crossings } from "./world";
 import { label } from "./deli";
 
 function alley(w: World) {
@@ -81,9 +81,9 @@ function alley(w: World) {
     );
   }
 }
-function drains(w: World) {
+function drains(w: World, centerZ: number) {
   for (let i = 0; i < 4; i++) {
-    const corner = group(w.build, 0, 0, 0, i * quarter);
+    const corner = group(w.build, 0, 0, centerZ, i * quarter);
     for (const offset of [-7.75, -16.78]) {
       const grate = group(corner, 4.61, 0.009, offset);
       w.box(grate, 0, 0, 0, 0.36, 0.017, 0.88, w.trim);
@@ -148,7 +148,7 @@ function cornerStand(w: World) {
 }
 export function details(w: World) {
   alley(w);
-  drains(w);
+  for (const z of crossings) drains(w, z);
   cornerStand(w);
   const rng = random(88);
   for (let i = 0; i < 112; i++) {

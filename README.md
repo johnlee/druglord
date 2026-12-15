@@ -8,7 +8,9 @@ Use Node 22.14 or newer in the 22 series and npm. Run `npm ci`, then `npm run de
 
 For a standalone preview, run `npm run practice` and open `output/practice/index.html`. Append `#walk` to the URL for free exploration, or choose `#gang`, `#police` or `#collector`. These sessions never write to your campaign. In free walk, follow the avenue north toward the pier. Pause to return to practice.
 
-For **Midnight on Mercer**, run `npm run corner` and open `output/midnight/index.html` directly in a desktop browser with WebGL 2 and hardware acceleration. This standalone Free Walk includes all assets in the file. Choose **Enter street**, cross toward the yellow cab and walk through the open doors of Moonlight Deli. Follow the sidewalk around its left side to find the service alley. Street rails mark the limits of the 40 m square.
+For **Midnight on Mercer**, run `npm run corner` and open `output/midnight/index.html` directly in a desktop browser with WebGL 2 and hardware acceleration. This standalone Free Walk includes all assets in the file. Choose **Enter street** to start at Mercer and Bay. Cross toward the yellow cab to enter Moonlight Deli. The service alley is around its left side.
+
+To reach Lantern Street, follow Mercer north with the deli on your right. Walk under the strings of lanterns between Atlas Books and Prism Gallery. Cross the street to the clock tower and explore the covered market. You can leave through either open side. Street rails mark the limits of the 40 × 80 m district.
 
 Use WASD to move, mouse or arrow keys to look, Shift to run and Space to jump. Drag to look if cursor lock is unavailable. F toggles fullscreen, M toggles audio and Esc pauses. From pause, choose **Resume** or **Return to start**. Reloading starts a fresh walk. See the [preview credits](docs/ART.md#midnight-on-mercer).
 

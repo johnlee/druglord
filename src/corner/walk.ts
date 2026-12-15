@@ -1,5 +1,5 @@
 import { corner } from "./render";
-import { height, inStore, sheltered } from "./world";
+import { bounds, height, inStore, lanternZ, sheltered } from "./world";
 import { ambience } from "./sound";
 
 const canvas = document.querySelector("canvas")!;
@@ -72,7 +72,10 @@ async function main() {
   const scene = await corner(canvas);
   function clear(x: number, z: number) {
     return (
-      Math.max(Math.abs(x), Math.abs(z)) <= 19.56 &&
+      x >= bounds.west &&
+      x <= bounds.east &&
+      z >= bounds.north &&
+      z <= bounds.south &&
       scene.blocks.every(
         ([cx, cz, w, d]) => Math.abs(x - cx) > w * 0.5 + 0.285 || Math.abs(z - cz) > d * 0.5 + 0.285,
       )
@@ -228,6 +231,8 @@ async function main() {
         shop: inStore(p.x, p.z),
         sheltered: sheltered(p.x, p.z),
         entrance: [11.25, -7.6],
+        bounds,
+        lanternMarket: [10.2, lanternZ - 7.6],
         seconds,
         calls,
         fps,

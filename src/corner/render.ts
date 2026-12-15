@@ -1,7 +1,8 @@
 import * as T from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
-import { World, random, paint, surfaces, underRoofGLSL } from "./world";
+import { World, random, paint, surfaces, underRoofGLSL, lanternZ } from "./world";
 import { deli } from "./deli";
+import { nightMarket } from "./market";
 import { buildings, skyline } from "./city";
 import { street } from "./street";
 import { haze } from "./haze";
@@ -35,6 +36,8 @@ function weather(w: World) {
       varying float strength;
       void main(){
         vec3 p=position;
+        // Wrap the rain field at the edge of visibility as the camera moves.
+        p.xz=cameraPosition.xz+mod(p.xz-cameraPosition.xz+30.,60.)-30.;
         p.y=mod(p.y-seconds*(12.+3.*fract(p.x*1.66)),23.)-.32+tail*.29;
         p.x-=p.y*.164;
         p.z+=p.y*.04;
@@ -208,14 +211,17 @@ export async function corner(canvas: HTMLCanvasElement) {
   deli(w);
   const idle = street(w);
   details(w);
+  nightMarket(w);
   w.batch();
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  key.position.multiplyScalar(2.8);
+  key.target.position.z = lanternZ / 2;
+  scene.add(key.target);
+  key.position.multiplyScalar(4).add(key.target.position);
   key.castShadow = true;
-  Object.assign(key.shadow.camera, { left: -26, right: 26, bottom: -26, top: 26, near: 0.5, far: 95 });
+  Object.assign(key.shadow.camera, { left: -46, right: 46, bottom: -46, top: 46, near: 0.5, far: 120 });
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.mapSize.set(2048, 2048);
   key.shadow.normalBias = 0.032;

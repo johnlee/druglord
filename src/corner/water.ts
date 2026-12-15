@@ -1,5 +1,5 @@
 import * as T from "three";
-import { type World, quarter, random, paint, curb, underRoofGLSL } from "./world";
+import { type World, quarter, random, paint, curb, underRoofGLSL, lanternZ } from "./world";
 
 // Mirror the same street in linear HDR. The roughest patches sample a wider
 // area vertically, while pooled water keeps a sharper, moving reflection.
@@ -61,7 +61,10 @@ export function rainwater(w: World, hdr: T.TextureDataType) {
         return exp(-dot(dist,dist));
       }
       void main(){
-        vec2 p=world.xz,a=abs(p);
+        vec2 p=world.xz;
+        vec2 lantern=p-vec2(0.,${lanternZ.toFixed(1)});
+        vec2 junction=abs(p.y)<abs(lantern.y)?p:lantern;
+        vec2 a=abs(junction);
         float dist=length(cameraPosition-world);
         bool walk=world.y>.05;
         vec2 tex=p/(walk?2.15:3.4);
@@ -86,7 +89,7 @@ export function rainwater(w: World, hdr: T.TextureDataType) {
         vec3 reflected=texture2D(reflection,uv, -.87).rgb*.44;
         reflected+=texture2D(reflection,uv+vec2(0.,blur),.1).rgb*.28;
         reflected+=texture2D(reflection,uv-vec2(0.,blur),.1).rgb*.28;
-        float crossX=band(a.x-5.82,.88)*step(a.y,4.47)*band(mod(p.y+.41,.82)-.41,.224);
+        float crossX=band(a.x-5.82,.88)*step(a.y,4.47)*band(mod(junction.y+.41,.82)-.41,.224);
         float crossZ=band(a.y-5.82,.88)*step(a.x,4.47)*band(mod(p.x+.41,.82)-.41,.224);
         float stopLine=band(a.x-7.35,.124)*step(a.y,4.68)+band(a.y-7.35,.124)*step(a.x,4.68);
         float parking=band(min(a.x,a.y)-2.36,.049)*step(8.,max(a.x,a.y));
@@ -95,8 +98,11 @@ export function rainwater(w: World, hdr: T.TextureDataType) {
         float chips=smoothstep(.21,.65,wear+.13*grain.x+norm.x*.24);
         vec3 pigment=base*(walk?.54:.46)+marks*chips;
         vec3 light=vec3(.052,.094,.142);
-        light+=vec3(.34,.56,.55)*(pool(p,vec2(4.3,-5.36),vec2(4.5))+pool(p,vec2(-4.3,5.36),vec2(4.5)));
-        light+=vec3(.48,.21,.078)*(pool(p,vec2(-5.8,-4.36),vec2(4.5))+pool(p,vec2(5.8,4.36),vec2(4.3)));
+        light+=vec3(.34,.56,.55)*(pool(junction,vec2(4.3,-5.36),vec2(4.5))+pool(junction,vec2(-4.3,5.36),vec2(4.5)));
+        light+=vec3(.48,.21,.078)*(pool(junction,vec2(-5.8,-4.36),vec2(4.5))+pool(junction,vec2(5.8,4.36),vec2(4.3)));
+        light+=vec3(.69,.22,.057)*pool(lantern,vec2(11.4,-11.5),vec2(8.2));
+        light+=vec3(.46,.09,.035)*pool(lantern,vec2(0.,14.),vec2(6.,6.7));
+        light+=vec3(.055,.35,.44)*pool(lantern,vec2(-7.2,-10.),vec2(2.,5.));
         light+=vec3(.72,.45,.16)*pool(p,vec2(12.6,-7.74),vec2(6.,1.75));
         light+=vec3(.17,.42,.35)*pool(p,vec2(7.64,-11.),vec2(2.,6.2));
         for(float side=-1.;side<2.;side+=2.){
@@ -127,8 +133,12 @@ export function rainwater(w: World, hdr: T.TextureDataType) {
     patch.position.set(x, h, z);
     pavement.add(patch);
   }
-  pave(0, 0, 190, 190, 0);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) pave(sx * 26, sz * 26, 42.4, 42.4, curb);
+  pave(0, lanternZ / 2, 190, 190 - lanternZ, 0);
+  for (const x of [-26, 26]) {
+    pave(x, 26, 42.4, 42.4, curb);
+    pave(x, lanternZ / 2, 42.4, -lanternZ - 9.6, curb);
+    pave(x, lanternZ - 26, 42.4, 42.4, curb);
+  }
   w.scene.add(pavement);
   let last = -1;
   return (renderer: T.WebGLRenderer, camera: T.PerspectiveCamera, time: number, fast: boolean) => {

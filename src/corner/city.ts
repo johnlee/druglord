@@ -1,5 +1,16 @@
 import * as T from "three";
-import { type World, group, paint, print, luminous, quarter, lamp, curb, random } from "./world";
+import {
+  type World,
+  group,
+  paint,
+  print,
+  luminous,
+  quarter,
+  lamp,
+  curb,
+  random,
+  lanternZ,
+} from "./world";
 import { label } from "./deli";
 import { localShop, storefronts, type Shop } from "./fronts";
 
@@ -113,7 +124,7 @@ function blade(w: World, parent: T.Group, text: string, color: string, y: number
     w.panel(sign, 0, 0, 0.201 * signZ, 1.26, h, material).rotation.y = signZ > 0 ? 0 : Math.PI;
 }
 
-function groundFloor(w: World, face: T.Group, width: number, name: Shop, color: string, order: number) {
+function groundFloor(w: World, face: T.Group, width: number, name: Shop, color: string) {
   const length = width - 0.56;
   const center = width / 2;
   localShop(w, face, name);
@@ -137,7 +148,7 @@ function groundFloor(w: World, face: T.Group, width: number, name: Shop, color: 
   w.box(face, center, 3.12, 0.69, length, 0.037, 0.08, luminous(new T.Color(color).getHex(), 2.9));
   for (let i = 1; i < length; i += 2.4)
     w.box(face, i, 3.09, 0.51, 1.19, 0.045, 0.124, luminous(0xffc390, 2.4));
-  if (order === 1) {
+  if (name === "noodles" || name === "records") {
     const awning = w.box(face, center, 2.79, 0.92, length, 0.065, 1.68, 0x5b1418);
     awning.rotation.x = 0.32;
     w.box(face, center, 2.44, 1.7, length, 0.22, 0.053, 0x451318);
@@ -146,18 +157,24 @@ function groundFloor(w: World, face: T.Group, width: number, name: Shop, color: 
   }
 }
 
-export function buildings(w: World) {
-  const panes = windows();
-  const tenants: Shop[][] = [[], ["noodles", "records"], ["hotel", "cinema"], ["club", "laundry"]];
-  const hues = ["#ff3318", "#ff5b33", "#3ddbf5", "#eb5481"];
-  for (let i = 0; i < 4; i++) {
-    const rot = group(w.build, 0, curb, 0, i * quarter);
+function blockFaces(w: World, panes: T.Material[], centerZ: number) {
+  const north = centerZ === lanternZ;
+  const tenants: Shop[][] = north
+    ? [[], ["diner", "sundaes"], ["books", "books"], ["gallery", "gallery"]]
+    : [[], ["noodles", "records"], ["hotel", "cinema"], ["club", "laundry"]];
+  const hues = north
+    ? ["", "#4cffff", "#ffad44", "#fa56c4"]
+    : ["#ff3318", "#ff5b33", "#3ddbf5", "#eb5481"];
+  const signs = north ? ["", "DINER", "BOOKS", "ART"] : ["DELI", "EATS", "HOTEL", "BAR"];
+  // The northeast corner of Lantern Street has its own open market hall.
+  for (let i = north ? 1 : 0; i < 4; i++) {
+    const rot = group(w.build, 0, curb, centerZ, i * quarter);
     const b = group(rot, 7.6, 0, -7.6);
     const width = 12.2,
       depth = i === 0 ? 9.4 : 12.2;
-    const floors = [5, 4, 7, 3][i],
+    const floors = (north ? [0, 2, 5, 4] : [5, 4, 7, 3])[i],
       top = 4.3 + floors * 3.18;
-    const mat = i % 2 === 0 ? w.brick : w.plaster;
+    const mat = (i % 2 === 0) !== north ? w.brick : w.plaster;
     if (i !== 0) {
       const center = b.localToWorld(new T.Vector3(width / 2, 0, -depth / 2));
       w.block(center.x, center.z, width + 0.37, depth + 0.37);
@@ -174,7 +191,7 @@ export function buildings(w: World) {
       const wall = j ? group(b, 0, 0, -depth, -quarter) : b;
       const length = j ? depth : width;
       const n = Math.floor(length / 2.18);
-      if (i !== 0) groundFloor(w, wall, length, tenants[i][j], hues[i], i);
+      if (i !== 0) groundFloor(w, wall, length, tenants[i][j], hues[i]);
       for (let f = 0; f < floors; f++) {
         for (let k = 0; k < n; k++) {
           const x = ((k + 0.5) * length) / n,
@@ -196,14 +213,21 @@ export function buildings(w: World) {
         w.pole(wall, x, top / 2 + 2.1, 0.19, 0.065, top - 4.1, w.trim);
         for (let y = 4.64; y < top; y += 2.91) w.pole(wall, x, y, 0.19, 0.086, 0.08, iron);
       }
-      if (!j || i === 1) escape(w, wall, length * 0.6, floors);
-      if (!j || i === 2) blade(w, wall, ["DELI", "EATS", "HOTEL", "BAR"][i], hues[i], 7.38, 0.53);
+      const lowDiner = north && i === 1;
+      if (!lowDiner && (!j || i === 1)) escape(w, wall, length * 0.6, floors);
+      if (!j || i === 2) blade(w, wall, signs[i], hues[i], 7.38, 0.53);
     }
     const c = new T.Color(hues[i]);
     const glow = lamp(w.scene, 0, 0, 0, c.getHex(), 27, 8.9);
     glow.position.set(8.05, 5.66, -5.89).applyAxisAngle(new T.Vector3(0, 1, 0), i * quarter);
+    glow.position.z += centerZ;
   }
-  w.solid(w.build, 14, 6, -20.66, 13, 12, 1.12, w.brick);
+}
+export function buildings(w: World) {
+  const panes = windows();
+  blockFaces(w, panes, 0);
+  blockFaces(w, panes, lanternZ);
+  w.solid(w.build, 14, 6, -20.14, 13, 12, 0.24, w.brick);
   for (const z of [-17.22, -19.92]) {
     for (const y of [2.8, 3.2, 3.52])
       w.pole(w.build, 13.62, y, z, 0.079, 12.36, w.trim).rotation.z = quarter;
@@ -242,7 +266,7 @@ function distantFacades(w: World) {
   );
 }
 
-function avenue(w: World, row: T.Group, side: number, i: number, panes: T.Material[]) {
+function avenue(w: World, row: T.Group, side: number, i: number, panes: T.Material[], north = false) {
   const names = [
     "ORCHARD LAUNDRY",
     "PARK   •   24 HRS",
@@ -252,11 +276,15 @@ function avenue(w: World, row: T.Group, side: number, i: number, panes: T.Materi
     "UNION BAKERY",
     "REGENT",
     "GRAND HOTEL",
+    "NORTH STAR",
+    "JUNIPER TAXI",
+    "ALDER MUSIC",
+    "ROSE CAFE",
   ];
   const inks = ["#e88e63", "#8df0f5", "#eecb85", "#db5562"];
-  const id = i * 2 + (side > 0 ? 1 : 0);
+  const id = (north ? 7 + i : i * 2) + (side > 0 ? 1 : 0);
   const wall = group(row, side * 7.59, 0, side > 0 ? -33.3 : -20.32, -side * quarter);
-  w.box(wall, 6.5, 7.94, -7, 13, 15.88, 14, id % 3 === 0 ? w.plaster : w.brick);
+  w.box(wall, 6.5, 7.94, -6.18, 13, 15.88, 12.36, id % 3 === 0 ? w.plaster : w.brick);
   for (const y of [3.56, 15.9]) w.box(wall, 6.5, y, 0.14, 13, 0.24, 0.9, iron);
   for (let j = 0; j < 6; j++) {
     const x = 1.12 + j * 2.15;
@@ -274,7 +302,7 @@ function avenue(w: World, row: T.Group, side: number, i: number, panes: T.Materi
   blade(
     w,
     wall,
-    ["BAR", "P", "BOOKS", "INN", "RX", "BAKE", "FILM", "HOTEL"][id],
+    ["WASH", "P", "BOOKS", "INN", "RX", "BAKE", "FILM", "HOTEL", "STAR", "TAXI", "MUSIC", "CAFE"][id],
     color,
     6.29,
     side > 0 ? 11.8 : 1.21,
@@ -333,8 +361,12 @@ export function skyline(w: World) {
   const facades = distantFacades(w);
   const panes = [...windows(), ...facades];
   for (let i = 0; i < 4; i++) {
-    const row = group(w.build, 0, 0, 0, quarter * i);
+    const row = group(w.build, 0, 0, i === 0 ? lanternZ : 0, quarter * i);
     for (const side of [-1, 1]) avenue(w, row, side, i, panes);
+    if (i === 1 || i === 3) {
+      const extension = group(w.build, 0, 0, lanternZ, i * quarter);
+      for (const side of [-1, 1]) avenue(w, extension, side, i, panes, true);
+    }
     for (let j = -6; j <= 6; j++) {
       const h = 32 + rand() * 52,
         z = -73 + rand() * 16;

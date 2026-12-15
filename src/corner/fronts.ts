@@ -70,10 +70,65 @@ export const storefronts = {
   cinema: "BAY CINEMA",
   club: "BLUE HOUR",
   laundry: "DRY CLEANING",
+  diner: "COMET DINER",
+  sundaes: "MALTS • SUNDAES",
+  books: "ATLAS BOOKS",
+  gallery: "PRISM GALLERY",
 };
 export type Shop = keyof typeof storefronts;
 export function localShop(w: World, face: T.Group, name: Shop) {
-  if (name === "cinema") {
+  if (name === "books") {
+    lobby(w, face, 3, "a13");
+    const shelves = print(
+      paint(1024, 512, (c) => {
+        c.fillStyle = "#261914";
+        c.fillRect(0, 0, 1024, 512);
+        const colors = ["#c3693d", "#38464b", "#7c3230", "#b7a373", "#337375", "#503536"];
+        for (let i = 0; i < 5; i++) {
+          const floor = 99 + i * 102;
+          for (let x = 0; x < 1024; ) {
+            const width = 10 + w.rand() * 26,
+              h = 50 + w.rand() * 40;
+            c.fillStyle = colors[Math.floor(w.rand() * colors.length)];
+            c.fillRect(x, floor - h, width - 2, h);
+            c.fillStyle = "#fff2b472";
+            c.fillRect(x + 2, floor - h + 7, width - 6, 2);
+            c.fillRect(x + 2, floor - 10, width - 6, 3);
+            x += width;
+          }
+        }
+      }),
+      0.83,
+    );
+    for (const x of [2.95, 9.25]) {
+      w.panel(face, x, 1.43, -0.52, 4.11, 2.18, shelves);
+      for (let i = 0; i <= 5; i++) w.box(face, x, 0.34 + 0.437 * i, -0.4, 4.17, 0.052, 0.31, 0x60412b);
+    }
+    w.panel(face, 6.09, 1.82, 0.19, 1.32, 0.43, label("RARE & USED", "#27211c", "#f2c66a", 4, 0.92));
+  } else if (name === "gallery") {
+    lobby(w, face, 4, "a13");
+    for (const [index, id] of ["p18", "p11", "p4", "p39"].entries()) {
+      const x = [1.96, 4.35, 7.88, 10.24][index];
+      w.box(face, x, 1.5, -0.39, 2.1, 2.47, 0.2, 0xdeb68f);
+      w.panel(face, x, 1.53, -0.279, 1.8, 1.8, print(w.assets.maps.get(id)!, 1.06));
+      w.box(face, x, 2.68, -0.21, 0.98, 0.04, 0.16, bulb);
+    }
+  } else if (name === "diner" || name === "sundaes") {
+    lobby(w, face, 3, "a9");
+    for (const x of [2.62, 6.1, 9.58]) {
+      w.box(face, x, 1.02, -0.69, 1.66, 0.075, 0.76, 0xf2cdb0);
+      w.pole(face, x, 0.56, -0.69, 0.065, 0.87, w.trim);
+      for (const side of [-1, 1]) {
+        w.box(face, x + side * 1.14, 0.49, -0.71, 0.62, 0.55, 1.18, 0x9f1f2b);
+        w.box(face, x + side * 1.4, 1.09, -0.71, 0.16, 0.85, 1.18, 0xb32933);
+        w.pole(face, x + side * 0.42, 1.17, -0.66, 0.066, 0.22, 0xe6bc81);
+      }
+      w.pole(face, x, 2.51, -0.64, 0.018, 0.74, dark);
+      w.surface(face, new T.CylinderGeometry(0.14, 0.35, 0.27, 20), x, 2.14, -0.64, bulb);
+    }
+    for (const y of [0.32, 0.47, 2.96])
+      w.box(face, 6.1, y, 0.36, 11.8, 0.041, 0.05, luminous(y === 0.47 ? 0xff2152 : 0x21ede6, 3.3));
+  } else if (name === "cinema") {
     lobby(w, face, 3, "a13");
     const art = [
       feature(w, "p11", "Afterglow", "#ff6049", "A  F I L M  B Y  J O  L E E"),

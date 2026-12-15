@@ -1,5 +1,16 @@
 import * as T from "three";
-import { type World, group, paint, luminous, quarter, lamp, curb } from "./world";
+import {
+  type World,
+  group,
+  paint,
+  luminous,
+  quarter,
+  lamp,
+  curb,
+  crossings,
+  lanternZ,
+  isOuterApproach,
+} from "./world";
 import { label } from "./deli";
 
 const steel = 0x384753,
@@ -32,7 +43,7 @@ function signal(w: World, root: T.Group, go: boolean) {
   }
 }
 
-function intersection(w: World, quadrant: T.Group, i: number) {
+function intersection(w: World, quadrant: T.Group, i: number, crossStreet: string) {
   const pole = group(quadrant, 5.38, curb, -5.37);
   const warm = i % 2 === 1;
   const color = warm ? 0xffad5e : 0xc6ecff;
@@ -89,7 +100,7 @@ function intersection(w: World, quadrant: T.Group, i: number) {
   for (let j = 0; j < 2; j++) {
     const street = group(pole, 0, 3.18 + j * 0.38, 0, j * quarter);
     street.translateZ(0.15);
-    const name = (i + j) % 2 ? "Mercer St" : "Bay St";
+    const name = (i + j) % 2 ? "Mercer St" : crossStreet;
     w.box(street, 0.64, 0, 0, 1.56, 0.32, 0.084, 0xc0c9ad);
     const sign = label(name, "#fdfff2", "#075643", 5, 0.94);
     for (const side of [-1, 1])
@@ -164,11 +175,17 @@ function streetFurniture(w: World) {
     ["open-cardboard-box", 13.61, -19.25, 0.48, 0.13],
     ["open-cardboard-box", 14.62, -19.33, 0.41, -0.43],
     ["open-cardboard-box", 10.36, -19.23, 0.35, 0.21],
+    ["slatted-park-bench", -6.78, lanternZ + 10.31, 0.91, quarter],
+    ["slatted-park-bench", 15.82, lanternZ + 6.62, 0.96, Math.PI],
+    ["metal-street-trash-can", -5.36, lanternZ - 13.04, 1.04, 0.48],
+    ["metal-street-trash-can", 5.35, lanternZ - 9.39, 0.99, -0.26],
+    ["potted-ficus-tree", 6.72, lanternZ + 11.86, 1.67, 1.53],
+    ["potted-ficus-tree", 6.72, lanternZ + 16.89, 1.81, 1.4],
   ];
   for (const [name, x, z, h, yaw] of objects) {
     const { base, dims } = w.model(name, x, z, h, yaw);
     shadow(w, base, dims.x * 0.88, dims.z * 0.88);
-    const turn = Math.abs(yaw) > 1.3;
+    const turn = Math.abs(Math.sin(yaw)) > 0.707;
     const width = name === "potted-ficus-tree" ? 0.74 : turn ? dims.z : dims.x;
     const depth = name === "potted-ficus-tree" ? 0.69 : turn ? dims.x : dims.z;
     w.block(x, z, width, depth);
@@ -313,26 +330,30 @@ function idle(w: World, cashier: boolean) {
 
 export function street(w: World) {
   streetFurniture(w);
-  for (let i = 0; i < 4; i++) {
-    const quadrant = group(w.build, 0, 0, 0, i * quarter);
-    intersection(w, quadrant, i);
-    barricades(w, quadrant, i);
-    for (const [x, z, yaw] of [
-      [4.8, -12.42, 0],
-      [12.42, -4.8, quarter],
-    ]) {
-      const edge = group(quadrant, x, 0, z, yaw);
-      for (let j = -6; j <= 6; j++) {
-        w.box(edge, 0.068, 0.052, j * 1.171, 0.136, 0.128, 1.165, w.plaster);
+  for (const centerZ of crossings) {
+    for (let i = 0; i < 4; i++) {
+      const quadrant = group(w.build, 0, 0, centerZ, i * quarter);
+      intersection(w, quadrant, i, centerZ === lanternZ ? "Lantern St" : "Bay St");
+      if (isOuterApproach(centerZ, i)) barricades(w, quadrant, i);
+      for (const [x, z, yaw] of [
+        [4.8, -12.42, 0],
+        [12.42, -4.8, quarter],
+      ]) {
+        const edge = group(quadrant, x, 0, z, yaw);
+        for (let j = -6; j <= 6; j++) {
+          w.box(edge, 0.068, 0.052, j * 1.166, 0.136, 0.128, 1.16, w.plaster);
+        }
+      }
+      for (const z of [-7.6, -10, -12.4]) {
+        w.pole(quadrant, 5.14, 0.55, z, 0.069, 0.9, steel);
+        w.pole(quadrant, 5.14, 0.92, z, 0.074, 0.068, 0xc5b481);
+        const center = quadrant.localToWorld(new T.Vector3(5.14, 0, z));
+        w.block(center.x, center.z, 0.15, 0.15);
       }
     }
-    for (const z of [-7.6, -10, -12.4]) {
-      w.pole(quadrant, 5.14, 0.55, z, 0.069, 0.9, steel);
-      w.pole(quadrant, 5.14, 0.92, z, 0.074, 0.068, 0xc5b481);
-      const center = quadrant.localToWorld(new T.Vector3(5.14, 0, z));
-      w.block(center.x, center.z, 0.15, 0.15);
-    }
   }
+  grate(w, 2.1, lanternZ - 3.32);
+  grate(w, -2.65, lanternZ + 15.07);
   grate(w, -1.89, -5.86);
   grate(w, 4, -0.08);
   car(w, true);

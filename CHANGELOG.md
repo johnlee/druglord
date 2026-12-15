@@ -1,5 +1,6 @@
 # Midnight on Mercer · Desktop Free Walk
 
+- Doubled the district to 40 × 80 m. Mercer now connects Bay and Lantern Street, with a clock tower, a covered market, a diner, a bookshop and a portrait gallery.
 - Added a standalone midnight intersection with an enterable deli, pedestrian and cashier, parked cars, a narrow alley, rain, wet reflections and spatial sound.
 - Added `npm run corner` to bundle the desktop preview and its assets into one local HTML file.
 
