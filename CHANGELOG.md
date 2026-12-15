@@ -1,3 +1,8 @@
+# Druglord · Global Empire · Market city selector
+
+- Cities above the player's rank appear gray. The selector shows the travel rank beneath the city name, even for unlocked cities.
+- Use ↑ and ↓ with the selector focused to browse prices without moving or advancing the day.
+
 # Druglord · Global Empire · World news
 
 - Shortages and surpluses now favor places the player can reach. Spending several days in one city increases local activity and gives held items a better chance of a shortage.

@@ -286,13 +286,67 @@ test("death is permanent and archived once", async ({ page }) => {
   await button(page, "View retrospective").click();
   await expect(page.getByText(/First Gang encounter/)).toBeVisible();
 });
+test("the Market city list grays out higher ranks even offline and ignores cash", async ({
+  page,
+  context,
+}) => {
+  const g = newGame("market-rank");
+  g.cash = 0;
+  await restore(page, g);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await button(page, "Continue game").click();
+  const list = page.getByLabel("Market city");
+  const toronto = list.locator('option[value="5"]');
+  const la = list.locator('option[value="1"]');
+  await expect(list.locator("option")).toHaveCount(40);
+  await expect(list.locator('[data-locked="true"]')).toHaveCount(32);
+  await expect(toronto).toHaveText("Toronto");
+  await expect(toronto).toHaveCSS("color", "rgb(243, 243, 238)");
+  await expect(la).toHaveText("Los Angeles · Requires Dealer");
+  await expect(la).toHaveCSS("color", "rgb(147, 157, 163)");
+  const rank = page.locator("#market-rank");
+  await expect(rank).toHaveText("Required rank · Street Hustler");
+  for (const width of [1440, 320, 844]) {
+    await page.setViewportSize({ width, height: width === 844 ? 390 : 810 });
+    await list.click();
+    await page.screenshot({ path: "output/market-rank/list-" + width + ".png", animations: "disabled" });
+    await page.keyboard.press("Escape");
+  }
+  await list.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(list).toHaveValue("1");
+  await expect(rank).toHaveText("Required rank · Dealer");
+  await page.keyboard.press("ArrowDown");
+  await expect(list).toHaveValue("2");
+  await expect(rank).toHaveText("Required rank · Distributor");
+  await page.keyboard.press("ArrowUp");
+  await expect(list).toHaveValue("1");
+  await expect(list).toBeFocused();
+  await expect(page.locator("#remote")).toContainText("View only");
+  await expect(button(page, "Max Buy Cocaine")).toBeDisabled();
+  expect(await snapshot(page)).toMatchObject({ cash: 0, day: 1, city: 0, marketView: { city: 1 } });
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 820 });
+    await list.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: "output/market-rank/rank-" + width + ".png", animations: "disabled" });
+  }
+  await list.press("ArrowUp");
+  await expect(list).toHaveValue("0");
+  await expect(page.locator("#remote")).toHaveCount(0);
+});
 test("promotion and organization controls", async ({ page }) => {
   const g = newGame("promotion");
   g.xp = 40;
   await restore(page, g);
   await button(page, "Market").click();
+  const locked = page.getByLabel("Market city").locator('[data-locked="true"]');
+  await expect(locked).toHaveCount(32);
   await button(page, "Buy Cocaine").click();
   await button(page, "Confirm buy").click();
+  await expect(locked).toHaveCount(24);
+  await expect(page.getByLabel("Market city").locator('option[value="1"]')).toHaveText("Los Angeles");
   await button(page, "Organization").first().click();
   await page
     .getByRole("button", { name: /Hire ·/ })

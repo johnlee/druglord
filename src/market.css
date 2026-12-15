@@ -309,6 +309,18 @@
   .toolbar h2 {
     font-size: 1.4375rem;
   }
+  .market-city {
+    width: 10.5rem;
+    max-width: 100%;
+  }
+  #market-rank {
+    margin-top: 4px;
+    font-size: 0.6875rem;
+    color: var(--dim);
+  }
+  #market-rank b {
+    color: var(--white);
+  }
   .select,
   .search,
   .seg {
@@ -328,12 +340,56 @@
   }
   .select svg {
     width: 15px;
+    flex-shrink: 0;
+  }
+  .select svg:last-of-type {
+    margin-left: auto;
   }
   .select select {
     position: absolute;
     inset: 0;
     opacity: 0;
     width: 100%;
+  }
+  .select option {
+    color: var(--white);
+    font-weight: 700;
+  }
+  .select[data-locked="true"],
+  .select option[data-locked="true"] {
+    color: #939da3;
+    font-weight: 550;
+  }
+  /* Keep native keyboard navigation and make the picker match the market. */
+  @supports (appearance: base-select) {
+    .select select,
+    .select select::picker(select) {
+      appearance: base-select;
+    }
+    .select select::picker(select) {
+      width: min(21rem, 94vw);
+      max-height: min(361px, 42dvh);
+      padding: 4px;
+      background: var(--panel);
+      border: 1px solid #425157;
+      border-radius: 8px;
+      box-shadow: 0 12px 30px #0009;
+      overscroll-behavior: contain;
+    }
+    .select option {
+      background: transparent;
+      font-size: 0.8125rem;
+      min-height: 39px;
+      padding: 7px 10px;
+      border-radius: 5px;
+    }
+    .select option:is(:hover, :focus, :checked) {
+      background: #243036;
+      outline-offset: -2px;
+    }
+    .select option::checkmark {
+      color: var(--gold);
+    }
   }
   .select:focus-within {
     outline: 2px solid var(--gold);
@@ -840,6 +896,10 @@
     }
     .toolbar h2 {
       font-size: 1.125rem;
+    }
+    .toolbar .market-city {
+      flex: 1 1 108px;
+      max-width: 11rem;
     }
     .toolbar .select {
       margin-right: auto;

@@ -7,9 +7,10 @@ export function Guide({ g }: { g: Game }) {
         <h2>Your first day</h2>
         <p>
           Choose Market, compare price history and buy a few units. After a day, compare resale with what
-          you paid. Use Held to see inventory. Compare any city or open a news story. Only local trades
-          are available. Quotes change once per day. Charts keep the last 30 days. Tap a name for details
-          and the health reference. All amounts are in US dollars.
+          you paid. Use Held to see inventory. Focus the Market city selector and use ↑ or ↓ to compare
+          prices. Gray cities require a higher rank for travel. Only local trades are available. Quotes
+          change once per day. Charts keep the last 30 days. Tap a name for details and the health
+          reference. All amounts are in US dollars.
         </p>
         <p>
           World news shows shortages that raise prices and cut supply, and surpluses that do the reverse.

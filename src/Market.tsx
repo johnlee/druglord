@@ -552,24 +552,42 @@ export function Market({
   );
   const sorts = (i: number) => patch({ sort: i, asc: i !== sort || !asc });
   const detail = rowData(g, city, selected);
+  const selectCity = (id: number) => patch({ city: id, highlight: -1 });
   const location = (
-    <label className="select flex">
-      <MapPin />
-      {cities[city].name}
-      <ChevronDown />
-      <select
-        aria-label="Market city"
-        value={city}
-        onChange={(e) => patch({ city: +e.target.value, highlight: -1 })}
-      >
-        {cities.map(({ name }, i) => (
-          <option key={name} value={i}>
-            {name}
-            {i === g.city ? " · Here" : ""}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div className="market-city">
+      <label className="select flex" data-locked={remote && cities[city].rank > g.rank}>
+        <MapPin />
+        {cities[city].name}
+        <ChevronDown />
+        <select
+          aria-label="Market city"
+          aria-describedby="market-rank"
+          value={city}
+          onChange={(e) => selectCity(+e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+            if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+            // Leave navigation inside an open picker to the browser.
+            if (CSS.supports("selector(:open)") && e.currentTarget.matches(":open")) return;
+            e.preventDefault();
+            const next = city + (e.key === "ArrowUp" ? -1 : 1);
+            if (cities[next]) selectCity(next);
+          }}
+        >
+          {cities.map(({ name, rank }, i) => {
+            const locked = i !== g.city && rank > g.rank;
+            return (
+              <option key={name} value={i} data-locked={locked}>
+                {name + (i === g.city ? " · Here" : locked ? " · Requires " + ranks[rank] : "")}
+              </option>
+            );
+          })}
+        </select>
+      </label>
+      <small id="market-rank">
+        Required rank · <b>{ranks[cities[city].rank]}</b>
+      </small>
+    </div>
   );
   return (
     <>
