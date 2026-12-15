@@ -2,6 +2,7 @@ import type { Game, Action } from "./types";
 import { balance as b, assets, cities, difficulties, goods, ranks, equipment } from "./data";
 import {
   capacity,
+  canRetire,
   chapter,
   dollars,
   develop,
@@ -31,7 +32,7 @@ import { takeTurn } from "./battle";
 export * from "./battle";
 export * from "./encounter";
 import { incident, resolve } from "./events";
-import { activity, market } from "./markets";
+import { activity, market, maxBuy } from "./markets";
 import { holding, revalue } from "./portfolio";
 export * from "./portfolio";
 export * from "./markets";
@@ -76,6 +77,7 @@ export function newGame(seed: string, difficulty = "Normal", id = seed + "-" + d
     recovery: 0,
     journey: null,
     cooldown: 0,
+    legacyRetirement: false,
     legendary: false,
     report: "",
     heatNote: "No activity yet",
@@ -289,6 +291,7 @@ export function step(g: Game, a: Action) {
     g.encounter &&
     a.type !== "choice" &&
     a.type !== "enterScene" &&
+    a.type !== "enterTiming" &&
     a.type !== "finishScene" &&
     a.type !== "battle"
   )
@@ -324,8 +327,7 @@ export function step(g: Game, a: Action) {
       if (a.city !== undefined && a.city !== g.city) return fail("Remote markets are view-only");
       if (!goods[i]) return fail("Unknown item");
       const total = q * (buy ? g.prices[i] : sellPrice(g, i));
-      if (buy && (g.cash < total || used(g) + q > g.capacity || g.stock[i] < q))
-        return fail("Check cash, stock and capacity");
+      if (buy && q > maxBuy(g, i)) return fail("Check cash, stock and capacity");
       if (!buy && g.inventory[i] < q) return fail("Insufficient holdings");
 
       if (buy && (!g.inventory[i] || g.basis[i] > 0))
@@ -454,14 +456,19 @@ export function step(g: Game, a: Action) {
     case "battle":
       if (!takeTurn(g, a)) return;
       break;
-    case "enterScene":
-      if (g.encounter && !g.encounter.scene && !g.encounter.meter) g.encounter.scene = setup(g);
+    case "enterTiming":
+    case "enterScene": {
+      const e = g.encounter;
+      if (!e || e.scene || e.timed || e.meter) return;
+      if (a.type === "enterTiming") e.timed = true;
+      else e.scene = setup(g);
       return;
+    }
     case "finishScene":
       if (!settleScene(g, a)) return;
       break;
     case "choice":
-      if (!g.encounter || g.encounter.scene || g.encounter.meter) return;
+      if (!g.encounter || g.encounter.scene || g.encounter.timed || g.encounter.meter) return;
       if (!resolve(g, i)) return;
       break;
     case "hospital":
@@ -474,7 +481,7 @@ export function step(g: Game, a: Action) {
       tick(g, a.type);
       break;
     case "retire":
-      if (g.day < b.legendary) return;
+      if (!canRetire(g)) return;
       g.ending = "Retired in luxury";
       g.legendary = false;
       g.message = g.ending;

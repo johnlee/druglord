@@ -1,3 +1,9 @@
+# Druglord · Global Empire · Campaign pacing and encounter choices
+
+- New careers start on Normal. Druglord and Global Empire take roughly 500 active turns. Optional retirement opens at 500 completed turns. Existing saves keep their difficulty, earned ranks, current stock, quotes and earned retirement.
+- Rank increases daily supply. Market explains Max Buy and previews heat for the full order. Splitting orders preserves the daily heat cost.
+- Choose the timing slider on any layout or the 3D shooter on supported desktops. A win pays the displayed reward once. Quick decisions and escapes retain their usual results.
+
 # Druglord · Global Empire · Progression and history
 
 - Full repayments after a day build credit and capacity. Higher tiers also require rank. Druglord requires XP and completed days.

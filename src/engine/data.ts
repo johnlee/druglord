@@ -13,9 +13,8 @@ export const goods =
     "|",
   );
 export const ranks = ["Street Hustler", "Dealer", "Distributor", "Kingpin", "Druglord"];
-export const newGameDifficulties = ["Easy", "Normal", "Hard"];
-// Keep the fourth economic index for existing Extreme careers and JSON imports.
-export const difficulties = [...newGameDifficulties, "Extreme"];
+// Only Normal starts new careers. Preserve all four economic indices for imports.
+export const difficulties = ["Easy", "Normal", "Hard", "Extreme"];
 export const threats = [
   "Local Police",
   "Regional Authorities",
@@ -132,7 +131,7 @@ export const balance = {
   volatility: [0.048, 0.056, 0.062, 0.068],
   risk: [0.7, 1, 1.22],
   progress: [0.85, 1, 1.1, 1.2],
-  xp: [0, 60, 180, 900, 1600],
+  xp: [0, 200, 900, 2250, 4300],
   spread: 0.055,
   spreadAdjustment: [-0.015, 0, 0.012, 0.024],
   news: {
@@ -166,10 +165,19 @@ export const balance = {
   workThreshold: 800,
   visitXP: 5,
   heatTrade: 2,
-  heatLot: 8,
+  stock: [
+    [14, 35],
+    [30, 75],
+    [75, 250],
+    [250, 1000],
+    [1000, 5000],
+  ],
+  heatScale: 0.68,
+  highPressureScale: 1.25,
+  victoryCash: [75, 125, 200, 325, 500],
   crewCapacity: 4,
   vehicleCapacity: 8,
-  turns: [100, 200, 300, 300],
+  turns: [460, 470, 480, 480],
   rankCredit: [6000, 15000, 35000, 75000, 150000],
   trend: {
     slots: 3,
@@ -238,7 +246,10 @@ export const balance = {
   ],
   cooldown: 4,
   rescueCap: 75,
-  legendary: 250,
+  dangerPlateau: 250,
+  retirementTurns: 500,
+  legendaryAfter: 1000,
+  legendaryRescue: 5,
   maxPrison: 5,
 
   gearCost: [0, 150, 300, 450, 650, 950, 1300, 2000, 3000],
@@ -270,9 +281,8 @@ export const chapters: Record<number, string> = {
   175: "The Reigning Empire",
   200: "Untouchable",
   225: "Above the World",
-  250: "Legendary",
-  300: "Living Legend",
+  250: "The Long Run",
+  300: "Staying Power",
   365: "One Year at the Top",
-  500: "Immortal Legacy",
-  1000: "The Eternal Empire",
+  500: "Five Hundred Days",
 };

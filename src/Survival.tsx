@@ -366,7 +366,9 @@ export function Moment({
       ? g.outcome.positive
         ? "win"
         : "loss"
-      : null;
+      : g.legendary && !g.encounter && !g.report
+        ? "win"
+        : null;
   useEffect(() => {
     if (result) cue(result);
   }, [result]);
@@ -376,8 +378,7 @@ export function Moment({
       : !e && !g.report && !g.legendary
   )
     return null;
-  const timed = !desktop || !!e?.meter || !!play;
-  const EncounterView = timed ? Battle : Arena;
+  const timed = !!e?.timed || !!e?.meter || (!!e?.scene && !desktop) || !!play;
   const collector = e?.kind === "collector";
   const story = e && !collector ? options(g) : null;
   const showOutcome = !!g.report && !g.ending && !e;
@@ -416,11 +417,10 @@ export function Moment({
             View retrospective
           </button>
         </>
+      ) : e && timed ? (
+        <Battle key={e.meter?.round ?? 1} {...{ muted, toggleAudio, g, play, commit }} />
       ) : e ? (
-        <EncounterView
-          key={e.meter?.round ?? 1}
-          {...{ muted, toggleAudio, g, run, pending, play, commit }}
-        >
+        <Arena {...{ desktop, muted, toggleAudio, g, run, pending }}>
           {collector ? (
             <Collection g={g} run={run} />
           ) : e && story ? (
@@ -508,7 +508,7 @@ export function Moment({
               </details>
             </>
           ) : null}
-        </EncounterView>
+        </Arena>
       ) : g.report ? (
         <div className="battle-verdict" data-positive={outcome?.positive}>
           <div
@@ -527,10 +527,13 @@ export function Moment({
         </div>
       ) : (
         <>
-          <h1>Legendary</h1>
+          <h1 className="legend-badge">◆ Legendary ◆</h1>
           <p>
-            From New York to day 250. You’ve reached {ranks[g.rank]} and visited {cityCount(g)}. You can
-            retire today or return to Career whenever you’re ready.
+            {g.day - 1} turns. {cityCount(g)}. Tonight the skyline lights up in your honor.
+          </p>
+          <p>
+            Your Second Chance odds permanently gain {b.legendaryRescue} percentage points, up to{" "}
+            {b.rescueCap}%. The cooldown still applies.
           </p>
           <button className="gold full" onClick={() => run({ type: "continue" })}>
             Continue Empire

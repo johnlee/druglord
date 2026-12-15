@@ -1,6 +1,6 @@
 # Saves and migration
 
-New careers offer Easy, Normal and Hard. Existing Extreme saves and JSON imports retain the Extreme label and fourth economic index for pricing, progression and other existing data. Future encounter previews and incident danger use Hard risk. Already committed incidents and saved scenes keep their original values. No save conversion or database upgrade is required.
+New careers start on Normal. Easy and Hard remain playable in older saves. Existing Extreme saves and JSON imports retain the Extreme label and fourth economic index for pricing, progression and other existing data. Future encounter previews and incident danger use Hard risk. Already committed incidents and saved scenes keep their original values. The decoder handles earlier snapshots without changing the database version.
 
 The campaign's `citySince` records the current visit's first day, from 1 through the current day. Travel resets it on arrival, including return trips. Older v3 saves use the most recent matching arrival in Recent activity. With no surviving arrival, single-city saves start the count on day one and multi-city saves start it on the restored day. Migration preserves today's news, stock and quotes. New weights apply at the next market settlement.
 
@@ -45,9 +45,9 @@ Saves retain numeric balances, contracted wages, quote history and any fare alre
 
 ### Timed encounters within campaign v3
 
-A new encounter has no saved mode until a player enters the street or completes a timed command. After a nonfinal command, `encounter.meter` stores the next round, opponent count, remaining resolve, stamina, intent and last move and message. The next round is 2–8. The command includes the round to prevent repeat submissions. Only completed turns persist. Reloading while the marker moves returns to the beginning of that turn.
+An uncommitted encounter offers both minigames where supported and the existing quick decisions. Selecting the slider persists `encounter.timed = true` for round one before any command. This flag, `meter` and `scene` are mutually exclusive. Selecting 3D persists the scene. After a nonfinal command, `encounter.meter` stores the next round, opponent count, remaining resolve, stamina, intent and last move and message. The next round is 2–8. The command includes the round to prevent repeat submissions. Only completed turns persist. Reloading while the marker moves returns to the beginning of that turn.
 
-An ongoing timed encounter keeps its mode across screen changes and offline reloads. On a phone or tablet, an older street setup opens with the meter, honoring the saved opponent count and remaining resolve fraction. The first completed command replaces the street setup. A save cannot hold both a scene and a meter. The opening quick decisions stay closed after either mode has begun.
+An ongoing timed encounter keeps its mode across screen changes and offline reloads. On an unsupported device a saved street setup opens with the meter, honoring the saved opponent count and remaining resolve fraction. The first completed command replaces the street setup. A save cannot hold both a scene and a meter. The opening quick decisions stay closed after either mode has begun. Victory pays for the mode that resolves the encounter, including the lower slider amount on fallback. Cash, activity, report and removal of the pending encounter share one autosave. Reopening the report or retrying the save never replays settlement.
 
 ### Desktop encounter scenes within campaign v3
 
@@ -58,6 +58,8 @@ The opening has no scene yet. Entering creates a validated snapshot with campaig
 Version 0–2 campaigns still pass through the existing upgrades. Earlier pending decisions reopen as decisions. A legacy version 3 battle saved with top-level `round` and `battle` fields carries its saved original group count and remaining resolve fraction into the scene. Multiply the count by that fraction, retain the whole opponents and give the last partial opponent proportional health rounded up. The old limit was 36 + 10 per opponent + floor(danger / 3), with the danger term capped at 32. This uses the original count even when later random draws changed the cursor. Committed injuries, loss notes and balances stand. Stamina, intent and commands are discarded. Resolved reports stay resolved.
 
 ### Progression and calendars within campaign v3
+
+Completed turns equal `day - 1`. New snapshots carry `legacyRetirement: false`. When loading an earlier save without the field, day 250 or later grants permanent eligibility. Everyone else qualifies on day 501. Earlier day-250 chapters are retained as “Day 250” so they cannot activate the later reward. The one-time hidden milestone in `milestones` activates its perk, while `legendary` only indicates a pending celebration. The decoder also checks active older saves already past the threshold. Acknowledgment clears the celebration and keeps the earned perk.
 
 The first positive draw on a balance sets `borrowedDay`. Full settlement clears it and increments `repayments` once if the day has changed, including collector settlement. Partial payments leave the date intact. Rank and repayments determine capacity and credit. Ranks already earned remain in place. Old saves with no loan provenance preserve balances but start with zero confirmed repayments and no qualifying draw. A previously full Druglord may retain the two units above the new starting base. Purchases still require free space.
 

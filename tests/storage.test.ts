@@ -4,7 +4,7 @@ import { decode, list, save, erase, hall } from "../src/storage";
 import { newGame, act, incident } from "../src/engine";
 it("isolates archives from slots and deduplicates reloads", async () => {
   const g = newGame("test");
-  g.day = 250;
+  g.day = 501;
   await save(g, "Slot 1");
   const ended = act(g, { type: "retire" });
   await save(ended);

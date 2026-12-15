@@ -1528,3 +1528,9 @@ dialog .collection {
 .credit-progress p {
   margin: 0.24rem 0;
 }
+.exchange .order-limit {
+  grid-column: 1 / -1;
+  text-align: left;
+  color: #b5c8cf;
+  line-height: 1.35;
+}

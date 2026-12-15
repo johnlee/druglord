@@ -52,6 +52,9 @@ export const credit = (g: Game) => max(b.rankCredit[g.rank], earned(g).limit);
 export const availableCredit = (g: Game) => max(0, credit(g) - g.debt);
 export const rankXP = (difficulty: number, rank: number) => round(b.xp[rank] * b.progress[difficulty]);
 export const turnsNeeded = (g: Game) => b.turns[diff(g)];
+export const canRetire = (g: Game) => g.legacyRetirement || g.day - 1 >= b.retirementTurns;
+export const victoryCash = (g: Pick<Game, "rank">, mode: "timing" | "street") =>
+  b.victoryCash[g.rank] * (mode === "street" ? 2 : 1);
 export function finalProgress(g: Game) {
   const goal = rankXP(diff(g), 4),
     turns = turnsNeeded(g);
@@ -147,12 +150,10 @@ export function preview(g: Game, action = "advance", days = 1, heat = g.heat, el
   };
 }
 export function tradeHeat(g: Game, q: number) {
-  return clamp(
-    g.heat +
-      (g.traded ? 0 : b.heatTrade) +
-      (1 + floor(cities[g.city].pressure / 4)) *
-        (floor((g.volume + q) / b.heatLot) - floor(g.volume / b.heatLot)),
-  );
+  // Charge the difference of cumulative totals so split orders telescope exactly.
+  const pressure = cities[g.city].pressure >= 4 ? b.highPressureScale : 1;
+  const cost = (volume: number) => floor(b.heatScale * pressure * Math.sqrt(volume));
+  return clamp(g.heat + (g.traded ? 0 : b.heatTrade) + cost(g.volume + q) - cost(g.volume));
 }
 export function entry(
   g: Game,
@@ -193,7 +194,14 @@ export function chapter(g: Game) {
       chapters[g.day],
       ranks[g.rank] + " · " + cityCount(g) + " visited · " + team(g).length + " employed",
     );
-  if (g.day === b.legendary) g.legendary = true;
+  if (g.day - 1 === b.retirementTurns && !g.legacyRetirement)
+    once(g, "Retirement available", "Continue playing or retire from Career.");
+  unlockLegendary(g);
+}
+export function unlockLegendary(g: Game) {
+  if (g.ending || g.day - 1 <= b.legendaryAfter || g.milestones.includes("Legendary")) return;
+  once(g, "Legendary", "+" + b.legendaryRescue + " percentage points to Second Chance");
+  g.legendary = true;
 }
 export const totalCapacity = (g: Game) =>
   earned(g).base + b.crewCapacity * team(g).length + (g.assets[0] ? b.vehicleCapacity : 0);

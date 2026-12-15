@@ -193,7 +193,13 @@ export function turnEffects(g: Game, move: Command, ally?: string, marks: number
 
 export function takeTurn(g: Game, a: Extract<Action, { type: "battle" }>) {
   const e = g.encounter;
-  if (!e || (e.meter?.round ?? 1) !== a.round || !commands.includes(a.move)) return false;
+  if (
+    !e ||
+    !(e.timed || e.meter || e.scene) ||
+    (e.meter?.round ?? 1) !== a.round ||
+    !commands.includes(a.move)
+  )
+    return false;
   const v = battleView(g, a.ally);
   const { move, marks = [] } = a;
   if (!Array.isArray(marks) || !marks.every((n) => Number.isInteger(n) && n >= 0 && n <= 1000))
@@ -240,8 +246,14 @@ export function takeTurn(g: Game, a: Extract<Action, { type: "battle" }>) {
         : g.health
           ? " · Out of rounds"
           : " · Defeated";
-    return resolve(g, 1, { success, escaped, result: "Round " + v.round + " · " + last + verdict });
+    return resolve(g, 1, {
+      mode: "timing",
+      success,
+      escaped,
+      result: "Round " + v.round + " · " + last + verdict,
+    });
   }
+  delete e.timed;
   delete e.scene;
   e.meter = {
     round: v.round + 1,

@@ -2,7 +2,7 @@
 
 Start solo in New York. Trade, hire, upgrade and bank within a day. Next day, Rest, Hospital or Travel settle one day. Transit is protected until arrival. Hospital and mandatory recovery days suppress police and gang draws. Rest trades a day for extra cooling and healing, with the remaining risk visible. An encounter pauses the clock until the encounter is resolved.
 
-Each promotion expands health, staffing and the map. Repayment milestones increase base capacity, with rank gates after tier five. Global Empire requires Druglord and an established team. Chapters describe actual progress and never impose deadlines. Death or confirmed retirement from day 250 closes the biography. Friction comes from payroll, falling prices, heat and injuries. A free recovery day and paid work allow a fresh start after insolvency.
+Each promotion expands health, staffing and the map. Repayment milestones increase base capacity, with rank gates after tier five. Global Empire requires Druglord and an established team. Chapters describe actual progress and never impose deadlines. Death or confirmed retirement closes the biography. Retirement becomes optional after 500 completed turns. Older saves keep any retirement eligibility already earned. Friction comes from payroll, falling prices, heat and injuries. A free recovery day and paid work allow a fresh start after insolvency.
 
 The [economic estimates](ECONOMIC_SOURCES.md) use published benchmarks. Trading quotes, equipment scores and injuries are fictional. Public health articles stay separate and freely accessible.
 
@@ -10,7 +10,7 @@ The [economic estimates](ECONOMIC_SOURCES.md) use published benchmarks. Trading 
 
 The banner and financial strip always describe the player's location. Each market has a daily quote for every commodity. Orders alter cash, heat, supply and units held. The same price stays in effect until settlement. Compare cities for free and use a story to inspect its affected row. The selector grays out cities above the current rank and labels the required rank under the selected city. Cash and fares do not affect these colors. With the selector focused and closed, ↑ and ↓ immediately change the comparison. When open, use the arrow keys and Enter. All cities remain selectable. News shows change since onset, while the daily column compares consecutive days. On day one a story compares the affected quote with that day's unmodified baseline. An opening quote has no daily change.
 
-Buy and resale prices use the current difficulty spread. The average acquisition cost weights each purchase by units and follows the player between cities. Selling preserves the average of the remaining units. Potential gain uses the full quantity at the selected city's resale value. Max Buy respects money, capacity and stock. An inline confirmation previews the exact order. A separate Next day confirmation settles travel, care, work or ordinary play.
+Buy and resale prices use the current difficulty spread. The average acquisition cost weights each purchase by units and follows the player between cities. Selling preserves the average of the remaining units. Potential gain uses the full quantity at the selected city's resale value. Daily stock ranges grow with rank. Max Buy reports the smallest of affordable units, free space and stock, including ties. Heat depends on cumulative daily volume across all products. An inline confirmation previews the exact order. A separate Next day confirmation settles travel, care, work or ordinary play.
 
 Each city maintains three trends on distinct randomly chosen goods, even while unvisited. Each runs for 14–28 priced days with equal odds of either direction. On 80% of days the ordinary variation draw uses a quarter-width window sliding from one end of the range to the other. The remaining days use the whole range. Prices never compound.
 
@@ -32,7 +32,7 @@ World events run independently of personal incidents. The opening offers payment
 
 ## Encounter modes
 
-Phones and tablets use timed turns in either orientation. A desktop with a fine pointer, hover and a viewport at least 1024 × 600 can enter the 3D street. Smaller windows and touch-only devices use the meter. The city, day, crew, and career are shared. Quick decisions are available at the opening.
+Every layout offers the timing slider. The 3D street requires a desktop with WebGL 2, a fine pointer, hover and a viewport at least 1024 × 600. Other layouts explain why 3D is disabled. Both games display their victory rewards up front. The disabled third option reserves the highest tier. It cannot enter play or award cash. The city, day, crew, and career are shared. Quick decisions are available at the opening.
 
 **Timed turns** — Strike hits on green, with maximum damage on gold. Run needs two green taps in three attempts. Failed collector escapes narrow the target until the debt is cleared. Recover restores health and stamina. An active crew member can assist and take the counter. Repeating Strike or Crew assist increases the counter by 50%. Empty resolve or escape within eight rounds. Easy travel rivals have 20 to 36 resolve based on rank.
 
@@ -40,7 +40,7 @@ The third, fourth and subsequent arrivals within seven days add 4, 6 and 8 perce
 
 ### Desktop street
 
-Police, rivals and collectors pause the day. Take an opening option or choose **Enter city block**. Every city shares an 80 × 80 m district in the rain at midnight. Start at Mercer and Bay. Reach the green exit at Starlight Pier or clear all opponents. The minimap shows the streets and the exit. The arrow and distance point directly to the exit, even across a building.
+Police, rivals and collectors pause the day. Take an opening option or choose **3D shooter**. Every city shares an 80 × 80 m district in the rain at midnight. Start at Mercer and Bay. Reach the green exit at Starlight Pier or clear all opponents. The minimap shows the streets and the exit. The arrow and distance point directly to the exit, even across a building.
 
 Each encounter has one to five opponents from the current group. Each collector stage adds one opponent up to five. You can enter solo or with up to 15 active hires. Cyan labels identify crew. Friendly fire is off. Crew health changes last for the encounter. Opening decisions can still have lasting staff consequences. The nine equipment tiers retain their existing costs and bonuses.
 
@@ -48,7 +48,7 @@ Use WASD to move, mouse or arrows to look, Shift to sprint and Space to jump. Cl
 
 After five seconds without damage, the player recovers five HP per second up to 60% of maximum health. Health on return to the campaign cannot exceed entry health. Unfinished North Pier saves retain their original layout, single heal and injury rules.
 
-Victory and escape settle as successes. Confirming concession counts as a loss. Incapacitation checks Second Chance and can lead to recovery or a permanent career ending. A collector outcome leaves unpaid principal and advances the collection schedule. Continue dismisses the verdict. The detailed result stays in Career.
+Victory and escape settle as successes. Only a victory pays a bonus. The shooter pays twice the slider amount for the same rank. Confirming concession counts as a loss. Incapacitation checks Second Chance and can lead to recovery or a permanent career ending. A collector outcome leaves unpaid principal and advances the collection schedule. Continue dismisses the verdict. The detailed result stays in Career.
 
 ## Unpaid debt
 

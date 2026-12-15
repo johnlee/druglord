@@ -25,15 +25,16 @@ export const usualPrice = (city: number, id: number) => reference[offset(city, i
 export const quoteHistory = (g: Game, city: number, i: number) =>
   g.history.map((day) => day[offset(city, i)]).filter(Boolean);
 export const live = (g: Game) => g.events.filter((e) => e.start + e.duration > g.day);
-export const maxBuy = (g: Game, i: number) =>
-  Math.max(
-    0,
-    Math.min(
-      g.stock[i],
-      g.capacity - g.inventory.reduce((s, q) => s + q, 0),
-      Math.floor(g.cash / g.prices[i]),
-    ),
-  );
+export function buyLimits(g: Game, i: number) {
+  const limits = {
+    cash: Math.floor(g.cash / g.prices[i]),
+    space: Math.max(0, g.capacity - g.inventory.reduce((s, q) => s + q, 0)),
+    stock: g.stock[i],
+  };
+  const max = Math.min(limits.cash, limits.space, limits.stock);
+  return { ...limits, max };
+}
+export const maxBuy = (g: Game, i: number) => buyLimits(g, i).max;
 export function activity(g: Game, title: string, amount = 0) {
   g.activity.unshift({ day: g.day, title, amount: amount || 0 });
   if (g.activity.length > 100) g.activity.pop();
@@ -451,7 +452,8 @@ export function market(g: Game, migrating = false, origin?: number, audit?: News
       today[index] = ordinary(index, start + draws[index] * b.trend.width);
     }
   }
-  const stock = goods.map(() => 14 + Math.floor(rand(22)));
+  const [low, high] = b.stock[g.rank];
+  const stock = goods.map(() => low + Math.floor(rand(high - low + 1)));
   for (const e of live(g)) {
     const index = offset(e.city, e.good);
     if (e.start === g.day) e.baseline = previous?.[index] || today[index];

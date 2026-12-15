@@ -35,6 +35,7 @@ export type Game = {
   journey: { id: number; remaining: number; cost: number } | null;
   recentArrivals?: number[];
   cooldown: number;
+  legacyRetirement: boolean;
   legendary: boolean;
   report: string;
   outcome?: {
@@ -116,7 +117,7 @@ export type BattleState = {
 };
 export type Action =
   | { type: "battle"; move: Command; round: number; ally?: string; marks?: number[] }
-  | { type: "enterScene" }
+  | { type: "enterScene" | "enterTiming" }
   | {
       type: "finishScene";
       key: string;
@@ -172,6 +173,7 @@ export type NPC = {
 };
 export type Encounter = {
   travelRank?: number;
+  timed?: true;
   meter?: BattleState;
   scene?: Setup;
   kind: "police" | "gang" | "collector";

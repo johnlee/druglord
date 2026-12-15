@@ -4,7 +4,7 @@ import {
   creditTiers,
   difficulties,
   dollars,
-  newGameDifficulties,
+  victoryCash,
   odds,
   rankXP,
   ranks,
@@ -16,7 +16,7 @@ const { news: n, trend: t, incident: r } = b;
 export function Rules({ active }: { active?: string }) {
   const [open, set] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  const modes = active === "Extreme" ? difficulties : newGameDifficulties;
+  const modes = difficulties.filter((d) => d === "Normal" || d === active);
   function compare(label: string, rows: [string, (i: number) => string | number][]) {
     return (
       <table>
@@ -34,9 +34,9 @@ export function Rules({ active }: { active?: string }) {
           {rows.map(([name, value]) => (
             <tr key={name}>
               <th scope="row">{name}</th>
-              {modes.map((d, i) => (
+              {modes.map((d) => (
                 <td key={d} className={d === active ? "current" : ""}>
-                  {value(i)}
+                  {value(difficulties.indexOf(d))}
                 </td>
               ))}
             </tr>
@@ -62,9 +62,13 @@ export function Rules({ active }: { active?: string }) {
             {active && (
               <small>
                 Current career · {active}
-                {active === "Extreme" ? " (legacy)" : ""}
+                {active !== "Normal" ? " (legacy)" : ""}
               </small>
             )}
+            <p>
+              New careers start on Normal. Older careers keep their difficulty and any retirement option
+              already earned. Retirement opens after {b.retirementTurns} completed turns.
+            </p>
             <h3>World news</h3>
             {compare("Try a trade", [
               ["Match surplus", (i) => pct(n.matchChance[i])],
@@ -166,6 +170,31 @@ export function Rules({ active }: { active?: string }) {
               order are {b.rankCredit.map(dollars).join(", ")}. Credit increases add no cash. Each
               employee adds {b.crewCapacity} units and a vehicle adds {b.vehicleCapacity}.
             </p>
+            <h3>Daily stock and win bonuses</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Stock</th>
+                  <th>Slider</th>
+                  <th>3D</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ranks.map((name, i) => (
+                  <tr key={name}>
+                    <th scope="row">{name}</th>
+                    <td>{b.stock[i].join("–")}</td>
+                    <td>{dollars(b.victoryCash[i])}</td>
+                    <td>{dollars(victoryCash({ rank: i }, "street"))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p>
+              Stock is per product before news effects. Each victory pays once. Escape, defeat and quick
+              decisions pay no bonus.
+            </p>
             <h3>Encounters</h3>
             <p>
               Police / rival percentages share one roll before daily cooling. Hospital visits, custody,
@@ -176,16 +205,17 @@ export function Rules({ active }: { active?: string }) {
               b.danger.map((_, k) => [
                 k === 5 ? "100" : k * 20 + "–" + (k * 20 + 19),
                 (i) => {
-                  const o = odds(k * 20, modes[i]);
+                  const o = odds(k * 20, difficulties[i]);
                   return o.police + " / " + o.gang;
                 },
               ]),
             )}
             <p>
-              Trading adds {b.heatTrade} heat once daily plus 1 or 2 per {b.heatLot} units depending on
-              city pressure. Rest removes {b.restCooling} before the roll. Daily cooling removes{" "}
-              {b.cooling} afterward. Rank improves negotiation and scales travel rivals. It leaves the
-              ordinary roll unchanged.
+              Trading adds {b.heatTrade} heat once daily plus {b.heatScale} times the square root of
+              total units bought and sold that day. High pressure cities multiply the volume charge by{" "}
+              {b.highPressureScale} before rounding down. Splitting orders costs the same heat. Rest
+              removes {b.restCooling} before the roll. Daily cooling removes {b.cooling} afterward. Rank
+              improves negotiation and scales travel rivals. It leaves the ordinary roll unchanged.
             </p>
             <p>
               Completed arrivals in {r.travelWindow} days add {r.travelBonus.slice(2).join(", then ")}{" "}

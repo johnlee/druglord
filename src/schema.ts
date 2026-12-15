@@ -1,6 +1,7 @@
 import {
   newGame,
   totalCapacity,
+  unlockLegendary,
   goods,
   commands,
   roundLimit,
@@ -118,6 +119,9 @@ export function valid(g: Game) {
     (g.interestRemainder !== undefined &&
       (!integer(g.interestRemainder, interestDivisor - 1) || (!g.debt && g.interestRemainder > 0))) ||
     g.day < 1 ||
+    (g.legacyRetirement && g.day < 250) ||
+    (g.legendary && !g.milestones.includes("Legendary")) ||
+    (g.milestones.includes("Legendary") && g.day - 1 <= b.legendaryAfter) ||
     !integer(g.health, maxHealth(g)) ||
     !integer(g.heat, 100) ||
     (!g.ending && !g.health)
@@ -258,6 +262,7 @@ export function valid(g: Game) {
         (e.kind !== "gang" || !integer(e.travelRank, g.rank) || e.danger !== 5 + e.travelRank)) ||
       (e.kind === "collector" && (!schedule || schedule.due > g.day)) ||
       !integer(e.danger) ||
+      (e.timed !== undefined && (e.timed !== true || e.scene !== undefined || e.meter !== undefined)) ||
       "battle" in e ||
       "round" in e ||
       (e.meter !== undefined &&
@@ -377,7 +382,6 @@ function migrate(old: Legacy) {
   g.stats.power = strength(g);
   g.stats.best = position(g.stats.power);
   g.stats.hires = team(g).length;
-  g.legendary = g.day >= b.legendary && !g.ending;
   return g;
 }
 function upgrade(g: Game) {
@@ -482,6 +486,17 @@ export function decode(input: unknown): Game {
   ) {
     game = { ...game, repayments: 0, visits: cities.map(() => 0), trends: [], rested: [] };
     game.capacity = totalCapacity(game);
+  }
+  if (raw.version < 3 || game.legacyRetirement === undefined) {
+    game = structuredClone(game);
+    game.legacyRetirement = game.day >= 250;
+    game.legendary = false;
+    // The former day-250 chapter did not award the new perk.
+    const rename = (s: string) => (s === "Legendary" ? "Day 250" : s);
+    game.milestones = game.milestones.map(rename);
+    for (const event of game.timeline) event.title = rename(event.title);
+    if (!valid(game)) throw Error("Invalid save");
+    unlockLegendary(game);
   }
   if (!valid(game)) throw Error("Invalid save");
   if ("fx" in raw || "fx" in game) {

@@ -1,5 +1,15 @@
 import { useState, useEffect, useRef, type ReactNode, type PointerEvent } from "react";
-import { cities, ranks, pulses, setup, options, type Game, type Action } from "../engine";
+import {
+  cities,
+  ranks,
+  pulses,
+  setup,
+  options,
+  victoryCash,
+  dollars,
+  type Game,
+  type Action,
+} from "../engine";
 import { cue, pauseScore } from "../sound";
 import { blocks, simulation, type Sim, type Finish } from "./sim";
 import type { Session } from "../corner/session";
@@ -9,6 +19,7 @@ type Mode = "loading" | "ready" | "playing" | "paused" | "error";
 export function Arena({
   g,
   run,
+  desktop = true,
   children,
   muted,
   toggleAudio,
@@ -17,6 +28,7 @@ export function Arena({
 }: {
   g: Game;
   run: (a: Action) => void;
+  desktop?: boolean;
   children: ReactNode;
   muted: boolean;
   toggleAudio: () => void;
@@ -264,9 +276,27 @@ export function Arena({
         <p>
           {info.enemies.length} opposing · {info.allies.length} crew · {pulses[info.tier].name}
         </p>
-        <button disabled={pending} className="gold full" onClick={() => run({ type: "enterScene" })}>
-          Enter city block
-        </button>
+        <div className="encounter-modes" role="group" aria-label="Choose a minigame">
+          <button disabled={pending} onClick={() => run({ type: "enterTiming" })}>
+            <strong>Timing slider</strong>
+            <b>+{dollars(victoryCash(g, "timing"))}</b>
+            <small>Easy · Tap the moving marker</small>
+          </button>
+          <button disabled={pending || !desktop} onClick={() => run({ type: "enterScene" })}>
+            <strong>3D shooter</strong>
+            <b>+{dollars(victoryCash(g, "street"))}</b>
+            <small>
+              {desktop
+                ? "Harder · Enter the city block"
+                : "Needs WebGL 2, desktop pointer and 1024 × 600"}
+            </small>
+          </button>
+          <button disabled>
+            <strong>Coming soon</strong>
+            <small>Highest reward tier</small>
+          </button>
+        </div>
+        <small>Win bonuses only. No bonus for escape.</small>
         <details className="battle-quick">
           <summary>
             {e.kind === "police"

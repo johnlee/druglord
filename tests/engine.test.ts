@@ -233,12 +233,9 @@ it("keeps the biography beyond 1,000 days and gates retirement after incidents",
       step(g, { type: "choice", id: 0 });
     }
     if (g.report) step(g, { type: "ack" });
-    if (g.day === 250) {
-      expect(g.legendary).toBe(true);
-      step(g, { type: "continue" });
-    }
-    if ([49, 50, 51, 199, 200, 201, 249, 250, 251, 365, 1000].includes(g.day)) {
-      expect(!!act(g, { type: "retire" }).ending).toBe(g.day >= 250);
+    expect(g.legendary).toBe(false);
+    if ([49, 50, 51, 199, 200, 201, 249, 250, 251, 365, 500, 501, 502, 1000, 1001].includes(g.day)) {
+      expect(!!act(g, { type: "retire" }).ending).toBe(g.day >= 501);
       expect(decode(g)).toEqual(g);
     }
     step(g, { type: "advance" });
@@ -247,7 +244,9 @@ it("keeps the biography beyond 1,000 days and gates retirement after incidents",
     expect(g.timeline.filter((x) => x.day === +day && x.title === title)).toHaveLength(1);
   expect(g.milestones).not.toContain("Global Empire");
   expect(g.ending).toBeNull();
-  expect(maxHealth(g)).toBe(175);
+  expect(g.legendary).toBe(true);
+  expect(g.day).toBe(1002);
+  expect(maxHealth(g)).toBe(125);
   g.encounter = incident(g, "police");
   expect(options(g).chance).toBeGreaterThan(0);
 });
@@ -283,9 +282,9 @@ it("returns detained staff, promotes them and requires both rank and strength", 
   expect(g.timeline.filter((x) => x.title === "Global Empire")).toHaveLength(1);
   expect(g.equipment).toBe(8);
 });
-it("preserves chapter and encounter order at day 250 and the retirement gate", () => {
+it("preserves chapter and encounter order after 1,000 turns and the retirement gate", () => {
   const g = newGame("threshold");
-  g.day = 249;
+  g.day = 1001;
   g.heat = 100;
   let x = act(g, { type: "advance" });
   for (let i = 2; !x.encounter && i < 100; i++) x = act({ ...g, rng: i }, { type: "advance" });

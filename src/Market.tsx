@@ -42,6 +42,7 @@ import {
   sellPrice,
   live,
   maxBuy,
+  buyLimits,
   offset,
   tier,
   tiers,
@@ -317,15 +318,20 @@ function TradingRow({
   const [input, set] = useState("1");
   const { id, price, sell, change, qty, basis, profit } = row;
   const name = goods[id];
+  const limits = buyLimits(g, id);
+  const reasons = (["cash", "space", "stock"] as const)
+    .filter((k) => limits[k] === limits.max)
+    .join(" + ");
   const withFare = destination ? Math.floor((g.cash - destination.cost) / price) : 0;
   const button = (type: Ticket["type"], all: boolean) => {
-    const limit = type === "buy" ? maxBuy(g, id) : qty;
+    const limit = type === "buy" ? limits.max : qty;
     const q = all ? limit : +input;
     const label = type === "buy" ? (all ? "Max Buy" : "Buy") : all ? "Sell All" : "Sell";
     return (
       <button
         aria-label={label + " " + name}
         title={label + " " + name}
+        aria-describedby={!remote && all && type === "buy" ? "limit-" + id : undefined}
         disabled={remote || !Number.isSafeInteger(q) || q < 1 || q > limit}
         onClick={() => stage({ id, type, qty: q })}
       >
@@ -380,6 +386,11 @@ function TradingRow({
           : (profit > 0 ? "+" : profit < 0 ? "−" : "") + average(Math.abs(profit))}
       </div>
       <div className="trade">
+        {!remote && (
+          <small className="order-limit" id={"limit-" + id}>
+            Stock {limits.stock} · Max Buy {limits.max} · Limited by {reasons}
+          </small>
+        )}
         <input
           type="number"
           min={1}
@@ -406,7 +417,14 @@ function TradingRow({
           <span>
             {ticket.type === "buy" ? "Buy" : "Sell"} {ticket.qty} × {name} ·{" "}
             {signed(ticket.qty * (ticket.type === "buy" ? -price : sell))} · Heat {g.heat} →{" "}
-            {tradeHeat(g, ticket.qty)} · Stock {g.stock[id]}
+            {tradeHeat(g, ticket.qty)} · Stock {limits.stock}
+            {ticket.type === "buy" && (
+              <>
+                {" "}
+                · Cash covers {limits.cash} · Free space {limits.space} · Max Buy {limits.max} ({reasons}
+                )
+              </>
+            )}
           </span>
           {destination &&
             ticket.type === "buy" &&

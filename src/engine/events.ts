@@ -19,6 +19,7 @@ import {
   capacity,
   recruit,
   used,
+  victoryCash,
 } from "./core";
 
 const rules = b.incident;
@@ -46,7 +47,7 @@ export function incident(g: Game, kind: Encounter["kind"]): Encounter {
         " · " +
         cities[g.city].name;
   const danger = Math.round(
-    (rules.base[kind] + g.heat * rules.heat + Math.min(g.day, b.legendary) * rules.day) *
+    (rules.base[kind] + g.heat * rules.heat + Math.min(g.day, b.dangerPlateau) * rules.day) *
       encounterRisk(g.difficulty),
   );
   return {
@@ -69,7 +70,13 @@ export function rescue(g: Game) {
   return {
     chance: g.cooldown
       ? 0
-      : Math.min(b.rescueCap, chance + Math.floor(strength(g) / 100) + Math.floor(loyalty / 20)),
+      : Math.min(
+          b.rescueCap,
+          chance +
+            (g.milestones.includes("Legendary") ? b.legendaryRescue : 0) +
+            Math.floor(strength(g) / 100) +
+            Math.floor(loyalty / 20),
+        ),
     hp: Math.ceil((maxHealth(g) * percent) / 100),
   };
 }
@@ -88,7 +95,8 @@ function secondChance(g: Game, e: Encounter) {
   if (g.rank === 4) stories.push("Your private medical team answers the call.");
   if (g.day >= 100) stories.push("Miracle Recovery · The lights come back into focus.");
   if (g.day >= 200) stories.push("Untouchable · You wake to voices in the corridor.");
-  if (g.day >= b.legendary) stories.push("Living Legend · An old friend waits at your bedside.");
+  if (g.milestones.includes("Legendary"))
+    stories.push("Living Legend · An old friend waits at your bedside.");
   const fee = Math.min(g.cash, b.hospital);
   g.cash -= fee;
   e.loss += fee;
@@ -242,7 +250,7 @@ export function collectionOptions(g: Game) {
     ],
   };
 }
-type Outcome = { success: boolean; escaped: boolean; result: string };
+type Outcome = { mode: "timing" | "street"; success: boolean; escaped: boolean; result: string };
 
 function finish(g: Game, e: Encounter, title: string, detail: string, positive: boolean) {
   if (!g.ending) {
@@ -261,6 +269,17 @@ function finish(g: Game, e: Encounter, title: string, detail: string, positive: 
   return true;
 }
 
+// Credit a verified result before the Career entry snapshots net worth.
+function awardVictory(g: Game, e: Encounter, outcome?: Outcome) {
+  if (!outcome?.success || outcome.escaped) return "";
+  const amount = victoryCash(g, outcome.mode);
+  const label = outcome.mode === "street" ? "3D shooter win" : "Timing slider win";
+  g.cash += amount;
+  activity(g, label, amount);
+  e.affected.push(label + " · +" + dollars(amount));
+  return " +" + dollars(amount) + " win bonus.";
+}
+
 function resolveCollector(g: Game, e: Encounter, id: number, outcome?: Outcome) {
   const { choices, wait } = collectionOptions(g);
   const choice = choices[id];
@@ -270,6 +289,7 @@ function resolveCollector(g: Game, e: Encounter, id: number, outcome?: Outcome) 
   g.cash -= cash;
   g.bank -= payment - cash;
   g.debt -= payment;
+  const bonus = awardVictory(g, e, outcome);
   const detail = [
     outcome?.result ?? choice.label,
     ...e.affected.filter((item) => !outcome?.result.includes(item)),
@@ -316,12 +336,15 @@ function resolveCollector(g: Game, e: Encounter, id: number, outcome?: Outcome) 
     g,
     e,
     title,
-    "The collector will be back " + (wait === 1 ? "tomorrow." : "on day " + g.collection.due + "."),
+    "The collector will be back " +
+      (wait === 1 ? "tomorrow." : "on day " + g.collection.due + ".") +
+      bonus,
     outcome?.success ?? g.health >= e.before,
   );
 }
 export function resolve(g: Game, id: number, outcome?: Outcome) {
-  const e = g.encounter!;
+  const e = g.encounter;
+  if (!e) return false;
   if (e.kind === "collector") return resolveCollector(g, e, id, outcome);
   const choice = options(g).choices[id];
   if (!choice?.available) return false;
@@ -337,6 +360,7 @@ export function resolve(g: Game, id: number, outcome?: Outcome) {
     entry(g, "Hired " + hire.name, dollars(fee), "Organization", "p" + hire.portrait);
     capacity(g);
   }
+  const bonus = awardVictory(g, e, outcome);
   const success = outcome?.success ?? random(g) * 100 < chance;
   let result =
     outcome?.result ??
@@ -409,7 +433,8 @@ export function resolve(g: Game, id: number, outcome?: Outcome) {
       g,
       e,
       police && !outcome ? "Case dismissed" : "Victory",
-      police ? "The police call off the search." : "The rivals back down. The street is yours.",
+      (police ? "The police call off the search." : "The rivals back down. The street is yours.") +
+        bonus,
       true,
     );
   const lost = [

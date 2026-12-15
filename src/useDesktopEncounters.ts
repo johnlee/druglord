@@ -23,6 +23,15 @@ function isDesktop() {
   );
 }
 
+let supported: boolean | undefined;
+export function hasWebGL() {
+  if (supported === undefined) {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    supported = !!gl;
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+  return supported;
+}
 export function useDesktopEncounters() {
   return useSyncExternalStore(subscribe, isDesktop);
 }

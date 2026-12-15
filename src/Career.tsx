@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   balance as b,
   type Game,
+  canRetire,
   cityCount,
   team,
   active,
@@ -77,13 +78,20 @@ export function Career({ g, retire }: { g: Game; retire?: () => void }) {
                 : "Highest rank · " + ranks[g.rank]}{" "}
               · {g.xp} XP
             </p>
+            {g.milestones.includes("Legendary") && (
+              <small className="legend-badge">
+                ◆ Legendary · Second Chance +{b.legendaryRescue} points
+              </small>
+            )}
             {!g.ending &&
-              (g.day >= b.legendary ? (
+              (canRetire(g) ? (
                 <button className="gold" onClick={retire}>
                   Retire in Luxury
                 </button>
               ) : (
-                <p>Retirement opens on day 250</p>
+                <p>
+                  Retirement · {g.day - 1}/{b.retirementTurns} turns
+                </p>
               ))}
           </div>
           <section>

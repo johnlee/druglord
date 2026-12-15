@@ -80,8 +80,8 @@ it("carries seven payments through two promotions without depositing cash", () =
   capacity(g);
   for (const [xp, tier] of [
     [0, 5],
-    [60, 6],
-    [180, 7],
+    [200, 6],
+    [900, 7],
   ]) {
     g.xp = xp;
     step(g, { type: "deposit", qty: 1 });
@@ -114,12 +114,12 @@ it("preserves earned ranks, quotes and even 52 legacy units", () => {
 });
 for (const [d, difficulty] of difficulties.entries()) {
   const thresholds = [
-    [51, 153, 765, 1360],
-    [60, 180, 900, 1600],
-    [66, 198, 990, 1760],
-    [72, 216, 1080, 1920],
+    [170, 765, 1913, 3655],
+    [200, 900, 2250, 4300],
+    [220, 990, 2475, 4730],
+    [240, 1080, 2700, 5160],
   ][d];
-  const minimum = [100, 200, 300, 300][d];
+  const minimum = [460, 470, 480, 480][d];
   it(difficulty + " checks both sides of every threshold with turns first", () => {
     for (const [rank, xp] of thresholds.entries()) {
       let g = newGame("xp", difficulty);
@@ -140,7 +140,7 @@ for (const [d, difficulty] of difficulties.entries()) {
     g.rank = 3;
     g.repayments = 10;
     g.cash = 50000;
-    g.xp = 3000;
+    g.xp = 6000;
     capacity(g);
     if (d >= 2) {
       g.day = 201;

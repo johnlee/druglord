@@ -77,6 +77,7 @@ export function settleScene(g: Game, a: Extract<Action, { type: "finishScene" }>
   if (a.hp < g.health) g.stats.injuries++;
   g.health = a.hp;
   return resolve(g, 1, {
+    mode: "street",
     success: a.result === "Victory" || a.result === "Escape",
     escaped: a.result === "Escape",
     result: a.result + " · " + a.hp + " HP",

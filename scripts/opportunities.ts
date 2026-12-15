@@ -1,6 +1,6 @@
 import {
   newGame,
-  newGameDifficulties,
+  difficulties,
   live,
   newsRoute,
   market,
@@ -13,7 +13,7 @@ import {
   options,
 } from "../src/engine";
 const count = Number(process.argv[2] ?? 501);
-for (const difficulty of newGameDifficulties) {
+for (const difficulty of difficulties) {
   const match = [0, 0, 0, 0],
     onward = [0, 0, 0, 0],
     gains = [[], []] as number[][];

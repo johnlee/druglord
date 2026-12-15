@@ -33,7 +33,7 @@ import {
   restricted,
   act,
   cities,
-  newGameDifficulties,
+  difficulties,
   balance,
   type Game,
   type Action,
@@ -51,7 +51,7 @@ import { Encyclopedia } from "./education";
 import { hall, list, save, erase, decode, download } from "./storage";
 import { live } from "./arena/live";
 import { advanceTiming, timingState } from "./Timing";
-import { useDesktopEncounters } from "./useDesktopEncounters";
+import { useDesktopEncounters, hasWebGL } from "./useDesktopEncounters";
 import { tone, audio, sunset } from "./sound";
 const nav = {
   Market: ChartNoAxesCombined,
@@ -73,24 +73,18 @@ function Brand() {
   );
 }
 function Setup({ start }: { start: (g: Game) => void }) {
-  const [diff, setDiff] = useState("Normal"),
-    [seed, setSeed] = useState("");
+  const [seed, setSeed] = useState("");
   return (
     <>
       <h1>New game</h1>
       <section>
-        <p>Start solo. Build your organization, survive encounters and unlock retirement on day 250.</p>{" "}
-        <h2>Difficulty</h2>
-        <div className="actions">
-          {newGameDifficulties.map((d) => (
-            <button key={d} aria-pressed={diff === d} onClick={() => setDiff(d)}>
-              {d}
-            </button>
-          ))}
-        </div>
         <p>
-          Start in New York · {money(balance.cash[newGameDifficulties.indexOf(diff)])} cash ·{" "}
-          {money(balance.debt)} debt
+          Start solo on Normal. Build your organization and survive {balance.retirementTurns} turns to
+          unlock optional retirement.
+        </p>
+        <p>
+          New York · {money(balance.cash[difficulties.indexOf("Normal")])} cash · {money(balance.debt)}{" "}
+          debt
         </p>
         <label>
           World seed
@@ -103,7 +97,7 @@ function Setup({ start }: { start: (g: Game) => void }) {
         </label>
         <button
           className="gold full"
-          onClick={() => start(newGame(seed || crypto.randomUUID(), diff, crypto.randomUUID()))}
+          onClick={() => start(newGame(seed || crypto.randomUUID(), "Normal", crypto.randomUUID()))}
         >
           Begin career <ArrowRight />
         </button>
@@ -120,12 +114,12 @@ function prefs() {
   }
 }
 function App() {
-  const desktop = useDesktopEncounters();
   const [game, put] = useState<Game>(),
     [page, setPage] = useState("Menu"),
     [inPlay, play] = useState(false),
     [index, pick] = useState(-1),
     [drawer, toggle] = useState(false);
+  const desktop = useDesktopEncounters() && (!game?.encounter || hasWebGL());
   const [slots, refresh] = useState<Awaited<ReturnType<typeof list>>>([]),
     [warning, warn] = useState(""),
     [notice, notify] = useState(""),
@@ -221,7 +215,13 @@ function App() {
     if (next.ending === "Retired in luxury") sunset();
     else if (next.encounter && !game.encounter) tone([165, 110]);
     else if (next.rank > game.rank && !next.report) tone([330, 440, 660]);
-    if (!next.encounter && !next.report && !next.ending && !["ack", "continue"].includes(a.type))
+    if (
+      !next.encounter &&
+      !next.report &&
+      !next.ending &&
+      !next.legendary &&
+      !["ack", "continue"].includes(a.type)
+    )
       toast(next.message);
     else notify("");
   }
@@ -282,7 +282,8 @@ function App() {
             ? {
                 ...game,
                 battle:
-                  game.encounter && (!desktop || game.encounter.meter)
+                  game.encounter &&
+                  (game.encounter.timed || game.encounter.meter || (!desktop && game.encounter.scene))
                     ? { ...battleView(game), commands, timing: timingState() }
                     : undefined,
                 arena: live.read?.(),

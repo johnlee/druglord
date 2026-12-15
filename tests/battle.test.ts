@@ -30,6 +30,7 @@ function encounter(kind: Encounter["kind"], size = 0) {
   return g;
 }
 function turn(g: Game, move: Command, ally?: string, marks?: number[]) {
+  if (!g.encounter?.scene && !g.encounter?.meter) step(g, { type: "enterTiming" });
   step(g, {
     type: "battle",
     round: g.encounter!.meter?.round ?? 1,
@@ -186,6 +187,7 @@ it("grades Strike at both edges, including maximum critical damage and misses", 
 });
 it("requires complete timing input only from the player and Run", () => {
   const g = encounter("police", 1);
+  step(g, { type: "enterTiming" });
   const action = { type: "battle", round: 1 } as const;
   for (const marks of [[], [NaN], [1.1], [-1], [1001], [500, 500]]) {
     expect(act(g, { ...action, move: "Strike", marks })).toEqual(g);
@@ -211,6 +213,7 @@ it("the collector shrinks the Run target after each failed attempt through five,
   let g = encounter("collector", 5);
   g.equipment = 8;
   g.encounter!.danger = 10;
+  step(g, { type: "enterTiming" });
   const firstStrike = timingZones(g, "Strike")[0];
   const original = battleView(g).runRadius;
   let previous = original;

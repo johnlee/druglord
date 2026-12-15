@@ -1,0 +1,45 @@
+# Druglord Global Empire — Campaign pacing, market scale and encounter choices
+
+## Assignment
+
+Execute this brief when the user asks in a new session. Read prompt01.txt and progress.md first, then AGENTS.md. Treat earlier prompts as historical context. Keep changes unstaged and uncommitted. Leave publishing and deployment to the user.
+
+## Clarifications from the user
+
+- Aim for roughly 500 completed turns of active play. Other stats can affect when Druglord and Global Empire are earned. Exceptional careers may reach them a little earlier. Retirement still opens at 500 completed turns for new careers.
+- Legendary should grant both a special celebration and a gameplay bonus.
+- Scale victory payouts by rank. The 3D shooter pays twice the timing slider reward. Escaping pays no bonus.
+
+## 1. Normal-only new careers and longer progression
+
+- New games always start on Normal. Remove the difficulty selector from new-game setup and update the Guide and Settings copy. Existing Easy, Hard and Extreme saves remain playable with their saved difficulty. Preserve earned ranks, inventory, progression and balances.
+- Pace rank and endgame progression so an active career approaches Druglord and the main endgame milestone around 500 completed turns. Use simulations to tune XP gates and the minimum turn requirement. Keep day one at zero completed turns, and count each elapsed travel day. Move new retirement eligibility to 500 completed turns and preserve any retirement option already earned in an existing career.
+- Keep retirement optional and allow the career to continue. Add a hidden Legendary Easter egg that unlocks once per career after the player passes 1,000 completed turns. Keep it out of visible progression lists, hints and achievement previews until earned. Persist it across reloads.
+- Document how the milestones are paced and the simulated spread of outcomes. Keep the economy fictional and deterministic.
+
+## 2. Make larger carrying capacities useful
+
+Use these base daily stock ranges per product in the local market. Apply the existing surplus and shortage effects to that stock. Refresh at the normal market settlement and preserve existing quotes and remaining stock when upgrading a save.
+
+| Rank | Base stock per product |
+| --- | ---: |
+| Street Hustler | 14–35 |
+| Dealer | 30–75 |
+| Distributor | 75–250 |
+| Kingpin | 250–1,000 |
+| Druglord | 1,000–5,000 |
+
+- Rebalance trading heat for the larger orders these ranges allow. Keep high-volume trading meaningfully risky and prevent splitting an order into several purchases from reducing total heat. Keep the engine and order preview consistent.
+- Show available stock and why Max Buy is limited. Account for remaining cash, free inventory space and available stock. Keep the order preview and engine enforcement in sync.
+- Simulate stock, heat and profits at each rank. Check the new Normal campaign and legacy difficulties. Verify that increasing capacity is useful and that faster trading profits do not undermine the longer campaign.
+
+## 3. Let the player choose an encounter minigame
+
+- When an encounter offers a minigame, show a selector before play. The original timing slider is available on every supported layout, including devices that can run the 3D shooter. Offer the 3D shooter on supported devices. On unsupported devices, keep its option disabled with a short explanation.
+- Show a third, disabled option labeled “Coming soon”. Reserve the highest reward tier for it. Prompt08 will specify and implement the third game. The placeholder cannot start a game or award anything.
+- Show the win reward for each playable option before selection. The timing slider is the easiest and pays the smallest reward. The 3D shooter pays more. Choose modest, deterministic payouts, test them against the economy and document the amounts. Winning awards the chosen mode's payout once. Preserve the existing settlement rules for escape, defeat and quick decisions.
+- Preserve the existing timing slider, 3D controls and quick decisions. Once a minigame starts, save its mode and resume it after reload. Previously started encounters resume in their saved mode using the existing device fallback where needed. Switching devices or reloading cannot reroll outcomes or award a second payout.
+
+## 4. Verification
+
+Run npm test, npm run lint, npm run build and npm run e2e. Check desktop, mobile and offline restores. Cover new-game setup and older saves, the 500-turn and 1,000-turn boundaries, every stock range, Max Buy limits, heat across split orders, both playable modes, disabled options and one-time payouts. Update the relevant docs and progress.md. Report simulation and validation results.

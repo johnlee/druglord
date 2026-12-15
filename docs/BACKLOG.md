@@ -5,3 +5,4 @@
 - Check long careers against real browser quotas. The timeline grows with meaningful activity. Saves assume one active tab per origin. Earlier saves cannot supply missing historical totals. See DATA_MODEL.
 - Review medical sources periodically and seek independent clinical review before public distribution. Some emerging substances have limited evidence.
 - City images are atmospheric illustrations and may appear soft on large screens. The 45 portraits are unique among living contacts. A replacement may resemble a past memorial portrait.
+- Playtest the 500-turn pacing, especially long stretches between higher ranks and the relative difficulty of the two minigames. The active Normal policies both had 100% survival in the Prompt 07 benchmark.

@@ -1,23 +1,58 @@
 # Survival balance
 
-See [dollar estimates](ECONOMIC_SOURCES.md) for the economic benchmarks and their limits. See `src/engine/data.ts`. All new careers start with zero debt. Normal starts with $5,000 cash and 50 capacity. Existing careers retain their balances and ranks. Normal XP thresholds are 60, 180, 900 and 1,600. A day earns 2, a first daily trade 6, a new city 5 and a police or gang incident 4. Global Empire requires Druglord and 550 strength. Scores cap at 1,000. Static world benchmarks put 650 in the top ten and 950 at number one.
+See [dollar estimates](ECONOMIC_SOURCES.md) for the economic benchmarks and their limits. See `src/engine/data.ts`. All new careers start with zero debt. Normal starts with $5,000 cash and 50 capacity. Existing careers retain their balances and ranks. Normal XP thresholds are 200, 900, 2,250 and 4,300. A day earns 2, a first daily trade 6, a new city 5 and a police or gang incident 4. Global Empire requires Druglord and 550 strength. Scores cap at 1,000. Static world benchmarks put 650 in the top ten and 950 at number one.
 
 ## Tuning
 
-The Normal spread is 5.5%. Resale rounds down per unit. The first trade adds two heat and each eight units traded adds city pressure. Daily cooling removes four. Rest is free and reduces exposure by another 20 before the draw. Risk uses heat before ordinary cooling so the 100 band remains reachable. Transit rolls only on arrival. Hospital, custody and mandatory recovery suppress the draw. Incident severity rises through day 250. Strength and rank increase clearance odds on a logistic curve. Resilience reduces both injury risk and damage on a setback. Hiring consumes a slot and the joining fee even on success. No choice guarantees clearance.
+The Normal spread is 5.5%. Resale rounds down per unit. The first trade adds two heat. Volume adds the integer part of 0.68 × √(daily units bought and sold), multiplied by 1.25 before rounding in cities with pressure 4 or 5. Each order pays only the difference between the cumulative costs before and after the trade. This holds across products, promotions and reloads. From zero, 5,000 units add 50 or 62 heat. The 100 cap still applies. Daily cooling removes four. Rest is free and reduces exposure by another 20 before the draw. Risk uses heat before ordinary cooling so the 100 band remains reachable. Transit rolls only on arrival. Hospital, custody and mandatory recovery suppress the draw. Incident severity rises through day 250. Strength and rank increase clearance odds on a logistic curve. Resilience reduces both injury risk and damage on a setback. Hiring consumes a slot and the joining fee even on success. No choice guarantees clearance.
 
 Below $800 in liquid funds a workday pays $306. Staff each add four capacity and the vehicle adds eight. Debt can grow beyond the current credit limit. The collector starts after seven days of debt and escalates to daily visits. See [encounters](GAME_DESIGN.md).
 
-## Progression and opportunities · Prompt 06
+## Campaign pacing · 15 December 2026
 
-| Career | Dealer | Distributor | Kingpin | Druglord | Completed days for Druglord |
+| Career | Dealer XP | Distributor XP | Kingpin XP | Druglord XP | Minimum turns |
 |---|---:|---:|---:|---:|---:|
-| Easy | 51 | 153 | 765 | 1,360 | 100 |
-| Normal | 60 | 180 | 900 | 1,600 | 200 |
-| Hard | 66 | 198 | 990 | 1,760 | 300 |
-| Extreme (existing saves) | 72 | 216 | 1,080 | 1,920 | 300 |
+| Normal | 200 | 900 | 2,250 | 4,300 | 470 |
+| Legacy Easy | 170 | 765 | 1,913 | 3,655 | 460 |
+| Legacy Hard | 220 | 990 | 2,475 | 4,730 | 480 |
+| Legacy Extreme | 240 | 1,080 | 2,700 | 5,160 | 480 |
 
-Day one starts at zero turns. Each day of travel counts. XP and repayments accumulate while gated. The top rank requires both XP and turns. Retirement remains optional from day 250.
+Day one starts at zero completed turns. Each elapsed day counts, including both days of longer journeys. XP accumulates while the turn requirement is pending. The turn floor prevents early wealth from bypassing the rank requirement. Retirement opens on day 501 independently of rank. Earlier careers retain earned ranks and retirement rights.
+
+Run `npm run balance -- 200 all builder` and `npm run balance -- 200 all expanded`. Both use career0 through career199 and stop after 650 completed turns or death. They compare today's quotes, develop their teams, rest and use quick decisions. The expanded policy also clears ten aged loans when funds allow and checks heat before buying again. It cools above 65 instead of buying and then checking for 80. That difference in strategy also affects wealth. These runs describe automated play.
+
+| Difficulty | Policy | Reached both / 200 | Druglord and Global Empire turns p10 / median / p90 | Median net worth at 500 among survivors |
+|---|---|---:|---:|---:|
+| Normal | Builder | 200 | 474 / 489 / 504 | $2,518,525 |
+| Normal | Expanded | 200 | 498 / 514 / 528 | $9,764,506 |
+| Easy | Builder | 200 | 460 / 460 / 460 | $3,538,900 |
+| Easy | Expanded | 200 | 460 / 460 / 460 | $18,206,869 |
+| Hard | Builder | 194 | 533 / 550 / 573 | $1,912,438 |
+| Hard | Expanded | 193 | 553 / 572 / 593 | $7,098,538 |
+| Extreme | Builder | 156 | 583 / 605 / 628 | $1,741,709 |
+| Extreme | Expanded | 148 | 609 / 626 / 641 | $6,215,433 |
+
+Both policies had enough strength by promotion, so the milestones coincided among achievers. A solo career still needs a team to earn Global Empire. At 3,850 XP a 30-seed Normal pilot hit the 470-turn floor every time for both policies. At 4,375 XP the expanded policy reached a median of 523. The final 4,300 target puts the two Normal medians on either side of 500. All Normal runs survived. More varied human play is still needed to judge difficulty.
+
+The hidden celebration triggers after 1,000 completed turns, first on day 1,002. It permanently adds five percentage points to Second Chance before the 75% cap. Cooldown still gives zero. Neither encounter danger nor the base rescue curve increases past day 250.
+
+## Stock, volume and rewards
+
+| Rank | Daily units per item before news | Slider win | 3D win | Normal median stock / order / heat | Normal next-day profit p10 / median / p90 |
+|---|---:|---:|---:|---:|---:|
+| Street Hustler | 14–35 | $75 | $150 | 25 / 27 / 5 | −$400 / $40 / $930 |
+| Dealer | 30–75 | $125 | $250 | 53 / 59 / 7 | −$852 / $88 / $1,950 |
+| Distributor | 75–250 | $200 | $400 | 163 / 185 / 11 | −$2,736 / $256 / $6,150 |
+| Kingpin | 250–1,000 | $325 | $650 | 625 / 716 / 20 | −$10,752 / $920 / $23,850 |
+| Druglord | 1,000–5,000 | $500 | $1,000 | 3,003 / 3,437 / 41 | −$52,908 / $4,388 / $116,558 |
+
+Run `node --import tsx scripts/stock.ts` for 250 seeds per rank and difficulty, 5,000 cases. The simulation samples the day-11 local market with ample cash, ten repayments and the indicated rank. It orders the product furthest below its usual local price, checks the preview against settlement and values it at next day's local resale quote before expenses or incident losses. The comparison caps that same order at 50 units. Supply includes news effects. Promotions affect the next stock refresh, leaving outstanding quotes and remaining units intact.
+
+At 50 units the five Normal median profits were $40, $88, $100, $100 and $100. With expanded capacity the median profits by rank were $85, $183, $576, $2,220 and $10,761 on Easy, $16, $35, $91, $318 and $1,340 on Hard and zero across Extreme. Median heat on legacy settings was 5, 7, 11, 20 and 41–42. Larger orders increase exposure in both directions. In the full Normal careers, higher trading profits did not shorten the median time to Druglord.
+
+Only a minigame victory awards cash. The unplayable third tier has no payout code. The balance script totals the displayed shooter rewards on the observed schedules to estimate the effect of paying every encounter as a win without changing decisions. Median amounts through 500 turns were $77,450 for Normal builders and $67,200 for expanded careers, about 3.1% and 0.7% of median net worth. Slider totals are half that. These estimates isolate cash awards and exclude avoided losses or behavior changes.
+
+## Repayment tiers
 
 | Full payments / tier | Minimum rank | Limit | Base units |
 |---:|---|---:|---:|
@@ -35,7 +70,9 @@ Day one starts at zero turns. Each day of travel counts. XP and repayments accum
 
 Rank floors in order are $6,000, $15,000, $35,000, $75,000 and $150,000. Use the higher limit, then subtract outstanding debt with a floor of zero. No automatic cash award. Any positive loan amount qualifies once cleared on a later day. Additional borrowing shares the open balance. Interest and expenses alone earn nothing.
 
-Run `node --import tsx scripts/opportunities.ts` for 501 identical seeds per difficulty. The fixed-wallet calendar alternates New York and Toronto for 30 arrivals to isolate the two rolls. Each eligible arrival uses just one. Legacy Extreme uses Hard odds. The last column counts affordable active matches after pricing, including natural or continuing matches even after a failed roll.
+## Historical opportunity results · Prompt 06
+
+The original `node --import tsx scripts/opportunities.ts` comparison used 501 identical seeds per difficulty. The fixed-wallet calendar alternates New York and Toronto for 30 arrivals to isolate the two rolls. Each eligible arrival uses just one. Legacy Extreme uses Hard odds. The last column counts affordable active matches after pricing, including natural or continuing matches even after a failed roll.
 
 | Difficulty | Check | Target | Passed / eligible | New pairs or destinations | Arrivals with a usable match |
 |---|---|---:|---:|---:|---:|
@@ -54,9 +91,7 @@ A separate career per seed sells holdings when free and chooses the best positiv
 | Normal | $13,183 / $15,027 | $56,316 / $56,852 | 79.9% / 81.5% |
 | Hard | $8,129 / $10,413 | $41,717 / $42,554 | 82.3% / 83.9% |
 
-Direction compares the last five mean quotes with the first five for completed uninterrupted runs on the fixed calendar. Each direction had over 30,000 observations per difficulty. City swings, cycle and noise can overwhelm the bias. A comparison against the preceding revision checked all 1,600 city pairs, city and asset inputs and unchanged balance parameters including starting cash, base prices, spreads, volatility and heat. The stock calculation is unchanged.
-
-**Capacity limits.** Fresh stock is normally 14–35 per item. The largest observed single-item stock after trades in these runs was 79, including resales. Even a generous bound of 23 × 49 fresh units per market is below tier 8. High capacity is mainly useful across multiple days or holdings. At zero heat a 400-unit trade adds 52 or 102 before clamping to 100, while ordinary cooling removes four a day. Stock constrains a single purchase and heat constrains sustained volume.
+Direction compares the last five mean quotes with the first five for completed uninterrupted runs on the fixed calendar. Each direction had over 30,000 observations per difficulty. City swings, cycle and noise can overwhelm the bias. A comparison against the preceding revision checked all 1,600 city pairs, city and asset inputs and unchanged balance parameters including starting cash, base prices, spreads, volatility and heat. That comparison predates the rank-based stock ranges.
 
 ## Earlier matched markets and travel rivals · before Prompt 06
 
@@ -120,7 +155,7 @@ All eight additional leveraged investment runs ended on days 18–21, despite po
 
 ## Earlier career benchmark before local news · 14 December 2026
 
-`npm run balance` covers 3,200 careers. Each row uses career0 through career199. Builder and bold compare today's visible quotes adjusted for travel time, fare and spread, then face tomorrow's unknown prices. Builder rests at high heat or low health and picks the first option if the second could be fatal. Bold always chooses the second option and skips rest. Cautious and solo stress repeated daily liquidation in one city against an internal reference. Cautious rests and chooses the first option. Solo never hires, upgrades or rests. The harness prints wealth percentiles and stage totals for injuries, recovery checks, successful rescues and deaths.
+The older `npm run balance` benchmark covered 3,200 careers. Each row uses career0 through career199. Builder and bold compare today's visible quotes adjusted for travel time, fare and spread, then face tomorrow's unknown prices. Builder rests at high heat or low health and picks the first option if the second could be fatal. Bold always chooses the second option and skips rest. Cautious and solo stress repeated daily liquidation in one city against an internal reference. Cautious rests and chooses the first option. Solo never hires, upgrades or rests. The harness prints wealth percentiles and stage totals for injuries, recovery checks, successful rescues and deaths.
 
 | Difficulty and policy | Survived 50 / 200 / 250 | Empire by 50 | Ever earned | Empire days p10/50/90 | World #1 | Median wealth at 250 |
 |---|---|---:|---:|---|---:|---:|

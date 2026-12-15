@@ -3,6 +3,8 @@ import { test, expect, type Page } from "@playwright/test";
 if (process.env.NATIVE_POINTER) test.use({ channel: "chrome", headless: false });
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).filter({ visible: true });
+const shooter = (page: Page) => page.getByRole("button", { name: /3D shooter/ });
+const slider = (page: Page) => page.getByRole("button", { name: /Timing slider/ });
 async function start(page: Page) {
   page.on("dialog", (d) => d.accept());
   await page.goto("/");
@@ -167,25 +169,18 @@ async function restore(page: Page, game: Game) {
   });
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
 }
-for (const [choice, cash, width] of [
-  ["Easy", 6500, 320],
-  ["Normal", 5000, 1440],
-  ["Hard", 4200, 844],
-] as const)
-  test("New game offers three difficulties and starts " + choice, async ({ page }) => {
+for (const width of [320, 1440, 844])
+  test("New game starts on Normal at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 844 ? 390 : 720 });
     await page.goto("/");
     await button(page, "New game").click();
-    await expect(page.locator("button[aria-pressed]")).toHaveText(["Easy", "Normal", "Hard"]);
-    await expect(button(page, "Normal")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText("Extreme", { exact: true })).toHaveCount(0);
-    await button(page, choice).click();
-    await expect(button(page, choice)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("button[aria-pressed]")).toHaveCount(0);
+    await expect(page.getByText(/Start solo on Normal/)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.screenshot({ path: "output/difficulty/" + width + ".jpg", fullPage: true });
     await button(page, "Begin career").click();
     await expect(button(page, "Next day")).toBeVisible();
-    expect(await snapshot(page)).toMatchObject({ difficulty: choice, cash });
+    expect(await snapshot(page)).toMatchObject({ difficulty: "Normal", cash: 5000 });
   });
 test("an imported Extreme career still resumes offline", async ({ page, context }) => {
   const g = newGame("before-menu-change", "Extreme");
@@ -243,16 +238,28 @@ test("offline mid-encounter restore and one-day release", async ({ page, context
   await expect(page.getByText("Day 2", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "New York" })).toBeVisible();
 });
-test("Legendary continuation, cancelled retirement, archive and new game", async ({ page }) => {
+test("Legendary continuation, cancelled retirement, archive and new game", async ({ page, context }) => {
   const g = newGame("retirement");
-  g.day = 249;
+  g.day = 1001;
   g.prison = 1;
   await restore(page, g);
   await button(page, "Next day").click();
   await resolve(page);
   await expect(page.getByRole("dialog")).toContainText("Legendary");
+  await page.screenshot({ path: "output/prompt07/legendary.png", animations: "disabled" });
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
+  await page.reload();
+  await button(page, "Continue game").click();
   await button(page, "Continue Empire").click();
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
+  await page.reload();
+  await button(page, "Continue game").click();
+  await expect(button(page, "Continue Empire")).toHaveCount(0);
   await button(page, "Career").click();
+  await expect(page.locator(".legend-badge")).toContainText("Second Chance +5");
+  await context.setOffline(false);
   page.once("dialog", (d) => d.dismiss());
   await button(page, "Retire in Luxury").click();
   await expect(button(page, "Next day")).toBeVisible();
@@ -338,7 +345,7 @@ test("the Market city list grays out higher ranks even offline and ignores cash"
 });
 test("promotion and organization controls", async ({ page }) => {
   const g = newGame("promotion");
-  g.xp = 54;
+  g.xp = 194;
   await restore(page, g);
   await button(page, "Market").click();
   const locked = page.getByLabel("Market city").locator('[data-locked="true"]');
@@ -686,7 +693,7 @@ test("collector block, first offline launch, restore and escape", async ({ page,
   await context.setOffline(true);
   await button(page, "Hospital").click();
   await page.locator("dialog .gold").click();
-  await button(page, "Enter city block").click();
+  await shooter(page).click();
   await expect(button(page, "Start")).toBeEnabled({ timeout: 30000 });
   const before = await snapshot(page);
   expect(before.encounter.scene.allies).toHaveLength(1);
@@ -726,6 +733,7 @@ test("collector block, first offline launch, restore and escape", async ({ page,
   const after = await snapshot(page);
   expect(after.day).toBe(before.day);
   expect(after.debt).toBe(before.debt);
+  expect(after.cash).toBe(before.cash);
   expect(after.collection.stage).toBe(1);
   await page.reload();
   await button(page, "Continue game").click();
@@ -748,7 +756,7 @@ test.describe("desktop arena", () => {
       await restore(page, newGame(seed));
       await button(page, "Next day").click();
       await page.locator("dialog .gold").click();
-      await button(page, "Enter city block").click();
+      await shooter(page).click();
       await button(page, "Start").click();
       if (capture)
         await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(true);
@@ -797,7 +805,7 @@ test("unavailable WebGL leaves the encounter unsettled until retry", async ({ pa
     const original = HTMLCanvasElement.prototype.getContext;
     Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
       value: function (...args: unknown[]) {
-        if (args[0] === "webgl2" && !sessionStorage.getItem("retry")) return null;
+        if (args[0] === "webgl2" && sessionStorage.getItem("fail")) return null;
         return Reflect.apply(original, this, args);
       },
     });
@@ -805,10 +813,11 @@ test("unavailable WebGL leaves the encounter unsettled until retry", async ({ pa
   const g = newGame("missing");
   g.encounter = incident(g, "police");
   await restore(page, g);
-  await button(page, "Enter city block").click();
+  await page.evaluate(() => sessionStorage.setItem("fail", "1"));
+  await shooter(page).click();
   await expect(button(page, "Retry")).toBeVisible();
   expect((await snapshot(page)).stats.police).toBe(0);
-  await page.evaluate(() => sessionStorage.setItem("retry", "1"));
+  await page.evaluate(() => sessionStorage.removeItem("fail"));
   await button(page, "Retry").click();
   await button(page, "Start").click();
   await page.keyboard.press("Escape");
@@ -852,8 +861,10 @@ test.describe("mobile meters", () => {
     g.encounter = incident(g, "gang");
     await page.setViewportSize({ width: 1366, height: 1024 });
     await restore(page, g);
+    await expect(shooter(page)).toBeDisabled();
+    await slider(page).tap();
     const start = button(page, "Start Strike");
-    const street = button(page, "Enter city block");
+    const street = shooter(page);
     for (const [width, height] of [
       [1366, 1024],
       [390, 844],
@@ -932,6 +943,7 @@ test.describe("mobile meters", () => {
       g.rng = 12345;
       await page.setViewportSize({ width: 390, height: 844 });
       await restore(page, g);
+      await slider(page).click();
       const battle = page.locator("dialog.battle");
       const roster = battle.locator(".battle-roster button");
       await expect(roster).toHaveCount(count);
@@ -995,6 +1007,7 @@ test.describe("mobile meters", () => {
     g.encounter = incident(g, "gang");
     await page.setViewportSize({ width: 390, height: 844 });
     await restore(page, g);
+    await slider(page).click();
     const dialog = page.locator("dialog.battle");
     const confirm = dialog.locator(".battle-explain button");
     const spam = () =>
@@ -1055,6 +1068,7 @@ test.describe("mobile meters", () => {
     await context.setOffline(true);
     await page.reload();
     await button(page, "Continue game").click();
+    await slider(page).click();
     expect(await read()).toEqual({ loops: 0, effects: 0 });
     await button(page, "Enable battle audio").click();
     await expect.poll(read).toMatchObject({ loops: 1 });
@@ -1075,6 +1089,7 @@ test.describe("mobile meters", () => {
     g.encounter = incident(g, "gang");
     await page.setViewportSize({ width: 390, height: 844 });
     await restore(page, g);
+    await slider(page).click();
     await page.setViewportSize({ width: 320, height: 680 });
     await button(page, "Start Strike").click();
     await expect(page.locator(".timing")).toBeVisible();
@@ -1105,6 +1120,7 @@ test.describe("mobile meters", () => {
     g.collection = { due: 1, stage: 0 };
     g.encounter = incident(g, "collector");
     g.encounter.danger = 10;
+    step(g, { type: "enterTiming" });
     for (let round = 1; round <= 5; round++)
       step(g, { type: "battle", move: "Run", round, marks: [0, 0] });
     await page.setViewportSize({ width: 320, height: 700 });
@@ -1132,15 +1148,16 @@ test("desktop window size gates the street and a committed meter round stays tim
   g.encounter = incident(g, "gang");
   await page.setViewportSize({ width: 1024, height: 600 });
   await restore(page, g);
-  await expect(button(page, "Enter city block")).toBeVisible();
+  await expect(shooter(page)).toBeVisible();
   for (const [width, height] of [
     [1023, 768],
     [1280, 599],
   ]) {
     await page.setViewportSize({ width, height });
-    await expect(button(page, "Start Strike")).toBeVisible();
-    await expect(button(page, "Enter city block")).toHaveCount(0);
+    await expect(slider(page)).toBeEnabled();
+    await expect(shooter(page)).toBeDisabled();
   }
+  await slider(page).click();
   await button(page, "Recover").click();
   await button(page, "Confirm Recover").click();
   await expect(page.locator(".battle-head")).toContainText("Round 2");
@@ -1148,7 +1165,7 @@ test("desktop window size gates the street and a committed meter round stays tim
   await page.reload();
   await button(page, "Continue game").click();
   await expect(page.locator(".battle-head")).toContainText("Round 2");
-  await expect(button(page, "Enter city block")).toHaveCount(0);
+  await expect(shooter(page)).toHaveCount(0);
 });
 
 test("legacy battle victory restores Career once and preserves the original debt offline", async ({
@@ -1176,10 +1193,12 @@ test("legacy battle victory restores Career once and preserves the original debt
   const after = await snapshot(page);
   expect(after.collection).toEqual({ due: 6, stage: 1 });
   expect(after.debt).toBe(550);
+  expect(after.cash).toBe(g.cash + 150);
   await page.reload();
   await button(page, "Continue game").click();
   await expect(page.locator(".battle-result h2")).toHaveText("Victory");
   const restored = await snapshot(page);
+  expect(restored.cash).toBe(after.cash);
   expect(restored.npcs).toEqual(after.npcs);
   expect(restored.collection).toEqual(after.collection);
   await button(page, "Continue").click();
@@ -1192,7 +1211,7 @@ test("incapacitation after cooldown exhaustion archives a single career", async 
   g.cooldown = 2;
   g.encounter = incident(g, "gang");
   await restore(page, g);
-  await button(page, "Enter city block").click();
+  await shooter(page).click();
   await button(page, "Start").click();
   await advance(page, 5000);
   await expect(page.getByRole("dialog")).toContainText("Died");
@@ -1206,7 +1225,7 @@ test("an interrupted verdict write retries without settling twice", async ({ pag
   const g = newGame("retry-verdict");
   g.encounter = incident(g, "police");
   await restore(page, g);
-  await button(page, "Enter city block").click();
+  await shooter(page).click();
   await expect(button(page, "Start")).toBeEnabled({ timeout: 30000 });
   await page.evaluate(() => {
     const original = IDBObjectStore.prototype.put;
@@ -1272,7 +1291,7 @@ test("new career reaches the street from Market and returns to that same career 
   await context.setOffline(true);
   await button(page, "Next day").click();
   await page.locator("dialog .gold").click();
-  await button(page, "Enter city block").click();
+  await shooter(page).click();
   await button(page, "Start").click();
   const scene = await snapshot(page);
   expect(scene.id).toBe(first.id);
@@ -1407,8 +1426,9 @@ test("a tablet reporting desktop Safari still gets the meter with a trackpad", a
     const g = newGame("tablet");
     g.encounter = incident(g, "gang");
     await restore(page, g);
+    await expect(shooter(page)).toBeDisabled();
+    await slider(page).click();
     await expect(button(page, "Start Strike")).toBeVisible();
-    await expect(button(page, "Enter city block")).toHaveCount(0);
   } finally {
     await page.close();
   }
@@ -1454,7 +1474,7 @@ for (const [i, mode] of ["Easy", "Normal", "Hard", "Extreme"].entries())
     const book = page.locator(".rulebook");
     await expect(book.locator("th.current").first()).toHaveText(mode);
     await expect(book.locator("td.current").first()).toHaveText(["90%", "85%", "75%", "75%"][i]);
-    await expect(book).toContainText(String([1360, 1600, 1760, 1920][i]));
+    await expect(book).toContainText(String([3655, 4300, 4730, 5160][i]));
     expect(await page.locator("dialog").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(
       true,
     );
@@ -1580,4 +1600,95 @@ test("offline collector repayment and paused trend survive two reloads", async (
       capacity: 100,
     });
   }
+});
+
+test("desktop slider saves before the first move and pays only once offline", async ({
+  page,
+  context,
+}) => {
+  const g = newGame("choose");
+  g.encounter = { ...incident(g, "gang"), travelRank: 0, danger: 5 };
+  await restore(page, g);
+  await expect(slider(page)).toContainText("+$75");
+  await expect(shooter(page)).toBeEnabled();
+  await expect(shooter(page)).toContainText("+$150");
+  await expect(page.getByRole("button", { name: /Coming soon/ })).toBeDisabled();
+  await page.screenshot({ path: "output/prompt07/desktop.png" });
+  await slider(page).click();
+  await expect(button(page, "Start Strike")).toBeVisible();
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
+  const first = await snapshot(page);
+  expect(first.encounter.timed).toBe(true);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await button(page, "Continue game").click();
+  await expect(shooter(page)).toHaveCount(0);
+  expect((await snapshot(page)).battle).toEqual(first.battle);
+  await button(page, "Start Strike").click();
+  await tapMarker(page);
+  await expect(page.locator(".battle-result h2")).toHaveText("Victory");
+  await expect(page.locator(".battle-result")).toContainText("+$75");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.reload();
+  await button(page, "Continue game").click();
+  await button(page, "Continue").click();
+  expect(await snapshot(page)).toMatchObject({ cash: g.cash + 75, encounter: null, stats: { gang: 1 } });
+});
+
+test("unsupported modes stay disabled on small screens and without WebGL", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value: function (...args: unknown[]) {
+        return args[0] === "webgl2" ? null : Reflect.apply(original, this, args);
+      },
+    });
+  });
+  const g = newGame("no-graphics");
+  g.encounter = incident(g, "police");
+  await restore(page, g);
+  for (const [width, height] of [
+    [1280, 720],
+    [320, 640],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(slider(page)).toBeEnabled();
+    await expect(shooter(page)).toBeDisabled();
+    await expect(shooter(page)).toContainText("WebGL 2");
+    await expect(page.getByRole("button", { name: /Coming soon/ })).toBeDisabled();
+    expect(await page.locator(".opening").evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(
+      true,
+    );
+    await expect(page.locator(".battle-quick>summary")).toBeInViewport();
+    await page.screenshot({ path: "output/prompt07/choice-" + width + ".png" });
+  }
+  expect((await snapshot(page)).encounter).toEqual(g.encounter);
+});
+
+test("large Max Buy shows all binding limits and matches the confirmed charge", async ({ page }) => {
+  const g = newGame("limit");
+  g.day = 601;
+  g.rank = 4;
+  g.repayments = 10;
+  g.capacity = 10000;
+  g.inventory[1] = 5000;
+  g.cash = 5000 * g.prices[0];
+  g.stock[0] = 5000;
+  await page.setViewportSize({ width: 320, height: 680 });
+  await restore(page, g);
+  const row = page.locator("#quote-0");
+  await expect(row.locator(".order-limit")).toContainText(
+    "Stock 5000 · Max Buy 5000 · Limited by cash + space + stock",
+  );
+  await button(page, "Max Buy Cocaine").click();
+  await expect(row.locator(".review")).toContainText("Heat 0 → 50");
+  await row.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "output/prompt07/limit.png" });
+  await button(page, "Confirm buy").click();
+  expect(await snapshot(page)).toMatchObject({ cash: 0, volume: 5000, heat: 50 });
+  await expect(button(page, "Max Buy Cocaine")).toBeDisabled();
+  await expect(row.locator(".order-limit")).toContainText("Max Buy 0");
 });

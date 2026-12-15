@@ -6,11 +6,12 @@ export function Guide({ g, desktop }: { g: Game; desktop: boolean }) {
       <div>
         <h2>Your first day</h2>
         <p>
-          Choose Market, compare price history and buy a few units. After a day, compare resale with what
-          you paid. Use Held to see inventory. Focus the Market city selector and use ↑ or ↓ to compare
-          prices. Gray cities require a higher rank for travel. Only local trades are available. Quotes
-          change once per day. Charts keep the last 30 days. Tap a name for details and the health
-          reference. All amounts are in US dollars.
+          New careers start on Normal. Older saves keep their difficulty. Choose Market, compare price
+          history and buy a few units. After a day, compare resale with what you paid. Use Held to see
+          inventory. Focus the Market city selector and use ↑ or ↓ to compare prices. Gray cities require
+          a higher rank for travel. Only local trades are available. Quotes change once per day. Charts
+          keep the last 30 days. Tap a name for details and the health reference. All amounts are in US
+          dollars.
         </p>
         <p>
           World news shows shortages that raise prices and cut supply, and surpluses that do the reverse.
@@ -25,7 +26,8 @@ export function Guide({ g, desktop }: { g: Game; desktop: boolean }) {
         <p>
           Only the first trade each day earns {b.tradeXP} XP. A new city earns 5, a police or gang
           encounter {b.encounterXP} and a day {b.dailyXP}. Full repayments unlock capacity. Each
-          promotion adds eight destinations and a larger team.
+          promotion adds eight destinations and a larger team. Stock refreshes daily and increases with
+          rank. Max Buy uses the smallest of what you can afford, free space and local stock.
         </p>
         {ranks.map((r, i) => (
           <p key={r}>
@@ -40,7 +42,12 @@ export function Guide({ g, desktop }: { g: Game; desktop: boolean }) {
           points to the gang chance. These extra rivals are easy at every rank. Meeting them resets the
           count. Regular encounters still depend on heat.
         </p>
-        {desktop ? (
+        <p>
+          Choose a quick decision or a game. The timing slider is available everywhere. The 3D shooter
+          requires a desktop with WebGL 2 and pays double for victory. Escapes pay no bonus. Each choice
+          locks in when you start.
+        </p>
+        {desktop && (
           <p>
             Police, rivals and collectors pause the day. Choose a non-combat option before entering the
             block, or face the red diamonds with your cyan allies. Reach the green exit or clear all
@@ -51,15 +58,13 @@ export function Guide({ g, desktop }: { g: Game; desktop: boolean }) {
             Escape or losing focus pauses play. Resume keeps your position. Reloading the page restarts
             an unfinished attempt from its saved setup. Conceding after confirmation counts as a loss.
           </p>
-        ) : (
-          <p>
-            Police, rivals and collectors pause the day. Choose a quick decision before your first move,
-            or start Strike and tap the meter as the marker crosses green. Gold gives a critical hit.
-            Recover restores health and stamina. Crew assist lets an active ally take a turn. To escape,
-            start Run and hit green twice in three tries. You have eight rounds to escape or empty the
-            opponent’s resolve. Each completed round saves automatically.
-          </p>
         )}
+        <p>
+          On the timing slider, start Strike and tap the meter as the marker crosses green. Gold gives a
+          critical hit. Recover restores health and stamina. Crew assist lets an active ally take a turn.
+          To escape, start Run and hit green twice in three tries. You have eight rounds to escape or
+          empty the opponent’s resolve. Each completed round saves automatically.
+        </p>
         <h2>Staying afloat</h2>
         <p>
           Net worth includes cash, bank, resale inventory and asset values less debt. Shortfalls draw
@@ -89,8 +94,9 @@ export function Guide({ g, desktop }: { g: Game; desktop: boolean }) {
         <p>
           Trade volume raises heat. Each day cools it by up to {b.cooling}. Rest cools it further. Police
           and gang encounters can injure you. Accepting a police penalty protects your health but police
-          will impose a sentence. At zero health a failed Second Chance ends the career. Reach day 250 to
-          retire from Career.
+          will impose a sentence. At zero health a failed Second Chance ends the career. After{" "}
+          {b.retirementTurns} completed turns, you can retire from Career or keep playing. Day one starts
+          at zero. Each travel day counts.
         </p>
       </div>
     </section>

@@ -1,9 +1,11 @@
-import { useLayoutEffect, useState, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useState, useRef } from "react";
 import { Timing } from "./Timing";
 import { tone } from "./sound";
 import { Volume2, VolumeX, Footprints, HeartPulse, Users, Zap } from "lucide-react";
 import {
   battleView,
+  victoryCash,
+  dollars,
   counterRange,
   collectionOptions,
   commands,
@@ -45,14 +47,12 @@ export function Battle({
   commit,
   muted,
   toggleAudio,
-  children,
 }: {
   g: Game;
   play?: Playback;
   commit: (move: Command, ally?: string, marks?: number[]) => void;
   muted: boolean;
   toggleAudio: () => void;
-  children: ReactNode;
 }) {
   const e = g.encounter!;
   const [selected, select] = useState<Command | undefined>(e.meter ? undefined : "Strike");
@@ -111,12 +111,6 @@ export function Battle({
         : e.travelRank !== undefined
           ? "A setback costs up to $25."
           : "A loss risks cash and inventory.";
-  const quick =
-    e.kind === "collector"
-      ? "Pay or negotiate"
-      : e.kind === "police"
-        ? "Accept penalty, appeal or hire"
-        : "Negotiate or hire a mediator";
   return (
     <>
       <div className="battle-head">
@@ -310,12 +304,6 @@ export function Battle({
             </div>
           </div>
           <div className="battle-foot">
-            {!e.meter && !e.scene && !play && (
-              <details className="battle-quick">
-                <summary>{quick}</summary>
-                {children}
-              </details>
-            )}
             <details>
               <summary>Battle rules · Second Chance {rescue(g).chance}%</summary>
               <p>
@@ -331,7 +319,9 @@ export function Battle({
                 Select a crew portrait for an automatic assist. Below 70 HP, a member sits out. At zero
                 HP you need Second Chance to survive.
               </p>
-              <p>{outcome} Quick decisions are available before your first command.</p>
+              <p>
+                {outcome} Timing slider victory pays {dollars(victoryCash(g, "timing"))}.
+              </p>
             </details>
           </div>
         </>
