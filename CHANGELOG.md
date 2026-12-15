@@ -1,3 +1,7 @@
+# Druglord · Global Empire · Difficulty selection
+
+- New game offers Easy, Normal and Hard, with Normal selected by default. Existing Extreme careers keep their economy and use Hard risk for future encounters.
+
 # Druglord · Global Empire · Integrated street encounters
 
 - Police, rival and collector encounters now open the rainy district in the campaign. Active crew, health and equipment come from the current career. Continue returns to the same game after the result is saved.

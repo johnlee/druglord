@@ -5,6 +5,8 @@ import { balance as b, assets, cities, difficulties, threats, ranks, chapters, g
 const { min, max, round, floor } = Math;
 export const clamp = (x: number, lo = 0, hi = 100) => min(hi, max(lo, x));
 export const diff = (g: Game) => difficulties.indexOf(g.difficulty);
+export const encounterRisk = (difficulty: string) =>
+  b.risk[difficulties.indexOf(difficulty === "Extreme" ? "Hard" : difficulty)];
 export function random(g: Game) {
   let x = g.rng;
   x ^= x << 13;
@@ -78,7 +80,7 @@ export function ledger(g: Game) {
 }
 export function odds(heat: number, difficulty: string) {
   const [p, h] = b.danger[floor(clamp(heat) / 20)],
-    scale = min(b.risk[difficulties.indexOf(difficulty)], 100 / (p + h));
+    scale = min(encounterRisk(difficulty), 100 / (p + h));
   return { police: round(p * scale * 100) / 100, gang: round(h * scale * 100) / 100 };
 }
 export const collectionDue = (g: Game) => g.collection?.due ?? g.day + b.collectionGrace;

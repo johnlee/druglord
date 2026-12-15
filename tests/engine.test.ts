@@ -23,6 +23,20 @@ import {
   maxHealth,
 } from "../src/engine";
 import { decode } from "../src/schema";
+it("keeps the Extreme economy and uses Hard risk for future encounters", () => {
+  const old = newGame("extreme-save", "Extreme");
+  const restored = decode(JSON.parse(JSON.stringify({ game: old })));
+  expect(restored).toEqual(old);
+  expect(restored.cash).toBe(b.cash[3]);
+  expect(sellPrice(restored, 0, 10000)).toBe(Math.floor(10000 * (1 - b.spread - b.spreadAdjustment[3])));
+  const hard = { ...restored, difficulty: "Hard" };
+  for (const heat of [0, 50, 100]) {
+    restored.heat = hard.heat = heat;
+    expect(preview(restored)).toMatchObject(odds(heat, "Hard"));
+    for (const kind of ["police", "gang", "collector"] as const)
+      expect(incident(restored, kind)).toEqual(incident(hard, kind));
+  }
+});
 it("starts debt-free on every difficulty and preserves outstanding loans on reload", () => {
   for (const difficulty of difficulties) {
     const g = newGame("opening", difficulty);

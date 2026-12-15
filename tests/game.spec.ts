@@ -164,6 +164,41 @@ async function restore(page: Page, game: Game) {
   });
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
 }
+for (const [choice, cash, width] of [
+  ["Easy", 6500, 320],
+  ["Normal", 5000, 1440],
+  ["Hard", 4200, 844],
+] as const)
+  test("New game offers three difficulties and starts " + choice, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 844 ? 390 : 720 });
+    await page.goto("/");
+    await button(page, "New game").click();
+    await expect(page.locator("button[aria-pressed]")).toHaveText(["Easy", "Normal", "Hard"]);
+    await expect(button(page, "Normal")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("Extreme", { exact: true })).toHaveCount(0);
+    await button(page, choice).click();
+    await expect(button(page, choice)).toHaveAttribute("aria-pressed", "true");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: "output/difficulty/" + width + ".jpg", fullPage: true });
+    await button(page, "Begin career").click();
+    await expect(button(page, "Next day")).toBeVisible();
+    expect(await snapshot(page)).toMatchObject({ difficulty: choice, cash });
+  });
+test("an imported Extreme career still resumes offline", async ({ page, context }) => {
+  const g = newGame("before-menu-change", "Extreme");
+  await restore(page, g);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await button(page, "Continue game").click();
+  await expect(button(page, "Next day")).toBeVisible();
+  expect(await snapshot(page)).toMatchObject({
+    id: g.id,
+    difficulty: "Extreme",
+    cash: g.cash,
+    prices: g.prices,
+  });
+});
 test("offline mid-encounter restore and one-day release", async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 840 });
   const g = newGame("offline");

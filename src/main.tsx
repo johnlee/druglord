@@ -31,7 +31,7 @@ import {
   restricted,
   act,
   cities,
-  difficulties,
+  newGameDifficulties,
   balance,
   type Game,
   type Action,
@@ -77,14 +77,14 @@ function Setup({ start }: { start: (g: Game) => void }) {
         <p>Start solo. Build your organization, survive encounters and unlock retirement on day 250.</p>{" "}
         <h2>Difficulty</h2>
         <div className="actions">
-          {difficulties.map((d) => (
+          {newGameDifficulties.map((d) => (
             <button key={d} aria-pressed={diff === d} onClick={() => setDiff(d)}>
               {d}
             </button>
           ))}
         </div>
         <p>
-          Start in New York · {money(balance.cash[difficulties.indexOf(diff)])} cash ·{" "}
+          Start in New York · {money(balance.cash[newGameDifficulties.indexOf(diff)])} cash ·{" "}
           {money(balance.debt)} debt
         </p>
         <label>

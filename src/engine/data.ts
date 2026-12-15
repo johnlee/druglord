@@ -13,7 +13,9 @@ export const goods =
     "|",
   );
 export const ranks = ["Street Hustler", "Dealer", "Distributor", "Kingpin", "Druglord"];
-export const difficulties = ["Easy", "Normal", "Hard", "Extreme"];
+export const newGameDifficulties = ["Easy", "Normal", "Hard"];
+// Keep the fourth economic index for existing Extreme careers and JSON imports.
+export const difficulties = [...newGameDifficulties, "Extreme"];
 export const threats = [
   "Local Police",
   "Regional Authorities",
@@ -125,7 +127,7 @@ export const balance = {
   debt: 0,
   capacity: 32,
   volatility: [0.048, 0.056, 0.062, 0.068],
-  risk: [0.7, 1, 1.22, 1.45],
+  risk: [0.7, 1, 1.22],
   progress: [0.85, 1, 1.1, 1.2],
   xp: [0, 42, 130, 250, 350],
   spread: 0.055,

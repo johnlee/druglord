@@ -7,7 +7,7 @@ import {
   status,
   clamp,
   dollars,
-  diff,
+  encounterRisk,
   entry,
   record,
   maxHealth,
@@ -47,7 +47,7 @@ export function incident(g: Game, kind: Encounter["kind"]): Encounter {
         cities[g.city].name;
   const danger = Math.round(
     (rules.base[kind] + g.heat * rules.heat + Math.min(g.day, b.legendary) * rules.day) *
-      b.risk[diff(g)],
+      encounterRisk(g.difficulty),
   );
   return {
     kind,
