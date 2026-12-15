@@ -1,3 +1,8 @@
+# Midnight on Mercer · Desktop Free Walk
+
+- Added a standalone midnight intersection with an enterable deli, pedestrian and cashier, parked cars, a narrow alley, rain, wet reflections and spatial sound.
+- Added `npm run corner` to bundle the desktop preview and its assets into one local HTML file.
+
 # North Pier district
 
 - Expanded the map from 44 × 44 to 108 × 108, with 16 buildings, a minimap, new landmarks and longer escape routes.

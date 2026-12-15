@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Midnight on Mercer · Free Walk</title>
+<style>
+  :root{color-scheme:dark;font:15px system-ui,sans-serif;background:#080e12;color:#fff8e8}
+  body{margin:0}
+  canvas{width:100vw;height:100dvh;display:block;outline:0}
+  section{position:fixed;inset:0;display:flex;align-items:flex-end;padding:clamp(20px,4vw,80px);background:linear-gradient(transparent 55%,#02080dbf 91%,#02080deb)}
+  [hidden]{display:none}
+  h1{font:italic 500 clamp(30px,3.5vw,58px)/1.05 Georgia,serif;letter-spacing:-.045em;margin:0 0 22px;text-shadow:0 2px 28px #010407}
+  button{color:inherit;font:600 15px system-ui;border:1px solid #fff9;border-radius:4px;background:#0e2026bb;padding:13px 22px;cursor:pointer;margin-right:9px}
+  #enter{color:#141717;background:#fff5db}
+  button:hover,button:focus-visible{background:#38565c;outline:2px solid #fff;outline-offset:4px}
+  #enter:hover{background:white}
+  p{margin:18px 0 0;line-height:1.6;letter-spacing:.015em;color:#e6eeef;text-shadow:0 1px 6px #020508}
+  aside{position:fixed;left:50%;bottom:6%;transform:translateX(-50%);font:500 14px system-ui;color:#fff;background:#081a20e3;padding:9px 15px;border-radius:5px;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas aria-label="Free walk on Mercer Street" tabindex="0"></canvas>
+<section>
+  <div>
+    <h1>Midnight on Mercer</h1>
+    <button id="enter" disabled>Loading street…</button>
+    <button id="sound" hidden>Sound on</button>
+    <button id="reset" hidden>Return to start</button>
+    <p hidden>WASD move &nbsp; · &nbsp; Mouse or arrows look &nbsp; · &nbsp; Shift run &nbsp; · &nbsp; Space jump &nbsp; · &nbsp; F fullscreen &nbsp; · &nbsp; M sound &nbsp; · &nbsp; Esc pause</p>
+  </div>
+</section>
+<aside hidden role="status"></aside>
+<!-- bundle -->
+</body>
+</html>

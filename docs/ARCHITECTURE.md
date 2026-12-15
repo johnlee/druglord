@@ -11,3 +11,11 @@ React presents snapshots. The browser supplies a unique career ID and optional r
 Vite emits relative URLs. The postbuild service worker fingerprints and caches local files, including scene art and fonts. No game server or remote assets are required. Source links in the separate health guide require connectivity.
 
 For native cursor capture, run `NATIVE_POINTER=1 npm run e2e -- -g 'street entry' --workers=1` with Chrome installed. The two visible tests disable synthetic focus for the page and require real pointer lock. The standard headless run exercises mouse movement, Escape and blur even where the browser denies capture.
+
+## Midnight on Mercer
+
+`npm run corner` uses esbuild to bundle `src/corner/walk.ts`, the HTML shell, embedded assets and Three.js into `output/midnight/index.html`. The preview runs directly from disk. The campaign and North Pier practice use separate entry points. A walk lives in memory until the page closes or reloads.
+
+`world.ts` collects collision footprints before merging static geometry by material. `walk.ts` subdivides movement into steps of at most 12 ms. The walk uses WASD and either pointer lock, mouse drag or keyboard look. Focus loss and Escape freeze the simulation and suspend Web Audio. `sound.ts` follows the listener through the same shelter bounds that suppress rain and surface ripples. A new visit to the deli triggers its door chime.
+
+`render.ts` captures a local cube map and static shadows at setup. `water.ts` uses a mirrored camera for the wet roads, reusing reflections between stationary updates. The final pass adds highlight bloom and tone mapping. Slow frames trigger reduced internal resolution, reflection size and multisampling. The cashier and pedestrian have procedural idle motion. Only the deli has a walkable interior. Other shop windows use shallow displays and the streets past the perimeter are scenery.
