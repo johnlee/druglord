@@ -9,6 +9,7 @@ import {
   commands,
   intents,
   roundLimit,
+  maxRunFailures,
   cities,
   maxHealth,
   rescue,
@@ -92,7 +93,12 @@ export function Battle({
       "–" +
       (v.assist + 8) +
       " and takes the hit. Costs 1 stamina.",
-    Run: "Hit green twice in three sprints to escape. Two misses give them a counter.",
+    Run:
+      e.kind !== "collector"
+        ? "Hit green twice in three sprints to escape. Two misses give them a counter."
+        : v.failedRuns === maxRunFailures
+          ? "Hit green twice in three sprints. Only a sliver remains until you pay in full."
+          : "Hit green twice in three sprints. Each failed escape shrinks the target until you pay in full.",
   };
   const heading = names[e.kind];
   const lastRound = e.round === roundLimit;
@@ -311,8 +317,11 @@ export function Battle({
                 softens incoming hits. Tap the timing bar or press Space as the marker crosses green.
                 Gold gives maximum Strike damage. Missing still costs stamina. Run needs two hits in
                 three attempts. Health, stamina, active crew, opposition and intent affect the green
-                zone. Select a crew portrait for an automatic assist. Below 70 HP, a member sits out. At
-                zero HP you need Second Chance to survive.
+                zone.{" "}
+                {e.kind === "collector" &&
+                  "After five failed escapes, only 2% of the bar stays green. Paying off the debt resets it."}{" "}
+                Select a crew portrait for an automatic assist. Below 70 HP, a member sits out. At zero
+                HP you need Second Chance to survive.
               </p>
               <p>{outcome} Quick decisions are available before your first command.</p>
             </details>

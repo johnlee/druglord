@@ -277,6 +277,7 @@ function resolveCollector(g: Game, e: Encounter, id: number, outcome?: Outcome) 
   ];
   if (g.debt) {
     g.collection = {
+      ...g.collection,
       due: g.day + wait,
       stage: Math.min(g.collection.stage + 1, b.collection.length - 1),
     };

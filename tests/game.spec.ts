@@ -11,8 +11,12 @@ async function tapMarker(page: Page, aim: "middle" | "early" = "middle") {
     if (!cursor || !target || !panel) return false;
     const bar = cursor.parentElement!.getBoundingClientRect();
     const zone = target.getBoundingClientRect();
-    const pos = cursor.getBoundingClientRect().left;
-    const goal = aim === "middle" ? zone.left + zone.width * 0.46 : bar.left + bar.width * 0.05;
+    const marker = cursor.getBoundingClientRect();
+    const pos = marker.left + marker.width / 2;
+    const goal =
+      aim === "middle"
+        ? zone.left + (zone.width < 18 ? 0 : zone.width * 0.46)
+        : bar.left + bar.width * 0.05;
     if (pos < goal) return false;
     panel.click();
     return true;
@@ -724,4 +728,35 @@ test("city price guide survives offline restore and fits the phone chart", async
   expect(await range.innerText()).toEqual(initial);
   await button(page, "Close").click();
   await expect(page.locator(".date")).toHaveText("Day 1");
+});
+
+test("the smallest escape target stays visible and playable on a phone offline", async ({
+  page,
+  context,
+}) => {
+  const g = newGame("narrow-escape");
+  g.rank = 4;
+  g.capacity += 20;
+  g.health = 175;
+  g.debt = 1000;
+  g.collection = { due: 1, stage: 0 };
+  g.encounter = incident(g, "collector");
+  g.encounter.danger = 10;
+  for (let round = 1; round <= 5; round++)
+    step(g, { type: "battle", move: "Run", round, marks: [0, 0] });
+  await page.setViewportSize({ width: 320, height: 700 });
+  await restore(page, g);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await button(page, "Continue game").click();
+  await button(page, "Run").click();
+  await button(page, "Start Run").click();
+  const zone = page.locator(".timing-zone");
+  expect(await zone.evaluate((el) => el.style.width)).toBe("2%");
+  await page.screenshot({ path: "output/battle-qa/narrow-phone.jpg" });
+  await tapMarker(page);
+  await expect(page.locator(".timing-steps i[data-hit=true]")).toHaveCount(1);
+  await tapMarker(page);
+  await expect(page.locator("dialog.battle-result h2")).toHaveText("Got away");
 });

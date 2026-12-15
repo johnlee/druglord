@@ -564,6 +564,19 @@ dialog.battle button.timing {
   border-inline: 2px solid #c3ffe6;
   box-shadow: 0 0 26px #39f4b336;
 }
+.timing-zone[data-narrow="true"] {
+  border-inline-width: 1px;
+  background: #54ffc3;
+  box-shadow: 0 0 14px #39f4b3aa;
+}
+.timing-track:has([data-narrow="true"]) .timing-cursor {
+  width: 2px;
+  box-shadow: 0 0 0 1px #0009;
+}
+.timing-track:has([data-narrow="true"]) .timing-cursor:before,
+.timing-track:has([data-narrow="true"]) .timing-cursor:after {
+  left: -7.5px;
+}
 .timing-gold {
   display: grid;
   place-items: center;

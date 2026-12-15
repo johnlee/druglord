@@ -42,6 +42,8 @@ export function Timing({
       document.documentElement.classList.contains("reduced") ||
       matchMedia("(prefers-reduced-motion: reduce)").matches;
     const duration = (move === "Run" ? 1350 - marks.length * 90 : 1650) * (slow ? 1.6 : 1);
+    // At low frame rates a tiny target could otherwise be skipped entirely.
+    const maxStep = Math.min(60, (duration * targets[marks.length].radius) / 500);
     let elapsed = marks.length ? -240 : -480;
     let position = 0,
       finished = false,
@@ -75,7 +77,7 @@ export function Timing({
       if (position === 1000) tap();
     }
     function tick(now: number) {
-      if (!document.hidden) advance(Math.max(0, Math.min(60, now - last)));
+      if (!document.hidden) advance(Math.max(0, Math.min(maxStep, now - last)));
       last = now;
       if (!finished) frame = requestAnimationFrame(tick);
     }
@@ -133,6 +135,7 @@ export function Timing({
       <span className="timing-track">
         <span
           className="timing-zone"
+          data-narrow={zone.radius <= 20}
           style={{ left: (zone.center - zone.radius) / 10 + "%", width: zone.radius / 5 + "%" }}
         />
         {!!zone.gold && (

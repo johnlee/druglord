@@ -1,6 +1,7 @@
 import {
   newGame,
   roundLimit,
+  maxRunFailures,
   commands,
   resolveLimit,
   assets,
@@ -165,6 +166,7 @@ export function valid(g: Game) {
     (!schedule ||
       !g.debt ||
       !integer(schedule.stage, b.collection.length - 1) ||
+      (schedule.failedRuns !== undefined && !integer(schedule.failedRuns, maxRunFailures)) ||
       !integer(schedule.due, g.day + b.collectionGrace) ||
       schedule.due < 1)
   )

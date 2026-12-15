@@ -62,7 +62,7 @@ for (const kind of ["police", "gang", "collector"] as const) {
     expect(g.arrests).toBe(0);
     if (kind === "collector") {
       expect(g.debt).toBe(500);
-      expect(g.collection).toEqual({ due: 2, stage: 4 });
+      expect(g.collection).toEqual({ due: 2, stage: 4, failedRuns: 1 });
     }
     expect(decode(g)).toEqual(g);
   });
@@ -206,4 +206,88 @@ it("requires complete timing input only from the player and Run", () => {
   legacy.encounter.battle.lastMove = "Guard";
   expect(decode(legacy).encounter?.battle?.lastMove).toBeUndefined();
   expect(decode(legacy).encounter?.round).toBe(2);
+});
+
+it("the collector shrinks the Run target after each failed attempt through five, even after a recovery or reload", () => {
+  let g = encounter("collector", 5);
+  g.equipment = 8;
+  g.encounter!.danger = 10;
+  const firstStrike = timingZones(g, "Strike")[0];
+  const original = battleView(g).runRadius;
+  let previous = original;
+  for (let n = 1; n <= 5; n++) {
+    const before = structuredClone(g);
+    const targets = timingZones(g, "Run");
+    expect(targets.every((z) => z.radius === previous)).toBe(true);
+    turn(g, "Run", undefined, [0]);
+    expect(g).toEqual(before);
+    turn(g, "Run", undefined, [0, targets[1].center, 0]);
+    g = decode(JSON.parse(JSON.stringify(g)));
+    const radius = battleView(g).runRadius;
+    expect(radius).toBeLessThan(previous);
+    previous = radius;
+    if (n === 2) {
+      turn(g, "Recover");
+      expect(battleView(g).runRadius).toBeLessThan(original);
+      previous = battleView(g).runRadius;
+    }
+  }
+  const [a, b] = timingZones(g, "Run");
+  expect(a.radius).toBe(10);
+  expect(turnEffects(g, "Run", undefined, [a.center - 11, b.center + 11]).escaped).toBe(false);
+  expect(timingZones(g, "Strike")[0].radius).toBe(firstStrike.radius);
+  turn(g, "Run", undefined, [a.center - 10, b.center + 10]);
+  expect(g.outcome?.title).toBe("Got away");
+});
+
+for (const kind of ["police", "gang"] as const) {
+  it(kind + " ignores the collector penalty and cannot increase it", () => {
+    const g = encounter(kind);
+    const original = battleView(g).runRadius;
+    g.debt = 500;
+    g.collection = { due: 2, stage: 0, failedRuns: 3 };
+    expect(battleView(g).runRadius).toBe(original);
+    turn(g, "Run", undefined, [0, 0]);
+    expect(g.collection.failedRuns).toBe(3);
+    expect(battleView(g).runRadius).toBeGreaterThanOrEqual(80);
+  });
+}
+it("only a complete failed escape increments the penalty and full repayment clears it", () => {
+  let g = encounter("collector");
+  g.cash = 50000;
+  turn(g, "Run", undefined, [0, 0]);
+  expect(g.collection?.failedRuns).toBe(1);
+  const [first, second] = timingZones(g, "Run");
+  turn(g, "Run", undefined, [first.center, second.center]);
+  expect(g.collection?.failedRuns).toBe(1);
+  g = decode(JSON.parse(JSON.stringify(g)));
+  step(g, { type: "ack" });
+  step(g, { type: "hospital" });
+  expect(g.encounter?.kind).toBe("collector");
+  expect(battleView(g).runRadius).toBeLessThan(80);
+  step(g, { type: "choice", id: 2 });
+  expect(g.collection?.failedRuns).toBe(1);
+  step(g, { type: "ack" });
+  step(g, { type: "repay", qty: 1 });
+  expect(g.collection?.failedRuns).toBe(1);
+  step(g, { type: "repay", qty: g.debt });
+  expect(g.collection).toBeUndefined();
+  step(g, { type: "borrow", qty: 1000 });
+  expect(g.collection?.failedRuns).toBeUndefined();
+  for (const failedRuns of [-1, 1.2, 6, null])
+    expect(() => decode({ ...g, collection: { ...g.collection, failedRuns } })).toThrow();
+});
+it("caps failed runs at five and resets on a collector payment", () => {
+  const g = encounter("collector");
+  g.collection!.failedRuns = 5;
+  turn(g, "Run", undefined, [0, 0]);
+  expect(g.collection?.failedRuns).toBe(5);
+  expect(battleView(g).runRadius).toBe(10);
+  const [a, b] = timingZones(g, "Run");
+  turn(g, "Run", undefined, [a.center, b.center]);
+  step(g, { type: "ack" });
+  step(g, { type: "hospital" });
+  step(g, { type: "choice", id: 0 });
+  expect(g.collection).toBeUndefined();
+  expect(g.debt).toBe(0);
 });

@@ -4,6 +4,23 @@ import type { Game, Action, BattleState, Command } from "./types";
 
 export const roundLimit = 8;
 export const commands: Command[] = ["Strike", "Recover", "Crew assist", "Run"];
+// Half-widths in thousandths of the bar. The bands do not overlap, so
+// changing opponent intent or recovering stamina cannot undo a penalty.
+const runWindows = [
+  [80, 200],
+  [55, 79],
+  [35, 54],
+  [21, 34],
+  [12, 20],
+  [10, 10],
+] as const;
+
+export const maxRunFailures = runWindows.length - 1;
+function escapeRadius(failures: number, agility: number) {
+  const [min, max] = runWindows[failures];
+  return min + ((max - min) * (agility - 10)) / 80;
+}
+
 export const intents = ["Winding up", "Pressing forward", "Catching breath"];
 export const resolveLimit = (danger: number, opponents: number) =>
   36 + opponents * 10 + Math.min(32, Math.floor(danger / 3));
@@ -47,6 +64,7 @@ export function battleView(g: Game, ally?: string) {
     10,
     90,
   );
+  const failedRuns = e.kind === "collector" ? (g.collection?.failedRuns ?? 0) : 0;
   const incoming = Math.round(
     (5 +
       e.danger * 0.18 +
@@ -63,7 +81,8 @@ export function battleView(g: Game, ally?: string) {
     helper,
     strike,
     assist,
-    runRadius: 65 + agility * 1.5,
+    failedRuns,
+    runRadius: escapeRadius(failedRuns, agility),
     incoming,
   };
 }
@@ -189,6 +208,9 @@ export function takeTurn(g: Game, a: Extract<Action, { type: "battle" }>) {
     a.ally,
     marks,
   );
+  if (move === "Run" && !escaped && e.kind === "collector" && g.collection) {
+    g.collection.failedRuns = Math.min(maxRunFailures, v.failedRuns + 1);
+  }
   g.rng = rng;
   g.health += heal;
   if (damage) {

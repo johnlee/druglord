@@ -69,7 +69,7 @@ export type Game = {
   bank: number;
   debt: number;
   interestRemainder?: number;
-  collection?: { due: number; stage: number };
+  collection?: { due: number; stage: number; failedRuns?: number };
   health: number;
   heat: number;
   capacity: number;
