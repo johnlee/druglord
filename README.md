@@ -10,7 +10,7 @@ Choose **New game**, a difficulty and an optional seed. Begin solo on day 1. Tra
 
 All balances use US dollars. [Living costs, travel, pay, care, interest and sector returns](docs/ECONOMIC_SOURCES.md) use published benchmarks. Unpaid debt brings a collector after seven days, then more frequently until daily. Paying in full stops visits.
 
-Market opens at your current location. Use the city selector or World news for a view-only comparison. World news opens with three shortages and three surpluses. Filter by type or use **Only markets I can reach in time** to account for rank, fare and the days left. Select a trend to inspect up to 30 days of prices and events. The sliders button opens search and all nine sort choices. A row action previews the total and heat before confirmation. Held shows inventory. Cash opens Assets, where banking and business purchases leave the day and selected market unchanged.
+Market opens at your current location. Use the city selector or World news for a view-only comparison. World news opens with three shortages and three surpluses. Filter by type or use **Only markets I can reach in time** to account for rank, fare and the days left. Select a trend to see the usual local price, the fixed game range and up to 30 days of prices and events. City prices can move even without a headline. The sliders button opens search and all nine sort choices. A row action previews the total and heat before confirmation. Held shows inventory. Cash opens Assets, where banking and business purchases leave the day and selected market unchanged.
 
 Reach Druglord with 550 strength to earn Global Empire. Continue indefinitely or confirm retirement from day 250. Death and retirement preserve the timeline and memorial in the local Hall of Fame.
 

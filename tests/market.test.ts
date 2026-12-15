@@ -14,6 +14,9 @@ import {
   live,
   effect,
   quoteHistory,
+  priceRange,
+  usualPrice,
+  difficulties,
   offset,
   tiers,
   tier,
@@ -281,4 +284,66 @@ it("replenishes a one-sided older news feed only when the day advances", () => {
   expect(restored.events).toEqual(g.events);
   step(restored, { type: "rest" });
   expect(live(restored).filter((e) => e.scale > 0).length).toBeGreaterThanOrEqual(3);
+});
+
+it("bounds every new buy and resale quote, including the ends of both event curves", () => {
+  let checked = 0;
+  for (const difficulty of difficulties) {
+    const g = newGame("price-limits", difficulty);
+    for (let day = 1; day <= 120; day++) {
+      if (day > 1) {
+        g.day++;
+        market(g);
+      }
+      const quotes = g.history.at(-1)!;
+      const affected = new Set(live(g).map((e) => offset(e.city, e.good)));
+      for (let i = 0; i < quotes.length; i++) {
+        const id = i % goods.length,
+          city = Math.floor(i / goods.length);
+        const { low, high } = priceRange(id);
+        const price = quotes[i];
+        const resale = sellPrice(g, id, price);
+        if (!(resale >= low && resale < price && price <= high))
+          throw Error("Outside price range on day " + day + " for " + city + "/" + id);
+        if (
+          !affected.has(i) &&
+          Math.abs(price - usualPrice(city, id)) > usualPrice(city, id) * 0.17 + 0.5
+        )
+          throw Error("Ordinary move exceeded the local limit");
+        checked++;
+      }
+    }
+  }
+  expect(checked).toBe(120 * 40 * 23 * difficulties.length);
+});
+
+it("moves whole cities up and down without a headline and reproduces them on restore", () => {
+  const g = newGame("independent-cities");
+  const quietMoves = new Set<number>();
+  const rng = g.rng;
+  for (let day = 1; day <= 24; day++) {
+    if (day > 1) {
+      g.day++;
+      market(g);
+    }
+    const busy = new Set(live(g).map((e) => e.city));
+    for (let city = 0; city < cities.length; city++) {
+      if (busy.has(city)) continue;
+      const change =
+        goods.reduce(
+          (sum, _, id) => sum + g.history.at(-1)![offset(city, id)] / usualPrice(city, id) - 1,
+          0,
+        ) / goods.length;
+      if (Math.abs(change) > 0.07) quietMoves.add(Math.sign(change));
+    }
+  }
+  expect(quietMoves.size).toBe(2);
+  expect(g.rng).toBe(rng);
+  const restored = decode(JSON.parse(JSON.stringify(g)));
+  g.day++;
+  restored.day++;
+  market(g);
+  market(restored);
+  expect(restored.history).toEqual(g.history);
+  expect(restored.events).toEqual(g.events);
 });

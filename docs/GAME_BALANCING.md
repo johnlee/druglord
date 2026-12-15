@@ -12,14 +12,14 @@ Below $800 in liquid funds a workday pays $306. Staff each add four capacity and
 
 The recorded simulations use the earlier quick choices. They do not measure the new turn-based commands. Both scripts pay a collector in full when possible and otherwise leave the balance unpaid. They do not negotiate, liquidate holdings specifically for a visit or cut payroll when finances deteriorate. They often fail quickly when overstaffed. Results describe these policies only.
 
-The 2,000 market runs split each difficulty evenly between investors and noninvestors. Every fifth career draws the full loan. Half build teams. The table shows mean daily quote movement, remote events retaining at least 15% effect after travel, careers ever over the borrowing ceiling, and survivor counts and median final wealth by group. All 56 event causes appeared on each difficulty. Both price directions appeared on all 261,959 simulated market days. Event counts are city starts, including each city in a regional event. The history buffer peaked at 27,600 values.
+The 2,000 market runs split each difficulty evenly between investors and noninvestors. Every fifth career draws the full loan. Half build teams. The table shows mean daily quote movement, remote events retaining at least a 15% nominal effect after travel before the price limits apply, careers ever over the borrowing ceiling, and survivor counts and median final wealth by group. All 56 event causes appeared on each difficulty. Both price directions appeared on all 290,185 simulated market days. Event counts are city starts, including each city in a regional event. The history buffer peaked at 27,600 values.
 
 | Difficulty | Mean move | Shortages / surpluses | Retained / remote starts | Over limit | Without businesses | With businesses |
 |---|---:|---:|---:|---:|---:|---:|
-| Easy | 3.31% | 63926 / 63827 | 107878 / 122153 | 110 | 124 · $16,168 | 100 · $106,867 |
-| Normal | 3.83% | 61926 / 61801 | 104491 / 118289 | 103 | 116 · $13,375 | 100 · $87,812 |
-| Hard | 4.23% | 60298 / 60155 | 101737 / 115156 | 102 | 107 · $12,304 | 98 · $73,834 |
-| Extreme | 4.62% | 54505 / 54378 | 91970 / 104074 | 104 | 85 · $9,897 | 77 · $73,509 |
+| Easy | 4.57% | 64960 / 64873 | 107733 / 124151 | 105 | 125 · $18,326 | 106 · $108,992 |
+| Normal | 5.00% | 66991 / 66842 | 111014 / 127973 | 102 | 127 · $14,679 | 103 · $73,528 |
+| Hard | 5.33% | 68060 / 67968 | 112803 / 130069 | 101 | 123 · $10,975 | 103 · $64,875 |
+| Extreme | 5.65% | 66194 / 66046 | 109693 / 126442 | 100 | 106 · $8,730 | 90 · $50,203 |
 
 All eight additional leveraged investment runs ended on days 18–21, despite positive net worth. The policy keeps buying holdings with only a $500 reserve. A collector can end a career even when the player has valuable assets but little cash.
 
@@ -30,20 +30,20 @@ All eight additional leveraged investment runs ended on days 18–21, despite po
 | Difficulty and policy | Survived 50 / 200 / 250 | Empire by 50 | Ever earned | Empire days p10/50/90 | World #1 | Median wealth at 250 |
 |---|---|---:|---:|---|---:|---:|
 | Easy cautious | 0/0/0 | 0 | 0 | –/–/– | 0 | – |
-| Easy builder | 165/126/125 | 184 | 184 | 28/30/33 | 155 | 62420 |
-| Easy bold | 162/140/140 | 183 | 183 | 28/30/32 | 154 | 425144 |
-| Easy solo | 25/0/0 | 0 | 0 | –/–/– | 0 | – |
+| Easy builder | 100/49/49 | 145 | 146 | 28/31/37 | 86 | 50726 |
+| Easy bold | 97/57/57 | 144 | 144 | 28/30/37 | 88 | 297948 |
+| Easy solo | 22/0/0 | 0 | 0 | –/–/– | 0 | – |
 | Normal cautious | 0/0/0 | 0 | 0 | –/–/– | 0 | – |
-| Normal builder | 127/76/76 | 132 | 132 | 33/35/38 | 102 | 62702 |
-| Normal bold | 124/87/87 | 131 | 131 | 33/35/37 | 103 | 311188 |
-| Normal solo | 6/0/0 | 0 | 0 | –/–/– | 0 | – |
+| Normal builder | 61/15/13 | 81 | 81 | 34/36/38 | 39 | 53566 |
+| Normal bold | 58/21/21 | 81 | 81 | 33/36/38 | 40 | 215158 |
+| Normal solo | 3/0/0 | 0 | 0 | –/–/– | 0 | – |
 | Hard cautious | 0/0/0 | 0 | 0 | –/–/– | 0 | – |
-| Hard builder | 89/44/43 | 87 | 87 | 37/39/42 | 60 | 75439 |
-| Hard bold | 88/49/49 | 87 | 87 | 37/39/43 | 62 | 230477 |
-| Hard solo | 2/0/0 | 0 | 0 | –/–/– | 0 | – |
+| Hard builder | 30/5/5 | 32 | 32 | 38/40/44 | 14 | 56618 |
+| Hard bold | 27/8/8 | 33 | 33 | 38/40/44 | 15 | 120465 |
+| Hard solo | 1/0/0 | 0 | 0 | –/–/– | 0 | – |
 | Extreme cautious | 0/0/0 | 0 | 0 | –/–/– | 0 | – |
-| Extreme builder | 60/22/21 | 48 | 54 | 40/43/51 | 37 | 71403 |
-| Extreme bold | 61/28/28 | 50 | 56 | 41/44/51 | 38 | 163923 |
+| Extreme builder | 20/0/0 | 15 | 15 | 40/43/47 | 6 | – |
+| Extreme bold | 22/1/1 | 14 | 14 | 40/44/47 | 6 | 40870 |
 | Extreme solo | 0/0/0 | 0 | 0 | –/–/– | 0 | – |
 
-Normal builders reached Global Empire on median day 35 among achievers. With the expanded news feed, 76 of 200 survived through day 250, up from 24 in the previous benchmark. The scripted cautious and solo strategies lost all careers before day 200. Review difficulty with human players before release.
+Normal builders reached Global Empire on median day 36 among achievers. With bounded quotes and independent city swings, 13 of 200 survived through day 250, down from 76 with the news expansion alone. This policy assumes today’s prices will still hold after travel and does not model a player learning local patterns. The scripted cautious and solo strategies lost all careers before day 200. Review difficulty with human players before release.

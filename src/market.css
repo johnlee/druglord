@@ -1425,3 +1425,16 @@ dialog .collection {
 .exchange dialog .news {
   padding-inline: 0;
 }
+.exchange .quote-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding-block: 10px;
+  border-block: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 0.81rem;
+}
+.exchange .quote-range b {
+  color: var(--gold);
+  white-space: nowrap;
+}

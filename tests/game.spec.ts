@@ -289,6 +289,8 @@ test("full charts, sort, remote loans and offline event", async ({ page, context
   await page.waitForTimeout(500);
   await page.screenshot({ path: "output/market-qa/reference.png" });
   await button(page, "Cocaine 30-day chart").click();
+  await expect(page.locator(".quote-range")).toContainText("Typical here");
+  await expect(page.locator(".quote-range")).toContainText("Game range");
   await page.getByLabel("Quote day").press("ArrowLeft");
   await expect(page.getByRole("dialog")).toContainText("Day 37");
   await page.keyboard.press("Escape");
@@ -701,5 +703,25 @@ test("World news shows both price directions and filters reachable markets offli
   await page.screenshot({ path: "output/market-qa/shortages-phone.jpg" });
   await stories.filter({ hasText: "fare" }).first().click();
   await expect(page.locator(".highlighted")).toHaveCount(1);
+  await expect(page.locator(".date")).toHaveText("Day 1");
+});
+
+test("city price guide survives offline restore and fits the phone chart", async ({ page, context }) => {
+  await start(page);
+  await page.setViewportSize({ width: 360, height: 790 });
+  await button(page, "Cannabis 30-day chart").click();
+  const range = page.locator(".quote-range");
+  await expect(range).toContainText(/Typical here.*\$\d+.*Game range.*\$\d+–\$\d+/);
+  const initial = await range.innerText();
+  const chart = page.getByRole("dialog");
+  expect(await chart.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await page.screenshot({ path: "output/market-qa/price-guide.jpg" });
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await button(page, "Continue game").click();
+  await button(page, "Cannabis 30-day chart").click();
+  expect(await range.innerText()).toEqual(initial);
+  await button(page, "Close").click();
   await expect(page.locator(".date")).toHaveText("Day 1");
 });

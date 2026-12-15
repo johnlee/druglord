@@ -45,6 +45,8 @@ import {
   tiers,
   balance as b,
   quoteHistory,
+  priceRange,
+  usualPrice,
   type Game,
 } from "./engine";
 import { money, cityArt, Popup, signed, Feed, type Props } from "./screens";
@@ -774,6 +776,17 @@ export function Market({
                 {cities[city].name} · Buy {money(detail.price)} · Resale {money(detail.sell)}
                 {!remote ? " · Stock " + g.stock[selected] : ""} · Simulated USD
               </p>
+              <div className="quote-range">
+                <span>
+                  Typical here <b>{money(usualPrice(city, selected))}</b>
+                </span>
+                <span>
+                  Game range{" "}
+                  <b>
+                    {money(priceRange(selected).low)}–{money(priceRange(selected).high)}
+                  </b>
+                </span>
+              </div>
               <div className="bigChart">
                 <Trend row={detail} g={g} city={city} large />
               </div>

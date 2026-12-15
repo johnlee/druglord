@@ -14,7 +14,9 @@ export function Guide({ g }: { g: Game }) {
         <p>
           World news shows shortages that raise prices and cut supply, and surpluses that do the reverse.
           Filter by event type or check which cities you can reach with your current rank, cash and time.
-          Select a story to see its price. The effects fade as the event ends.
+          Select a story to see its price. The effects fade as the event ends. Prices can also swing
+          across a city on quiet days. Open a chart to learn the typical local price and the full game
+          range.
         </p>
         <p>
           Only the first trade each day earns {b.tradeXP} XP. A new city earns 5, a police or gang

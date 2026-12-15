@@ -4,6 +4,23 @@ export const tiers = ["Budget", "Low", "Standard", "Premium", "Luxury"];
 export const tier = (i: number) =>
   [120, 200, 340, 550, Infinity].findIndex((limit) => b.base[i] < limit);
 export const offset = (city: number, i = 0) => city * goods.length + i;
+// Stable game values per abstract unit. Reserve enough room for the widest
+// difficulty spread so a rounded resale quote also stays inside the band.
+const lowestResaleFactor = 1 - b.spread - Math.max(...b.spreadAdjustment);
+const ranges = b.base.map((base) => {
+  const low = Math.ceil(base * 0.5);
+  return { low, high: Math.floor(base * 1.75), minBuy: Math.ceil(low / lowestResaleFactor) };
+});
+export const priceRange = (id: number) => ranges[id];
+const reference = cities.flatMap((city, c) =>
+  b.base.map((base, i) => {
+    const local = (city.livingIndex - 50) * 0.00035;
+    const variation = 0.085 * Math.sin(offset(c, i) * 7);
+    return Math.round(base * (1 + local + variation));
+  }),
+);
+export const usualPrice = (city: number, id: number) => reference[offset(city, id)];
+
 export const quoteHistory = (g: Game, city: number, i: number) =>
   g.history.map((day) => day[offset(city, i)]).filter(Boolean);
 export const live = (g: Game) => g.events.filter((e) => e.start + e.duration > g.day);
@@ -81,8 +98,8 @@ const surpluses = [
   "A stadium event is postponed",
 ];
 // World generation never draws from the player's encounter stream.
-export function dailyStream(g: Game, salt: number) {
-  let x = Math.imul(g.day, 0x9e3779b1) ^ salt;
+export function dailyStream(g: Game, salt: number, day = g.day) {
+  let x = Math.imul(day, 0x9e3779b1) ^ salt;
   for (const c of g.seed) x = Math.imul(x ^ c.charCodeAt(0), 16777619);
   return (n = 1) => {
     x = (x + 0x6d2b79f5) | 0;
@@ -155,7 +172,7 @@ function headlines(g: Game) {
     const duration = starter || paired ? 5 + int(4) : 3 + int(6);
     // Frequent, modest disruptions leave room for an occasional major spike or glut.
     const intensity = rand() ** 2;
-    const scale = spike ? 0.22 + 1.17 * intensity : -0.18 - 0.54 * intensity;
+    const scale = spike ? 0.22 + 0.88 * intensity : -0.18 - 0.42 * intensity;
     const curve = pick([1, 1.45, 0.7]);
     for (const id of destinations) {
       available.splice(available.indexOf(id), 1);
@@ -168,21 +185,42 @@ function headlines(g: Game) {
 export function effect(e: MarketEvent, day: number) {
   return e.scale * Math.pow(1 - (day - e.start) / e.duration, e.curve);
 }
+// Recreate the last three city draws from the calendar. A fresh move replaces
+// any residual movement. No history lookup or player randomness is needed.
+function citySwings(g: Game) {
+  const recent = [0, 1, 2].map((age) => dailyStream(g, 917, g.day - age));
+  const decay = [1, 0.8, 0.4];
+  return () => {
+    let swing = 0;
+    for (let age = 0; age < recent.length; age++) {
+      // Every stream advances once per city, even if a newer move takes priority.
+      const draw = recent[age](2) - 1;
+      if (!swing && g.day > age && Math.abs(draw) >= 0.84) {
+        const size = 0.06 + ((Math.abs(draw) - 0.84) / 0.16) * 0.06;
+        swing = Math.sign(draw) * size * decay[age];
+      }
+    }
+    return swing;
+  };
+}
 export function market(g: Game, migrating = false) {
   const rand = dailyStream(g, 701);
   const d = difficulties.indexOf(g.difficulty);
   const vol = b.volatility[d];
   const today: number[] = [];
+  const swing = citySwings(g);
   const previous = g.history.at(-1);
   const cycle = b.base.map((_, i) => 0.035 * Math.sin(g.day / 4 + i));
   if (!migrating) headlines(g);
   for (let c = 0; c < cities.length; c++) {
-    const cityNoise = 1 + rand(0.02) - 0.01;
+    const cityNoise = swing() + rand(0.02) - 0.01;
     for (let i = 0; i < goods.length; i++) {
       const index = offset(c, i);
-      const center = b.base[i] * (1 + 0.085 * Math.sin(index * 7) + cycle[i]) * cityNoise;
       const noise = rand(2 * vol) - vol;
-      today.push(Math.round(center * (1 + noise)));
+      const move = Math.max(-0.17, Math.min(0.17, cityNoise + cycle[i] + noise));
+      const { minBuy, high } = ranges[i];
+      // Leave a dollar of room in either direction for a new story.
+      today.push(Math.max(minBuy + 1, Math.min(high - 1, Math.round(reference[index] * (1 + move)))));
     }
   }
   const stock = goods.map(() => 14 + Math.floor(rand(22)));
@@ -193,9 +231,10 @@ export function market(g: Game, migrating = false) {
     // Even a fading story must still move the quote in the advertised direction.
     const spike = impact > 0;
     const moved = Math.round(today[index] * (1 + impact));
+    const { minBuy, high } = ranges[e.good];
     today[index] = spike
-      ? Math.max(moved, e.baseline + 1, today[index] + 1)
-      : Math.max(1, Math.min(moved, e.baseline - 1, today[index] - 1));
+      ? Math.min(high, Math.max(moved, e.baseline + 1, today[index] + 1))
+      : Math.max(minBuy, Math.min(moved, e.baseline - 1, today[index] - 1));
     if (e.city === g.city) {
       const units = Math.max(1, Math.round(stock[e.good] * Math.abs(impact) * 0.66));
       stock[e.good] = Math.max(2, stock[e.good] + (spike ? -units : units));
