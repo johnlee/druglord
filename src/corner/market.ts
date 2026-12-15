@@ -301,10 +301,10 @@ export function nightMarket(w: World) {
     [18.86, lanternZ - 12.34, -quarter],
   ]) {
     const { dims } = w.model("slatted-park-bench", x, z, 0.96, yaw);
-    w.block(x, z, yaw === 0 ? dims.x : dims.z, yaw === 0 ? dims.z : dims.x);
+    w.block(x, z, yaw === 0 ? dims.x : dims.z, yaw === 0 ? dims.z : dims.x, 1.08);
   }
   for (const x of [8.71, 18.98]) {
     w.model("potted-ficus-tree", x, lanternZ - 17.37, 1.92, quarter);
-    w.block(x, lanternZ - 17.37, 0.81, 0.8);
+    w.block(x, lanternZ - 17.37, 0.81, 0.8, 2.04);
   }
 }

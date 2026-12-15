@@ -71,13 +71,56 @@ export const storefronts = {
   club: "BLUE HOUR",
   laundry: "DRY CLEANING",
   diner: "COMET DINER",
+  cafe: "EMBER COFFEE",
+  audio: "HIGH FIDELITY",
+  studio: "SILVER STUDIO",
+  radio: "ORION FM   97.2",
+  arcade: "NIGHT ARCADE",
+  sweets: "STARLIGHT SODA",
   sundaes: "MALTS • SUNDAES",
   books: "ATLAS BOOKS",
   gallery: "PRISM GALLERY",
 };
 export type Shop = keyof typeof storefronts;
 export function localShop(w: World, face: T.Group, name: Shop) {
-  if (name === "books") {
+  if (name === "arcade") {
+    lobby(w, face, 4, "a7");
+    const neon = luminous(0x817dff, 4);
+    for (const x of [1.8, 3.58, 5, 7.2, 8.62, 10.4]) {
+      w.box(face, x, 0.97, -0.68, 0.972, 1.89, 0.85, dark);
+      w.box(face, x, 1.85, -0.54, 1.02, 0.348, 0.96, 0x502578);
+      w.box(face, x, 1.03, -0.24, 0.99, 0.13, 0.49, 0x32234a);
+      w.box(face, x, 1.1, -0.01, 1, 0.033, 0.041, neon);
+      w.box(face, x, 1.45, -0.24, 0.79, 0.474, 0.047, luminous(x < 6 ? 0x1ce9fb : 0xff238f, 1.8));
+      for (let i = 0; i < 6; i++)
+        w.box(
+          face,
+          x + (w.rand() - 0.5) * 0.67,
+          1.27 + 0.32 * w.rand(),
+          -0.2,
+          0.044,
+          0.041,
+          0.047,
+          0xffffff,
+        );
+      w.pole(face, x - 0.234, 1.17, -0.123, 0.036, 0.16, 0xe84357);
+    }
+  } else if (name === "radio") {
+    lobby(w, face, 4, "a9");
+    for (let i = 0; i < 50; i++) {
+      const h = 0.18 + w.rand() * 1.66;
+      w.box(
+        face,
+        1.18 + i * 0.201,
+        1.44,
+        -0.181,
+        0.115,
+        h,
+        0.115,
+        luminous(i % 3 ? 0xff8732 : 0xff4365, 1.46),
+      );
+    }
+  } else if (name === "books") {
     lobby(w, face, 3, "a13");
     const shelves = print(
       paint(1024, 512, (c) => {
@@ -105,15 +148,18 @@ export function localShop(w: World, face: T.Group, name: Shop) {
       for (let i = 0; i <= 5; i++) w.box(face, x, 0.34 + 0.437 * i, -0.4, 4.17, 0.052, 0.31, 0x60412b);
     }
     w.panel(face, 6.09, 1.82, 0.19, 1.32, 0.43, label("RARE & USED", "#27211c", "#f2c66a", 4, 0.92));
-  } else if (name === "gallery") {
+  } else if (name === "gallery" || name === "studio") {
     lobby(w, face, 4, "a13");
-    for (const [index, id] of ["p18", "p11", "p4", "p39"].entries()) {
+    for (const [index, id] of (name === "gallery"
+      ? ["p18", "p11", "p4", "p39"]
+      : ["a7", "a13", "a9", "a7"]
+    ).entries()) {
       const x = [1.96, 4.35, 7.88, 10.24][index];
       w.box(face, x, 1.5, -0.39, 2.1, 2.47, 0.2, 0xdeb68f);
       w.panel(face, x, 1.53, -0.279, 1.8, 1.8, print(w.assets.maps.get(id)!, 1.06));
       w.box(face, x, 2.68, -0.21, 0.98, 0.04, 0.16, bulb);
     }
-  } else if (name === "diner" || name === "sundaes") {
+  } else if (name === "diner" || name === "sundaes" || name === "cafe" || name === "sweets") {
     lobby(w, face, 3, "a9");
     for (const x of [2.62, 6.1, 9.58]) {
       w.box(face, x, 1.02, -0.69, 1.66, 0.075, 0.76, 0xf2cdb0);
@@ -127,7 +173,19 @@ export function localShop(w: World, face: T.Group, name: Shop) {
       w.surface(face, new T.CylinderGeometry(0.14, 0.35, 0.27, 20), x, 2.14, -0.64, bulb);
     }
     for (const y of [0.32, 0.47, 2.96])
-      w.box(face, 6.1, y, 0.36, 11.8, 0.041, 0.05, luminous(y === 0.47 ? 0xff2152 : 0x21ede6, 3.3));
+      w.box(
+        face,
+        6.1,
+        y,
+        0.36,
+        11.8,
+        0.041,
+        0.05,
+        luminous(
+          y === 0.47 ? 0xff2152 : name === "cafe" ? 0xffaf53 : name === "sweets" ? 0xf865ae : 0x21ede6,
+          3.3,
+        ),
+      );
   } else if (name === "cinema") {
     lobby(w, face, 3, "a13");
     const art = [
@@ -169,7 +227,7 @@ export function localShop(w: World, face: T.Group, name: Shop) {
       w.pole(face, x, 1.84, -0.83, 0.062, 1.21, gold);
       w.pole(face, x, 1.26, -0.83, 0.26, 0.037, 0x722c28);
     }
-  } else if (name === "records") {
+  } else if (name === "records" || name === "audio") {
     lobby(w, face, 3, "a9");
     for (let j = 0; j < 8; j++) {
       const disk = group(face, 1.43 + j * 1.34, 1.87, -0.23);

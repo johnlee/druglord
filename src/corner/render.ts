@@ -1,6 +1,10 @@
 import * as T from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { World, random, paint, surfaces, underRoofGLSL, lanternZ } from "./world";
+import { runners } from "./squad";
+import { effects, firstPerson } from "./effects";
+import type { Round } from "./round";
+import { orion } from "./orion";
 import { deli } from "./deli";
 import { nightMarket } from "./market";
 import { buildings, skyline } from "./city";
@@ -107,7 +111,10 @@ function finish(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
   hdr: T.TextureDataType,
+  reduced: boolean,
+  w: World,
 ) {
+  const hands = firstPerson(reduced, w);
   const screen = new T.WebGLRenderTarget(1, 1, { type: hdr, samples: 4 });
   const glow = new T.WebGLRenderTarget(1, 1, {
     type: hdr,
@@ -154,7 +161,7 @@ function finish(
       }`,
     }),
   );
-  return (width: number, height: number, fast: boolean) => {
+  return (width: number, height: number, fast: boolean, game: Round, travel: number) => {
     const samples = fast ? 0 : 4;
     if (screen.samples !== samples) {
       screen.dispose();
@@ -164,6 +171,7 @@ function finish(
     glow.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
     renderer.setRenderTarget(screen);
     renderer.render(scene, camera);
+    hands(renderer, camera.aspect, game, travel);
     renderer.setRenderTarget(glow);
     extract.render(renderer);
     renderer.setRenderTarget(null);
@@ -212,16 +220,18 @@ export async function corner(canvas: HTMLCanvasElement) {
   const idle = street(w);
   details(w);
   nightMarket(w);
+  const wheel = orion(w);
+  wheel(0);
   w.batch();
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  key.target.position.z = lanternZ / 2;
+  key.target.position.set(20, 0, lanternZ / 2);
   scene.add(key.target);
   key.position.multiplyScalar(4).add(key.target.position);
   key.castShadow = true;
-  Object.assign(key.shadow.camera, { left: -46, right: 46, bottom: -46, top: 46, near: 0.5, far: 120 });
+  Object.assign(key.shadow.camera, { left: -57, right: 57, bottom: -57, top: 57, near: 0.5, far: 120 });
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.mapSize.set(2048, 2048);
   key.shadow.normalBias = 0.032;
@@ -237,6 +247,18 @@ export async function corner(canvas: HTMLCanvasElement) {
     }
   });
   // A single local light probe anchors vehicle paint and glass to this street.
+  // Local lamps outside their radius contribute very little. Keep the light count
+  // constant as the viewer moves to avoid compiling new shaders at corners.
+  const lamps = scene.children.filter((obj): obj is T.PointLight => obj instanceof T.PointLight);
+  function lighting() {
+    const scores = lamps.map((light) => ({
+      light,
+      d: light.position.distanceTo(camera.position) / light.distance,
+    }));
+    scores.sort((a, b) => a.d - b.d);
+    for (const [i, item] of scores.entries()) item.light.visible = i < 18;
+  }
+  lighting();
   const probe = new T.WebGLCubeRenderTarget(256, {
     type: hdr,
     generateMipmaps: true,
@@ -253,14 +275,26 @@ export async function corner(canvas: HTMLCanvasElement) {
   const water = rainwater(w, hdr);
   haze(w);
   const rain = weather(w);
-  const post = finish(renderer, scene, camera, hdr);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const cast = runners(w, reduced),
+    fx = effects(scene, reduced);
+  const post = finish(renderer, scene, camera, hdr, reduced, w);
   let slow = 0,
     fast = false,
     previous = 0;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   return {
+    camera,
     blocks: w.blocks,
-    draw(x: number, y: number, z: number, yaw: number, pitch: number, seconds: number) {
+    draw(
+      x: number,
+      y: number,
+      z: number,
+      yaw: number,
+      pitch: number,
+      seconds: number,
+      game: Round,
+      travel: number,
+    ) {
       const now = performance.now();
       const elapsed = now - previous;
       previous = now;
@@ -283,10 +317,14 @@ export async function corner(canvas: HTMLCanvasElement) {
       camera.position.set(x, y, z);
       camera.rotation.set(pitch, -yaw, 0, "YXZ");
       const t = reduced ? 0 : seconds;
-      idle(t);
+      lighting();
+      idle(t, game.tour);
+      wheel(t);
+      cast(game);
+      fx(camera, game);
       rain(t);
       water(renderer, camera, t, fast);
-      post(width, height, fast);
+      post(width, height, fast, game, travel);
       return renderer.info.render.calls;
     },
   };

@@ -1,5 +1,7 @@
 import { random, lanternZ } from "./world";
+import type { Signal } from "./round";
 declare const rainRecording: string;
+declare const nightScore: string;
 
 // Continuous rain and the shop compressor share one source buffer, with
 // separate filters, positions and gains for each surface and each room.
@@ -100,7 +102,112 @@ export function ambience() {
     gain.gain.exponentialRampToValueAtTime(0.001, start + 0.184);
     src.start(start, rand() * 6, 0.19);
   }
+  const score = ctx.createGain();
+  score.gain.value = 0;
+  score.connect(out);
+  ctx
+    .decodeAudioData(Uint8Array.from(atob(nightScore), (c) => c.charCodeAt(0)).buffer)
+    .then((buffer) => {
+      const loop = ctx.createBufferSource();
+      loop.buffer = buffer;
+      loop.loop = true;
+      loop.connect(score);
+      loop.start();
+    })
+    .catch(() => {
+      /* The synthesized cue mix works independently of music. */
+    });
+  const pitches = {
+    hit: 159,
+    out: 220,
+    hurt: 126,
+    ready: 186,
+    restore: 330,
+    Victory: 440,
+    Escape: 392,
+    Defeat: 220,
+  };
+  const cue: Signal = (id, point) => {
+    const result = id === "Victory" || id === "Escape" || id === "Defeat";
+    const local = id === "foe" || id === "crew";
+    const bus = ctx.createGain();
+    if (local && point) {
+      const spatial = new PannerNode(ctx, {
+        positionX: point.x,
+        positionY: 1.32,
+        positionZ: point.z,
+        refDistance: 3.7,
+        rolloffFactor: 0.82,
+      });
+      bus.connect(spatial).connect(out);
+    } else bus.connect(out);
+    if (local || id === "player") {
+      // A short filtered noise transient and a low, damped percussion sound.
+      const t = ctx.currentTime;
+      for (const [delay, level] of [
+        [0, 1],
+        [0.063, 0.22],
+        [0.164, 0.106],
+      ]) {
+        const start = t + delay;
+        const noiseShot = ctx.createBufferSource(),
+          filter = ctx.createBiquadFilter(),
+          gain = ctx.createGain();
+        noiseShot.buffer = noise;
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(local ? 2700 : 4600, start);
+        filter.frequency.exponentialRampToValueAtTime(210, start + 0.153);
+        gain.gain.setValueAtTime((local ? 0.56 : 1.22) * level, start);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.284);
+        noiseShot.connect(filter).connect(gain).connect(bus);
+        noiseShot.start(start, rand() * 5, 0.29);
+      }
+      const drum = ctx.createOscillator(),
+        vol = ctx.createGain();
+      drum.frequency.setValueAtTime(134, t);
+      drum.frequency.exponentialRampToValueAtTime(49, t + 0.113);
+      vol.gain.setValueAtTime(local ? 0.25 : 0.57, t);
+      vol.gain.exponentialRampToValueAtTime(0.0001, t + 0.186);
+      drum.connect(vol).connect(bus);
+      drum.start(t);
+      drum.stop(t + 0.21);
+      return;
+    }
+    const notes = result
+      ? id === "Defeat"
+        ? [1, 0.84, 0.67, 0.5]
+        : id === "Escape"
+          ? [1, 1.5, 2]
+          : [1, 1.26, 1.5, 2]
+      : id === "out"
+        ? [1, 1.5]
+        : [1];
+
+    const duration = result ? 0.74 : id === "hurt" ? 0.36 : 0.104;
+    for (const [j, n] of notes.entries()) {
+      const voice = ctx.createOscillator(),
+        env = ctx.createGain();
+      const start = ctx.currentTime + j * (result ? 0.165 : 0.08),
+        hz = pitches[id] * n;
+      voice.type = id === "hurt" ? "triangle" : "sine";
+      voice.frequency.setValueAtTime(hz, start);
+      voice.frequency.exponentialRampToValueAtTime(
+        hz * (id === "hurt" ? 0.43 : 1.02),
+        start + duration * 0.76,
+      );
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.exponentialRampToValueAtTime(id === "hurt" ? 0.48 : 0.053, start + 0.008);
+      env.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      voice.connect(env).connect(bus);
+      voice.start(start);
+      voice.stop(start + duration + 0.01);
+    }
+  };
   return {
+    cue,
+    intensity(level: number) {
+      score.gain.setTargetAtTime(level, ctx.currentTime, 0.38);
+    },
     enabled(on: boolean) {
       if (on) void ctx.resume();
       else void ctx.suspend();

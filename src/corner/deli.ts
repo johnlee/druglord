@@ -121,7 +121,7 @@ function storefront(w: World, parent: T.Group, width: number, front: boolean, br
     : [[0, width]];
   for (const [a, b] of panels) {
     const x = (a + b) / 2;
-    w.solid(parent, x, 0.3, 0, b - a, 0.6, 0.22, w.brick);
+    w.solid(parent, x, 0.3, 0, b - a, 0.6, 0.22, w.brick, 3.4);
     w.box(parent, x, 0.63, 0.045, b - a, 0.065, 0.25, metal);
     w.box(parent, x, 1.81, 0, b - a, 2.34, 0.028, w.glass);
     const n = Math.ceil((b - a) / 1.65);

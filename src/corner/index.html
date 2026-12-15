@@ -4,31 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
-<title>Midnight on Mercer · Free Walk</title>
+<title>Midnight on Mercer</title>
 <style>
-  :root{color-scheme:dark;font:15px system-ui,sans-serif;background:#080e12;color:#fff8e8}
+  :root{color-scheme:dark;font:15px system-ui,sans-serif;background:#070d16;color:#fff8e8}
   body{margin:0}
-  canvas{width:100vw;height:100dvh;display:block;outline:0}
-  section{position:fixed;inset:0;display:flex;align-items:flex-end;padding:clamp(20px,4vw,80px);background:linear-gradient(transparent 55%,#02080dbf 91%,#02080deb)}
-  [hidden]{display:none}
-  h1{font:italic 500 clamp(30px,3.5vw,58px)/1.05 Georgia,serif;letter-spacing:-.045em;margin:0 0 22px;text-shadow:0 2px 28px #010407}
-  button{color:inherit;font:600 15px system-ui;border:1px solid #fff9;border-radius:4px;background:#0e2026bb;padding:13px 22px;cursor:pointer;margin-right:9px}
-  #enter{color:#141717;background:#fff5db}
-  button:hover,button:focus-visible{background:#38565c;outline:2px solid #fff;outline-offset:4px}
-  #enter:hover{background:white}
-  p{margin:18px 0 0;line-height:1.6;letter-spacing:.015em;color:#e6eeef;text-shadow:0 1px 6px #020508}
-  aside{position:fixed;left:50%;bottom:6%;transform:translateX(-50%);font:500 14px system-ui;color:#fff;background:#081a20e3;padding:9px 15px;border-radius:5px;pointer-events:none}
+  canvas{position:fixed;inset:0;width:100vw;height:100dvh;display:block;outline:0}
+  #hud{pointer-events:none}
+  section{position:fixed;inset:0;display:flex;align-items:flex-end;padding:clamp(20px,4vw,76px);background:linear-gradient(transparent 45%,#02091290 67%,#050912f7 100%);text-shadow:0 2px 12px #06090e}
+  [hidden]{display:none!important}
+  h1{font:italic 500 clamp(38px,4.1vw,82px)/1 Georgia,serif;letter-spacing:-.046em;margin:12px 0 14px}
+  small{display:flex;gap:12px;align-items:center;color:#f3c77c;letter-spacing:.21em;font-size:11px;font-weight:800;text-transform:uppercase}
+  small::before{content:"";display:block;width:34px;height:2px;background:currentColor;box-shadow:0 0 8px #c87821}
+  nav{display:flex;flex-wrap:wrap;gap:9px;align-items:stretch;margin:22px 0 18px}
+  button,select{color:inherit;font:650 15px system-ui;border:1px solid #e2f2ff7d;border-radius:5px;background:#161315db;padding:13px 20px;cursor:pointer}
+  select{font-size:14px;padding-right:10px}
+  #enter{color:#071720;background:#f6cd88;border-color:#ffdfaa;min-width:168px}
+  button:hover,button:focus-visible,select:focus-visible{background:#354763;outline:2px solid #fff;outline-offset:3px}
+  #enter:hover{background:#fff4d7}
+  p{margin:0 0 12px;line-height:1.6;color:#f2f5f5;font-weight:500}
+  #controls{font-size:13px;line-height:1.8;color:#c7d9e8;white-space:pre-wrap}
+  aside{position:fixed;left:50%;bottom:11%;transform:translateX(-50%);font:500 14px system-ui;color:#fff;background:#081a20e3;padding:9px 15px;border-radius:5px;pointer-events:none}
+  @media(max-height:540px),(max-width:600px){section{padding:13px;background:linear-gradient(transparent,#030811e8 70%)}button,select{font-size:13px;padding:9px 11px}nav{gap:6px;margin:12px 0}p{font-size:13px}h1{font-size:31px}#enter{min-width:120px}#controls{font-size:11px}}
 </style>
 </head>
 <body>
-<canvas aria-label="Free walk on Mercer Street" tabindex="0"></canvas>
+<canvas id="street" aria-label="Midnight on Mercer" tabindex="0"></canvas>
+<canvas id="hud" aria-hidden="true" hidden></canvas>
 <section>
   <div>
+    <small id="status">Orion district</small>
     <h1>Midnight on Mercer</h1>
-    <button id="enter" disabled>Loading street…</button>
-    <button id="sound" hidden>Sound on</button>
-    <button id="reset" hidden>Return to start</button>
-    <p hidden>WASD move &nbsp; · &nbsp; Mouse or arrows look &nbsp; · &nbsp; Shift run &nbsp; · &nbsp; Space jump &nbsp; · &nbsp; F fullscreen &nbsp; · &nbsp; M sound &nbsp; · &nbsp; Esc pause</p>
+    <p id="brief">Preparing the city…</p>
+    <nav>
+      <button id="enter" disabled>Loading…</button>
+      <button id="reset" hidden>Restart</button>
+      <select id="roster" aria-label="Opponent lineup" hidden>
+        <option value="all">All factions</option>
+        <option value="gang">Rivals</option>
+        <option value="police">Police</option>
+        <option value="collector">Collectors</option>
+      </select>
+      <button id="switch" hidden>Free Walk</button>
+      <button id="sound" hidden>Sound on</button>
+    </nav>
+    <div id="controls"></div>
   </div>
 </section>
 <aside hidden role="status"></aside>

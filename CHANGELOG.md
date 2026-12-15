@@ -1,3 +1,9 @@
+# Midnight on Mercer · Shooting mode
+
+- Doubled the district to 80 × 80 m. Bay and Lantern now connect to Orion Avenue, the station and Starlight Pier.
+- Added the full mixed match, three smaller lineups, a minimap, music, pier escape and replays. Free Walk remains available.
+- Added ten textured character models with animated poses, coordinated costumes and a detailed first-person hand and movie prop.
+
 # Midnight on Mercer · Desktop Free Walk
 
 - Doubled the district to 40 × 80 m. Mercer now connects Bay and Lantern Street, with a clock tower, a covered market, a diner, a bookshop and a portrait gallery.

@@ -43,11 +43,11 @@ function signal(w: World, root: T.Group, go: boolean) {
   }
 }
 
-function intersection(w: World, quadrant: T.Group, i: number, crossStreet: string) {
+function intersection(w: World, quadrant: T.Group, i: number, crossStreet: string, avenue: string) {
   const pole = group(quadrant, 5.38, curb, -5.37);
   const warm = i % 2 === 1;
   const color = warm ? 0xffad5e : 0xc6ecff;
-  w.solid(pole, 0, 0.33, 0, 0.31, 0.66, 0.31, steel);
+  w.solid(pole, 0, 0.33, 0, 0.31, 0.66, 0.31, steel, 7);
   w.pole(pole, 0, 3.54, 0, 0.087, 7.06, steel);
   for (const y of [0.67, 1.14, 2.79, 3.76, 5.3, 6.2]) w.pole(pole, 0, y, 0, 0.109, 0.067, black);
   w.wire(
@@ -100,7 +100,7 @@ function intersection(w: World, quadrant: T.Group, i: number, crossStreet: strin
   for (let j = 0; j < 2; j++) {
     const street = group(pole, 0, 3.18 + j * 0.38, 0, j * quarter);
     street.translateZ(0.15);
-    const name = (i + j) % 2 ? "Mercer St" : crossStreet;
+    const name = (i + j) % 2 ? avenue : crossStreet;
     w.box(street, 0.64, 0, 0, 1.56, 0.32, 0.084, 0xc0c9ad);
     const sign = label(name, "#fdfff2", "#075643", 5, 0.94);
     for (const side of [-1, 1])
@@ -160,7 +160,7 @@ function barricades(w: World, root: T.Group, index: number) {
     w.surface(cone, new T.CylinderGeometry(0.04, 0.168, 0.62, 16), 0, 0.38, 0, 0xcf4812);
     w.surface(cone, new T.CylinderGeometry(0.079, 0.106, 0.122, 16), 0, 0.47, 0, 0xe0d8c2);
     const pos = cone.getWorldPosition(new T.Vector3());
-    w.block(pos.x, pos.z, 0.38, 0.38);
+    w.block(pos.x, pos.z, 0.38, 0.38, 0.65);
   }
 }
 function streetFurniture(w: World) {
@@ -188,7 +188,7 @@ function streetFurniture(w: World) {
     const turn = Math.abs(Math.sin(yaw)) > 0.707;
     const width = name === "potted-ficus-tree" ? 0.74 : turn ? dims.z : dims.x;
     const depth = name === "potted-ficus-tree" ? 0.69 : turn ? dims.x : dims.z;
-    w.block(x, z, width, depth);
+    w.block(x, z, width, depth, h + curb);
   }
 }
 
@@ -232,7 +232,7 @@ function car(w: World, taxi: boolean) {
     taxi ? -quarter : 0,
     "z",
   );
-  w.block(x, z, taxi ? dims.z : dims.x, taxi ? dims.x : dims.z);
+  w.block(x, z, taxi ? dims.z : dims.x, taxi ? dims.x : dims.z, dims.y);
   shadow(w, base, dims.x, dims.z);
   if (taxi) {
     const roof = group(w.build, x, dims.y - 0.132, z, -quarter);
@@ -293,7 +293,7 @@ function idle(w: World, cashier: boolean) {
     cashier ? 1.24 : 1.22,
   );
   shadow(w, base, 0.67, 0.46);
-  w.block(x, z, 0.55, 0.52);
+  base.visible = false;
   // Weight the upper body gradually. Shoes remain planted during weight shifts.
   const p = new T.Vector3();
   const mesh = model.children[0] as T.Mesh<T.BufferGeometry>;
@@ -305,7 +305,9 @@ function idle(w: World, cashier: boolean) {
     weights[2 * i + 1] = T.MathUtils.smoothstep(p.y, 1.24, 1.61);
   }
   const original = position.clone();
-  return (time: number) => {
+  return (time: number, show: boolean) => {
+    base.visible = show;
+    if (!show) return;
     const phase = time * (cashier ? 1.49 : 1.15);
     const shift = Math.sin(phase * 0.61) * 0.024;
     const breath = Math.cos(phase) * 0.009;
@@ -330,11 +332,17 @@ function idle(w: World, cashier: boolean) {
 
 export function street(w: World) {
   streetFurniture(w);
-  for (const centerZ of crossings) {
+  for (const { x: centerX, z: centerZ } of crossings) {
     for (let i = 0; i < 4; i++) {
-      const quadrant = group(w.build, 0, 0, centerZ, i * quarter);
-      intersection(w, quadrant, i, centerZ === lanternZ ? "Lantern St" : "Bay St");
-      if (isOuterApproach(centerZ, i)) barricades(w, quadrant, i);
+      const quadrant = group(w.build, centerX, 0, centerZ, i * quarter);
+      intersection(
+        w,
+        quadrant,
+        i,
+        centerZ === lanternZ ? "Lantern St" : "Bay St",
+        centerX ? "Orion Ave" : "Mercer St",
+      );
+      if (isOuterApproach(centerX, centerZ, i)) barricades(w, quadrant, i);
       for (const [x, z, yaw] of [
         [4.8, -12.42, 0],
         [12.42, -4.8, quarter],
@@ -348,7 +356,7 @@ export function street(w: World) {
         w.pole(quadrant, 5.14, 0.55, z, 0.069, 0.9, steel);
         w.pole(quadrant, 5.14, 0.92, z, 0.074, 0.068, 0xc5b481);
         const center = quadrant.localToWorld(new T.Vector3(5.14, 0, z));
-        w.block(center.x, center.z, 0.15, 0.15);
+        w.block(center.x, center.z, 0.15, 0.15, 1.01);
       }
     }
   }
@@ -365,15 +373,17 @@ export function street(w: World) {
   ] as const) {
     const { base } = w.model(name, x, z, h, angle);
     shadow(w, base, width, depth);
-    w.block(x, z, width, depth);
+    w.block(x, z, width, depth, h + curb);
   }
   const cashier = idle(w, true),
     pedestrian = idle(w, false);
-  let last = -1;
-  return (time: number) => {
-    if (time - last < 1 / 30) return;
-    cashier(time);
-    pedestrian(time);
+  let last = -1,
+    visible = false;
+  return (time: number, show: boolean) => {
+    if (show === visible && (!show || Math.abs(time - last) < 1 / 30)) return;
+    visible = show;
+    cashier(time, show);
+    pedestrian(time, show);
     last = time;
   };
 }

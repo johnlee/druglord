@@ -8,13 +8,13 @@ export { paint, random };
 export const curb = 0.12;
 export const quarter = Math.PI / 2;
 export const lanternZ = -40;
-export const crossings = [0, lanternZ];
-export const bounds = { west: -19.56, east: 19.56, north: lanternZ - 19.56, south: 19.56 };
+export const orionX = 40;
+export const crossings = [0, orionX].flatMap((x) => [0, lanternZ].map((z) => ({ x, z })));
+export const bounds = { west: -19.56, east: orionX + 19.56, north: lanternZ - 19.56, south: 19.56 };
 
-// Quadrants run counterclockwise from north. The two inner approaches
-// form one continuous stretch of Mercer between Bay and Lantern.
-export function isOuterApproach(z: number, direction: number) {
-  return direction !== (z === 0 ? 0 : 2);
+// Approaches run counterclockwise from north. Never barricade an inner street.
+export function isOuterApproach(x: number, z: number, direction: number) {
+  return direction === (z === 0 ? 2 : 0) || direction === (x === 0 ? 1 : 3);
 }
 export function inStore(x: number, z: number) {
   return x > 7.6 && x < 19.8 && z < -7.6 && z > -17;
@@ -27,6 +27,7 @@ export const shelters = [
   [-15.78, -11.62, 5.03, 7.6, 3.08],
   [-7.6, -5.35, 11, 16.4, 3.47],
   [6.75, 19.9, lanternZ - 19.9, lanternZ - 6.75, 4.9],
+  [orionX + 6.5, orionX + 19.9, -19.9, -6.5, 5.1],
 ];
 export const underRoofGLSL =
   "bool underRoof(vec3 p){return " +
@@ -53,7 +54,9 @@ export function sheltered(x: number, z: number) {
   return shelters.some(([left, right, north, south]) => x > left && x < right && z > north && z < south);
 }
 export function height(x: number, z: number) {
-  return Math.min(Math.abs(x), Math.abs(z), Math.abs(z - lanternZ)) >= 4.8 ? curb : 0;
+  return Math.min(Math.abs(x), Math.abs(x - orionX), Math.abs(z), Math.abs(z - lanternZ)) >= 4.8
+    ? curb
+    : 0;
 }
 export async function surfaces() {
   const textures = new T.TextureLoader();
@@ -152,8 +155,8 @@ export class World {
     });
     this.plaster = new T.MeshLambertMaterial({ map: assets.maps.get("concrete_wall_007_diff") });
   }
-  block(x: number, z: number, width: number, depth: number) {
-    this.blocks.push([x, z, width, depth]);
+  block(x: number, z: number, width: number, depth: number, top = 24) {
+    this.blocks.push([x, z, width, depth, top]);
   }
   solid(
     parent: T.Object3D,
@@ -164,11 +167,12 @@ export class World {
     h: number,
     d: number,
     finish: Finish,
+    top?: number,
   ) {
     const mesh = this.box(parent, x, y, z, w, h, d, finish);
     const p = mesh.getWorldPosition(new T.Vector3());
     const turned = Math.abs(mesh.matrixWorld.elements[0]) < 0.5;
-    this.block(p.x, p.z, turned ? d : w, turned ? w : d);
+    this.block(p.x, p.z, turned ? d : w, turned ? w : d, top ?? p.y + h / 2);
     return mesh;
   }
   surface(parent: T.Object3D, geo: T.BufferGeometry, x: number, y: number, z: number, finish: Finish) {
@@ -227,10 +231,10 @@ export class World {
     const dims = bounds.getSize(new T.Vector3()).multiplyScalar(scale);
     return { model, base, dims };
   }
-  batch() {
-    this.build.updateMatrixWorld(true);
+  batch(source = this.build, destination: T.Object3D = this.scene) {
+    source.updateMatrixWorld(true);
     const families = new Map<T.Material, T.BufferGeometry[]>();
-    this.build.traverse((obj) => {
+    source.traverse((obj) => {
       if (!(obj instanceof T.Mesh)) return;
       const geo: T.BufferGeometry = obj.geometry;
       geo.applyMatrix4(obj.matrixWorld);
@@ -240,9 +244,9 @@ export class World {
     });
     for (const [material, geos] of families) {
       const merged = mergeGeometries(geos);
-      this.scene.add(new T.Mesh(merged, material));
+      destination.add(new T.Mesh(merged, material));
       for (const g of geos) g.dispose();
     }
-    this.build.clear();
+    source.clear();
   }
 }

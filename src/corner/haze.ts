@@ -25,8 +25,8 @@ export function haze(w: World) {
     sizes.push(width, height);
     colors.push(c.r, c.g, c.b);
   }
-  for (const z of crossings) {
-    const origin = new T.Vector3(0, 0, z);
+  for (const { x, z } of crossings) {
+    const origin = new T.Vector3(x, 0, z);
     const hues =
       z === 0 ? [0xff3a1b, 0xff871d, 0x2fe3ff, 0xff4f85] : [0xff7722, 0x48e6ff, 0xf59b47, 0xe965c4];
     for (let i = 0; i < 4; i++) {
@@ -43,7 +43,7 @@ export function haze(w: World) {
       add(pos.x, pos.y, pos.z, 2.8, 2.7, amber ? 0xffac6a : 0x9ee1ff, 0.38);
       rotate(2.36, 4.91, -5.01);
       add(pos.x, pos.y, pos.z, 1.95, 1.95, amber ? 0x20ffbe : 0xff2812, 0.24);
-      if (isOuterApproach(z, i)) {
+      if (isOuterApproach(x, z, i)) {
         for (const side of [-1, 1]) {
           const row = side > 0 ? 0xff624a : 0x96deff;
           rotate(side * 1.9, 1.53, -29.32);
@@ -60,6 +60,8 @@ export function haze(w: World) {
   }
   add(9, 3, lanternZ - 7, 10, 6, 0xff7d2a, 0.105);
   add(0, 5.5, lanternZ + 15, 15, 7, 0xff4517, 0.086);
+  add(49, 4, -8, 12, 7, 0x36f8fe, 0.12);
+  add(52, 6, -50, 19, 10, 0xff44ab, 0.096);
   for (const side of [-1, 1]) {
     add(11.93, 0.842, -3.53 + side * 0.62, 1.66, 1.23, 0xffebc1, 0.21);
     add(11.38, 0.74, -3.53 + side * 0.62, 3.6, 1.35, 0xffebc1, 0.088);

@@ -111,11 +111,11 @@ The outcome screen uses the relevant panorama from the battle sheet. The full re
 
 ## Midnight on Mercer
 
-The desktop Free Walk follows a fictional 40 × 80 m stretch of Mercer from Bay to Lantern Street. The files below live in `src/corner/assets/`. Source and license review took place on 14 December 2026. The models, material scans and recorded rain use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Attribution is optional.
+The desktop preview covers an 80 × 80 m fictional district between Mercer Street and Orion Avenue. Free Walk and shooting matches share the same streets. The files below live in `src/corner/assets/`. Source and license review took place on 14 December 2026. The models, material scans and recorded rain use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Attribution is optional.
 
 ### Models
 
-Mint supplies the following GLBs through its [CC0 model catalog](https://github.com/mintdotgg/free-3d-models). The local copies preserve geometry and reduce embedded texture resolution. The two people and two cars retain up to 2048 px base color and 1024 px material maps. Other props use up to 1024 px base color and 512 px material maps. The renderer scales each model to street dimensions, lights the vehicle lenses and animates small head and body shifts on the figures.
+Mint supplies the following GLBs through its [CC0 model catalog](https://github.com/mintdotgg/free-3d-models). The local copies preserve geometry and reduce embedded texture resolution. The figures, close-up hand and two cars retain up to 2048 px base color and 1024 px normal maps. Other props use up to 1024 px base color and 512 px material maps. The renderer scales each model to street dimensions, lights the vehicle lenses and animates small head and body shifts on the figures.
 
 | Model and source | Local file |
 | --- | --- |
@@ -133,6 +133,19 @@ Mint supplies the following GLBs through its [CC0 model catalog](https://github.
 | [Green Metal Dumpster](https://mint.gg/free-3d-models/green-metal-dumpster) | `green-metal-dumpster.glb` |
 | [Metal Street Trash Can](https://mint.gg/free-3d-models/metal-street-trash-can) | `metal-street-trash-can.glb` |
 | [Red Fire Hydrant](https://mint.gg/free-3d-models/red-fire-hydrant) | `red-fire-hydrant.glb` |
+| [Female Police Officer](https://mint.gg/free-3d-models/female-police-officer) | `female-police-officer.glb` |
+| [Man in Denim Jacket](https://mint.gg/free-3d-models/man-in-denim-jacket) | `man-in-denim-jacket.glb` |
+| [Man in Gray Suit](https://mint.gg/free-3d-models/man-in-gray-suit) | `man-in-gray-suit.glb` |
+| [Man in Trench Coat](https://mint.gg/free-3d-models/man-in-trench-coat) | `man-in-trench-coat.glb` |
+| [Man in Varsity Jacket](https://mint.gg/free-3d-models/man-in-varsity-jacket) | `man-in-varsity-jacket.glb` |
+| [Police Officer Character](https://mint.gg/free-3d-models/police-officer-character) | `police-officer-character.glb` |
+| [Man with Buzz Cut](https://mint.gg/free-3d-models/man-with-buzz-cut) | `man-with-buzz-cut.glb` |
+| [Man with Dreadlocks](https://mint.gg/free-3d-models/man-with-dreadlocks) | `man-with-dreadlocks.glb` |
+| [Realistic Bearded Man](https://mint.gg/free-3d-models/realistic-bearded-man) | `realistic-bearded-man.glb` |
+| [Woman in Tracksuit](https://mint.gg/free-3d-models/woman-in-tracksuit) | `woman-in-tracksuit.glb` |
+| [Closed Fist Hand](https://mint.gg/free-3d-models/closed-fist-hand) | `closed-fist-hand.glb` |
+
+The ten match models are reused across the roster. The preview adds skeletal weights, procedural movement, outfit tints, hats and contact shadows. The first-person view uses the hand mesh with a custom pose, cuff and chain. The fictional Mercer movie prop uses original geometry and generated surface artwork in both views.
 
 ### Materials and audio
 
@@ -145,6 +158,6 @@ The [Poly Haven](https://polyhaven.com/license) textures use the 1K maps, conver
 | [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) | Charlotte Baglioni | `concrete_pavement_diff.webp`, `concrete_pavement_nor_gl.webp` |
 | [Concrete Wall 007](https://polyhaven.com/a/concrete_wall_007) | Dario Barresi, Rico Cilliers and Charlotte Baglioni | `concrete_wall_007_diff.webp` |
 
-Kresiek The Furry recorded [AMB Rain Loop 2](https://opengameart.org/content/amb-rain-loop-2). The local `rain.mp3` uses the segment from minute five to minute six, with a four-second equal-power crossfade and 160 kbps stereo encoding. The rest of the soundscape is synthesized in `src/corner/sound.ts`.
+Kresiek The Furry recorded [AMB Rain Loop 2](https://opengameart.org/content/amb-rain-loop-2). The local `rain.mp3` uses the segment from minute five to minute six, with a four-second equal-power crossfade and 160 kbps stereo encoding. Shooting mode reuses the original Midnight Rush score. The rest of the soundscape is synthesized in `src/corner/sound.ts`.
 
-The preview code generates the signs, skyline, storefronts, fixtures and package art. It also builds the Lantern Street gateway, clock tower, market stalls and produce. Poster and display compositions reuse the project's fictional portraits `p4`, `p11`, `p18`, `p39` and location artwork `a7`, `a9`, `a13` from `public/images/`. Type uses system fonts. The HTML includes Three.js and its GLTFLoader under the [MIT license](../public/three-LICENSE.txt).
+The preview code generates the signs, skyline, storefronts, fixtures and package art. It also builds the Lantern Street gateway, clock tower, market stalls, produce, Orion Station and the pier wheel. Poster and display compositions reuse the project's fictional portraits `p4`, `p11`, `p18`, `p39` and location artwork `a7`, `a9`, `a13` from `public/images/`. Type uses system fonts. The HTML includes Three.js and its GLTFLoader under the [MIT license](../public/three-LICENSE.txt).

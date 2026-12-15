@@ -10,6 +10,7 @@ import {
   curb,
   random,
   lanternZ,
+  orionX,
 } from "./world";
 import { label } from "./deli";
 import { localShop, storefronts, type Shop } from "./fronts";
@@ -157,24 +158,41 @@ function groundFloor(w: World, face: T.Group, width: number, name: Shop, color: 
   }
 }
 
-function blockFaces(w: World, panes: T.Material[], centerZ: number) {
+function blockFaces(w: World, panes: T.Material[], centerZ: number, centerX = 0) {
+  const east = centerX === orionX;
   const north = centerZ === lanternZ;
-  const tenants: Shop[][] = north
-    ? [[], ["diner", "sundaes"], ["books", "books"], ["gallery", "gallery"]]
-    : [[], ["noodles", "records"], ["hotel", "cinema"], ["club", "laundry"]];
-  const hues = north
-    ? ["", "#4cffff", "#ffad44", "#fa56c4"]
-    : ["#ff3318", "#ff5b33", "#3ddbf5", "#eb5481"];
-  const signs = north ? ["", "DINER", "BOOKS", "ART"] : ["DELI", "EATS", "HOTEL", "BAR"];
-  // The northeast corner of Lantern Street has its own open market hall.
-  for (let i = north ? 1 : 0; i < 4; i++) {
-    const rot = group(w.build, 0, curb, centerZ, i * quarter);
+  const tenants: Shop[][] = east
+    ? north
+      ? [[], ["radio", "radio"], ["arcade", "arcade"], ["sweets", "sweets"]]
+      : [[], ["cafe", "cafe"], ["audio", "audio"], ["studio", "studio"]]
+    : north
+      ? [[], ["diner", "sundaes"], ["books", "books"], ["gallery", "gallery"]]
+      : [[], ["noodles", "records"], ["hotel", "cinema"], ["club", "laundry"]];
+  const hues = east
+    ? north
+      ? ["", "#ffb344", "#998aff", "#ff7acb"]
+      : ["", "#ff8866", "#d8fc66", "#83b8ff"]
+    : north
+      ? ["", "#4cffff", "#ffad44", "#fa56c4"]
+      : ["#ff3318", "#ff5b33", "#3ddbf5", "#eb5481"];
+  const signs = east
+    ? north
+      ? ["", "FM", "PLAY", "SODA"]
+      : ["", "BEAN", "HIFI", "FOTO"]
+    : north
+      ? ["", "DINER", "BOOKS", "ART"]
+      : ["DELI", "EATS", "HOTEL", "BAR"];
+  // Each northeast corner has its own interior or plaza.
+  for (let i = north || east ? 1 : 0; i < 4; i++) {
+    const rot = group(w.build, centerX, curb, centerZ, i * quarter);
     const b = group(rot, 7.6, 0, -7.6);
     const width = 12.2,
       depth = i === 0 ? 9.4 : 12.2;
-    const floors = (north ? [0, 2, 5, 4] : [5, 4, 7, 3])[i],
+    const floors = (east ? (north ? [0, 6, 3, 4] : [0, 3, 6, 2]) : north ? [0, 2, 5, 4] : [5, 4, 7, 3])[
+        i
+      ],
       top = 4.3 + floors * 3.18;
-    const mat = (i % 2 === 0) !== north ? w.brick : w.plaster;
+    const mat = (i % 2 === 0) !== (north !== east) ? w.brick : w.plaster;
     if (i !== 0) {
       const center = b.localToWorld(new T.Vector3(width / 2, 0, -depth / 2));
       w.block(center.x, center.z, width + 0.37, depth + 0.37);
@@ -221,12 +239,15 @@ function blockFaces(w: World, panes: T.Material[], centerZ: number) {
     const glow = lamp(w.scene, 0, 0, 0, c.getHex(), 27, 8.9);
     glow.position.set(8.05, 5.66, -5.89).applyAxisAngle(new T.Vector3(0, 1, 0), i * quarter);
     glow.position.z += centerZ;
+    glow.position.x += centerX;
   }
 }
 export function buildings(w: World) {
   const panes = windows();
   blockFaces(w, panes, 0);
   blockFaces(w, panes, lanternZ);
+  blockFaces(w, panes, 0, orionX);
+  blockFaces(w, panes, lanternZ, orionX);
   w.solid(w.build, 14, 6, -20.14, 13, 12, 0.24, w.brick);
   for (const z of [-17.22, -19.92]) {
     for (const y of [2.8, 3.2, 3.52])
@@ -266,7 +287,7 @@ function distantFacades(w: World) {
   );
 }
 
-function avenue(w: World, row: T.Group, side: number, i: number, panes: T.Material[], north = false) {
+function avenue(w: World, row: T.Group, side: number, i: number, panes: T.Material[], extra = false) {
   const names = [
     "ORCHARD LAUNDRY",
     "PARK   •   24 HRS",
@@ -280,9 +301,17 @@ function avenue(w: World, row: T.Group, side: number, i: number, panes: T.Materi
     "JUNIPER TAXI",
     "ALDER MUSIC",
     "ROSE CAFE",
+    "MILKY WAY",
+    "SKYLINE ROOMS",
+    "GEM COFFEE",
+    "RADIAL CLUB",
   ];
   const inks = ["#e88e63", "#8df0f5", "#eecb85", "#db5562"];
-  const id = (north ? 7 + i : i * 2) + (side > 0 ? 1 : 0);
+  const id = (extra ? [12, 8, 14, 10][i] : i * 2) + (side > 0 ? 1 : 0);
+  // Leave open sky above the pier. Pull its two perimeter shops behind the wheel.
+  if ((extra && i === 0 && side > 0) || (i === 3 && side < 0 && extra)) {
+    row = group(row, 0, 0, -14.5);
+  }
   const wall = group(row, side * 7.59, 0, side > 0 ? -33.3 : -20.32, -side * quarter);
   w.box(wall, 6.5, 7.94, -6.18, 13, 15.88, 12.36, id % 3 === 0 ? w.plaster : w.brick);
   for (const y of [3.56, 15.9]) w.box(wall, 6.5, y, 0.14, 13, 0.24, 0.9, iron);
@@ -302,7 +331,24 @@ function avenue(w: World, row: T.Group, side: number, i: number, panes: T.Materi
   blade(
     w,
     wall,
-    ["WASH", "P", "BOOKS", "INN", "RX", "BAKE", "FILM", "HOTEL", "STAR", "TAXI", "MUSIC", "CAFE"][id],
+    [
+      "WASH",
+      "P",
+      "BOOKS",
+      "INN",
+      "RX",
+      "BAKE",
+      "FILM",
+      "HOTEL",
+      "STAR",
+      "TAXI",
+      "MUSIC",
+      "CAFE",
+      "MILK",
+      "INN",
+      "GEM",
+      "CLUB",
+    ][id],
     color,
     6.29,
     side > 0 ? 11.8 : 1.21,
@@ -361,16 +407,20 @@ export function skyline(w: World) {
   const facades = distantFacades(w);
   const panes = [...windows(), ...facades];
   for (let i = 0; i < 4; i++) {
-    const row = group(w.build, 0, 0, i === 0 ? lanternZ : 0, quarter * i);
-    for (const side of [-1, 1]) avenue(w, row, side, i, panes);
-    if (i === 1 || i === 3) {
-      const extension = group(w.build, 0, 0, lanternZ, i * quarter);
-      for (const side of [-1, 1]) avenue(w, extension, side, i, panes, true);
+    const x = i === 3 ? orionX : 0,
+      z = i === 0 ? lanternZ : 0;
+    const dx = i % 2 ? 0 : orionX,
+      dz = i % 2 ? lanternZ : 0;
+    const row = group(w.build, x, 0, z, quarter * i);
+    const extension = group(w.build, x + dx, 0, z + dz, i * quarter);
+    for (const side of [-1, 1]) {
+      avenue(w, row, side, i, panes);
+      avenue(w, extension, side, i, panes, true);
     }
     for (let j = -6; j <= 6; j++) {
       const h = 32 + rand() * 52,
         z = -73 + rand() * 16;
-      if (Math.abs(j) <= 1) continue;
+      if (Math.abs(j) <= 1 || Math.abs(j * 14 - (i < 2 ? 40 : -40)) < 18) continue;
       w.box(row, j * 14, h / 2, z, 13.82, h, 14.6, facades[Math.floor(rand() * 4)]);
       w.box(row, j * 14, h + 2, z, 8.4, 4, 6.9, 0x0e1922);
       w.pole(row, j * 14, h + 6, z, 0.12, 9, iron);

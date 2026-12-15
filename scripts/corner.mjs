@@ -19,7 +19,10 @@ const result = await build({
   minify: true,
   write: false,
   target: "es2022",
-  define: { rainRecording: JSON.stringify(readFileSync(dir + "/assets/rain.mp3").toString("base64")) },
+  define: {
+    rainRecording: JSON.stringify(readFileSync(dir + "/assets/rain.mp3").toString("base64")),
+    nightScore: JSON.stringify(readFileSync("public/audio/midnight-rush.mp3").toString("base64")),
+  },
 });
 const html = readFileSync(dir + "/index.html", "utf8");
 const code = "const cornerAssets=" + JSON.stringify(assets) + ";\n" + result.outputFiles[0].text;
@@ -36,4 +39,4 @@ writeFileSync(
       " -->",
   ),
 );
-console.log("Free Walk ready in output/midnight/index.html");
+console.log("Midnight on Mercer ready in output/midnight/index.html");
