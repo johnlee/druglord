@@ -71,6 +71,9 @@ for (const width of [360, 390, 768, 844, 1440])
     await start(page);
     await expect(page.locator("h1")).toHaveText("New York");
     expect(
+      await page.locator(".cover .vitals").evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBe(true);
+    expect(
       await page.locator(".cover").evaluate(async (el) => {
         const img = new Image();
         img.src = getComputedStyle(el).backgroundImage.match(/url\("([^"]+)"/)?.[1] ?? "";
@@ -508,6 +511,45 @@ test("collector pauses after seven days, restores offline and accepts repayment"
   await expect(page.locator(".bank")).toContainText("Debt $0");
 });
 
+test("a held local shortage leads World news and can be sold after an offline reload", async ({
+  page,
+  context,
+}) => {
+  const g = newGame("find9");
+  step(g, { type: "buy", id: 18, qty: 6 });
+  for (let i = 0; i < 5; i++) step(g, { type: "advance" });
+  expect(g.day).toBe(6);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await restore(page, g);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await button(page, "Next day").click();
+  await resolve(page);
+  const cards = page.locator("aside .news");
+  await expect(cards.first()).toContainText("Cannabis · Shortage · 6 held");
+  await expect(cards.filter({ hasText: "Local" })).toHaveCount(2);
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
+  const before = await snapshot(page);
+  await page.screenshot({ path: "output/news-tuning/desktop.png", animations: "disabled" });
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.reload();
+  await button(page, "Continue game").click();
+  await page.getByRole("button", { name: /World news/ }).click();
+  const news = page.getByRole("dialog", { name: "World news" });
+  await news.getByLabel("Only markets I can reach in time").check();
+  const first = news.locator(".news").first();
+  await expect(first).toContainText("Cannabis · Shortage · 6 held");
+  expect(await news.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await page.screenshot({ path: "output/news-tuning/phone.png", animations: "disabled" });
+  await first.click();
+  await expect(page.locator("#quote-18")).toHaveClass(/highlighted/);
+  await button(page, "Sell All Cannabis").click();
+  await button(page, "Confirm sell").click();
+  const after = await snapshot(page);
+  expect(after.inventory[18]).toBe(0);
+  expect(after.cash).toBeGreaterThan(before.cash + 6 * g.basis[18]);
+  expect(after.day).toBe(before.day);
+});
 test("World news shows both price directions and filters reachable markets offline", async ({
   page,
   context,

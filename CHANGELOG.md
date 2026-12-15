@@ -1,3 +1,9 @@
+# Druglord · Global Empire · World news
+
+- Shortages and surpluses now favor places the player can reach. Spending several days in one city increases local activity and gives held items a better chance of a shortage.
+- The feed shows quantities held and can display two local products at once. A street display style no longer pushes the Market controls outside the desktop banner.
+- Existing careers retain current quotes and stories. Travel resets the local bonus on arrival.
+
 # Druglord · Global Empire · Difficulty selection
 
 - New game offers Easy, Normal and Hard, with Normal selected by default. Existing Extreme careers keep their economy and use Hard risk for future encounters.

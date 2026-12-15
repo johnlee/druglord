@@ -35,7 +35,7 @@ import {
   collectionDue,
   preview,
   ledger,
-  travel,
+  newsRoute,
   tradeHeat,
   sellPrice,
   live,
@@ -459,25 +459,25 @@ export function Market({
     });
   const events = live(g)
     .map((event) => {
-      const { days, cost } = travel(g, event.city);
       const left = event.start + event.duration - g.day;
-      const local = event.city === g.city;
-      const locked = cities[event.city].rank > g.rank;
-      const reachable = local || (!locked && cost <= g.cash && days < left);
+      const route = newsRoute(g, event.city, left);
+      const heldShortage = event.scale > 0 && g.inventory[event.good] > 0;
       const price = g.history.at(-1)![offset(event.city, event.good)];
       const change = (price / event.baseline - 1) * 100;
-      return { ...event, days, cost, left, local, locked, reachable, change };
+      return { ...event, ...route, left, heldShortage, change };
     })
     .sort(
       (a, b) =>
         Number(b.local) - Number(a.local) ||
         Number(b.reachable) - Number(a.reachable) ||
+        Number(b.heldShortage) - Number(a.heldShortage) ||
         b.start - a.start ||
         Math.abs(b.change) - Math.abs(a.change),
     );
-  // A single regional headline must not crowd the opposite direction out of the sidebar.
-  const opposite = events.findIndex((e) => Math.sign(e.scale) !== Math.sign(events[0].scale));
-  if (opposite > 1) events.splice(1, 0, ...events.splice(opposite, 1));
+  // Show both directions when possible, keeping local and reachable stories first.
+  const opposite = events.findIndex((e) => e.scale * events[0].scale < 0);
+  if (opposite >= 3 && (events[opposite].reachable || !events[2].reachable))
+    events.splice(2, 0, ...events.splice(opposite, 1));
   const [direction, filterNews] = useState("All");
   const [reachableOnly, withinReach] = useState(false);
   function openNews() {
@@ -500,7 +500,7 @@ export function Market({
       {list.map((e) => (
         <button
           className="news"
-          key={e.city}
+          key={offset(e.city, e.good)}
           onClick={() => {
             show("");
             patch({ ...localView(e.city), highlight: e.good });
@@ -518,6 +518,7 @@ export function Market({
             <small>
               {goods[e.good]} ·{" "}
               <span className={color(e.scale)}>{e.scale > 0 ? "Shortage" : "Surplus"}</span>
+              {g.inventory[e.good] > 0 && <span className="gold"> · {g.inventory[e.good]} held</span>}
             </small>
             <small>{e.cause}</small>
             <small>

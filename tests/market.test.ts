@@ -24,6 +24,7 @@ import {
   maxBuy,
   sellPrice,
   travel,
+  newsRoute,
   ratings,
 } from "../src/engine";
 import { decode } from "../src/schema";
@@ -64,7 +65,7 @@ it("carries weighted costs across cities and partial sales without manufacturing
   step(g, { type: "buy", id: 18, qty: 1 });
   expect(g.basis[18]).toBe(0);
 });
-it("keeps all markets synchronized through arrival, event decay and rollover", () => {
+it("keeps existing stories and ordinary prices synchronized through arrival and rollover", () => {
   const g = newGame("panorama");
   const stay = structuredClone(g);
   const event = live(g).find((e) => e.city !== 0)!;
@@ -79,7 +80,16 @@ it("keeps all markets synchronized through arrival, event decay and rollover", (
   expect(g.prices[event.good]).toBe(stay.history.at(-1)![offset(event.city, event.good)]);
   expect(Math.abs(effect(event, g.day))).toBeLessThan(Math.abs(event.scale));
   expect(live(g)).toContain(event);
-  expect(stay.history).toEqual(g.history);
+  // A different city and rank can now redirect new stories. Previously posted
+  // stories and all other quotes still follow the same calendar.
+  expect(stay.history[0]).toEqual(g.history[0]);
+  const fresh = new Set(
+    [...g.events, ...stay.events].filter((e) => e.start > 1).map((e) => offset(e.city, e.good)),
+  );
+  for (let i = 1; i < g.history.length; i++) {
+    const unchanged = (row: number[]) => row.filter((_, j) => !fresh.has(j));
+    expect(unchanged(stay.history[i])).toEqual(unchanged(g.history[i]));
+  }
   while (stay.day < 30) {
     stay.day++;
     market(stay);
@@ -259,7 +269,11 @@ it("keeps live news mixed, prices on the right side of baseline and random strea
     }
     const events = live(g);
     if (events.every((e) => e.start !== day)) quiet++;
-    expect(new Set(events.map((e) => e.city)).size).toBe(events.length);
+    const markets = events.map((e) => offset(e.city, e.good));
+    expect(new Set(markets).size).toBe(events.length);
+    expect(events.filter((e) => e.city === g.city).length).toBeLessThanOrEqual(2);
+    const remote = events.filter((e) => e.city !== g.city);
+    expect(new Set(remote.map((e) => e.city)).size).toBe(remote.length);
     for (const direction of [-1, 1]) {
       const side = events.filter((e) => Math.sign(e.scale) === direction);
       expect(side.length).toBeGreaterThanOrEqual(3);
@@ -346,4 +360,128 @@ it("moves whole cities up and down without a headline and reproduces them on res
   market(restored);
   expect(restored.history).toEqual(g.history);
   expect(restored.events).toEqual(g.events);
+});
+
+it("uses current cash, rank and a strict arrival deadline for news", () => {
+  const g = newGame("fares");
+  const city = 14;
+  const { cost, days } = travel(g, city);
+  expect(newsRoute(g, city, 8)).toMatchObject({ locked: true, reachable: false });
+  g.rank = cities[city].rank;
+  g.cash = cost - 1;
+  g.bank = 10000;
+  expect(newsRoute(g, city, 8).reachable).toBe(false);
+  g.cash = cost;
+  expect(newsRoute(g, city, days).reachable).toBe(false);
+  expect(newsRoute(g, city, days + 1).reachable).toBe(true);
+  expect(newsRoute({ ...g, cash: 0 }, g.city, 1).reachable).toBe(true);
+});
+
+it("redirects both kinds of news to affordable, unlocked destinations", () => {
+  const count = (rank: number, cash: number, target: number) => {
+    const totals = [0, 0];
+    for (let seed = 0; seed < 40; seed++) {
+      const g = newGame("routes-" + seed);
+      g.rank = rank;
+      g.cash = cash;
+      for (g.day = 2; g.day <= 24; g.day++) {
+        market(g);
+        for (const e of live(g)) {
+          if (e.city === target && e.start === g.day) totals[Number(e.scale > 0)]++;
+        }
+      }
+    }
+    return totals;
+  };
+  // Compare the same destination across fare and rank cutoffs.
+  const g = newGame("fare");
+  const fare = travel(g, 5).cost;
+  const poor = count(0, fare - 1, 5);
+  const funded = count(0, fare, 5);
+  const locked = count(0, 5000, 1);
+  const open = count(1, 5000, 1);
+  for (const sign of [0, 1]) {
+    expect(funded[sign]).toBeGreaterThan(poor[sign]);
+    expect(open[sign]).toBeGreaterThan(locked[sign]);
+  }
+});
+
+it("makes both local stories and held shortages more likely without guaranteeing a payout", () => {
+  let early = 0,
+    late = 0,
+    withStock = 0,
+    empty = 0,
+    gluts = 0;
+  for (let seed = 0; seed < 100; seed++) {
+    const id = seed % goods.length;
+    for (const holding of [false, true]) {
+      const g = newGame("stay-" + seed);
+      g.cash = 0;
+      g.inventory[id] = Number(holding);
+      const rng = g.rng;
+      let hit = false;
+      for (g.day = 2; g.day <= 11; g.day++) {
+        market(g);
+        for (const e of live(g)) {
+          if (e.city !== g.city || e.start !== g.day) continue;
+          if (holding && g.day <= 4) early++;
+          if (holding && g.day >= 9) late++;
+          if (holding && e.scale < 0) gluts++;
+          if (e.scale > 0 && e.good === id) hit = true;
+        }
+      }
+      expect(g.rng).toBe(rng);
+      if (hit && holding) withStock++;
+      if (hit && !holding) empty++;
+    }
+  }
+  expect(gluts).toBeGreaterThan(0);
+  expect(late).toBeGreaterThan(early);
+  expect(withStock).toBeGreaterThan(empty * 3);
+  expect(withStock).toBeGreaterThan(20);
+  expect(withStock).toBeLessThan(75);
+});
+
+it("resets the stay on arrival, including return visits, and migrates the last arrival once", () => {
+  const g = newGame("cities");
+  step(g, { type: "travel", id: 5 });
+  expect(g.citySince).toBe(2);
+  step(g, { type: "hospital" });
+  expect(g.citySince).toBe(2);
+  step(g, { type: "travel", id: 0 });
+  expect(g.city).toBe(0);
+  expect(g.citySince).toBe(4);
+  const old = JSON.parse(JSON.stringify(g));
+  delete old.citySince;
+  const restored = decode({ game: old });
+  expect(restored).toEqual(g);
+  expect(() => decode({ ...g, citySince: g.day + 1 })).toThrow();
+  expect(() => decode({ ...g, citySince: 0 })).toThrow();
+  for (let i = 0; i < 10; i++) {
+    g.day++;
+    restored.day++;
+    market(g);
+    market(restored);
+  }
+  expect(restored).toEqual(g);
+});
+
+it("gives one inventory preference per story and never stacks effects on a local product", () => {
+  const g = newGame("quantity");
+  const bulk = structuredClone(g);
+  g.inventory[8] = 1;
+  bulk.inventory[8] = 24;
+  let lastEnd = 0;
+  for (let day = 2; day < 90; day++) {
+    g.day = bulk.day = day;
+    market(g);
+    market(bulk);
+    expect(g.events).toEqual(bulk.events);
+    const event = live(g).find((e) => e.city === 0 && e.good === 8 && e.start === day);
+    if (event) {
+      expect(event.start).toBeGreaterThanOrEqual(lastEnd + 2);
+      lastEnd = event.start + event.duration;
+    }
+  }
+  expect(lastEnd).toBeGreaterThan(0);
 });

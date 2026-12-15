@@ -1,4 +1,4 @@
-import { passage, aprBasisPoints, interestDivisor, payByRank } from "./benchmarks";
+import { aprBasisPoints, interestDivisor, payByRank } from "./benchmarks";
 import { holding } from "./portfolio";
 import type { Game, NPC, Entry } from "./types";
 import { balance as b, assets, cities, difficulties, threats, ranks, chapters, goods } from "./data";
@@ -32,10 +32,6 @@ export const worth = (g: Game) =>
   sum(g.values.map((v, i) => g.assets[i] * v));
 export const threat = (g: Game) => threats[min(4, floor(g.heat / 20))];
 export const nextXP = (g: Game) => round(b.xp[min(4, g.rank + 1)] * b.progress[diff(g)]);
-const routes = cities.map((a) => cities.map((c) => passage(a, c)));
-export function travel(g: Game, id: number) {
-  return routes[g.city][id];
-}
 export const team = (g: Game) => g.npcs.filter((n) => n.hired);
 export const status = (n: NPC) =>
   n.cause

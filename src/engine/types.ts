@@ -64,6 +64,7 @@ export type Game = {
   difficulty: string;
   day: number;
   city: number;
+  citySince: number;
   visited: number[];
   cash: number;
   bank: number;

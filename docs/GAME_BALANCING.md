@@ -8,7 +8,31 @@ The Normal spread is 5.5%. Resale rounds down per unit. The first trade adds two
 
 Below $800 in liquid funds a workday pays $306. Staff each add four capacity and the vehicle adds eight. Debt can grow beyond the $6,000 borrowing ceiling. The collector starts after seven days of debt and escalates to daily visits. See [encounters](GAME_DESIGN.md).
 
-## Simulations · 14 December 2026
+## World news · 14 December 2026
+
+After the opening, the scheduler tries a reachable destination first on 82% of eligible draws. This is a preference within the candidate pool. Starter coverage, existing stories, cooldowns and regional events affect the final share. The generator checks rank, cash on hand and travel time against a three-day minimum. A reachable primary destination gets a five to eight day story.
+
+The extra local draw begins after two days in town. Its probability on eligible days rises from 16% to 24%, 32%, 40% and finally 48% at six days. Local starts must be at least two days apart. Two simultaneous stories are allowed on separate products, each with a two-day local cooldown after expiry. Additional stories last three to five days. Transit, confinement and recovery block the extra draw. A new visit starts the count over.
+
+With eligible inventory, an extra local story has a 58% chance of being a shortage, up from 50%. A shortage has a 40% chance to draw from eligible held products and otherwise draws from all eligible products. Each product gets one entry in its pool. Prices, margins, expenses and world news continue to move independently of purchase cost.
+
+### Controlled comparison
+
+Run `node --import tsx scripts/news.ts`. Each scenario holds rank, location, cash and one product constant across 500 Normal seeds for 30 market updates. The product rotates across the catalog. The comparison uses the previous release at `66087e0` with the same script. Reachable includes local stories. A hit means at least one new local shortage on the held product within the first ten updates. These measurements isolate news generation and exclude daily costs and player decisions.
+
+| Scenario | Daily reachable stories before → after | Days with local news before → after | Held shortage hits before → after |
+|---|---:|---:|---:|
+| New York, starting rank, $0 | 0.55 → 1.28 | 55.2% → 90.9% | 4 → 229 |
+| New York, starting rank, $500 | 0.98 → 2.00 | 55.2% → 90.9% | 4 → 230 |
+| New York, starting rank, $5,000 | 3.37 → 4.82 | 55.2% → 90.1% | 4 → 231 |
+| Berlin, Distributor, $900 | 3.32 → 6.80 | 21.1% → 81.4% | 5 → 239 |
+| Berlin, Distributor, $5,000 | 6.11 → 9.09 | 21.1% → 80.8% | 5 → 237 |
+
+In the $5,000 New York scenario, 224 of 500 runs had a shortage with a resale quote above the opening buy price. The actual margin depends on the player's purchase cost. Waiting still costs money.
+
+The updated 2,000 market runs retained both directions on all 278,329 observed days. The separate 3,200-career benchmark gave 81 of 200 Normal builders surviving day 50 and 22 surviving day 250, with median Empire day 36 among achievers. Normal solo survival through day 50 rose from 3 to 48 out of 200. That scripted policy still had no day-250 survivors. Extreme remains in these suites to check existing careers.
+
+## Earlier simulations before local news · 14 December 2026
 
 The recorded simulations use the earlier quick choices. They do not measure the new turn-based commands. Both scripts pay a collector in full when possible and otherwise leave the balance unpaid. They do not negotiate, liquidate holdings specifically for a visit or cut payroll when finances deteriorate. They often fail quickly when overstaffed. Results describe these policies only.
 
@@ -23,7 +47,7 @@ The 2,000 market runs split each difficulty evenly between investors and noninve
 
 All eight additional leveraged investment runs ended on days 18–21, despite positive net worth. The policy keeps buying holdings with only a $500 reserve. A collector can end a career even when the player has valuable assets but little cash.
 
-## Career benchmark · 14 December 2026
+## Earlier career benchmark before local news · 14 December 2026
 
 `npm run balance` covers 3,200 careers. Each row uses career0 through career199. Builder and bold compare today's visible quotes adjusted for travel time, fare and spread, then face tomorrow's unknown prices. Builder rests at high heat or low health and picks the first option if the second could be fatal. Bold always chooses the second option and skips rest. Cautious and solo stress repeated daily liquidation in one city against an internal reference. Cautious rests and chooses the first option. Solo never hires, upgrades or rests. The harness prints wealth percentiles and stage totals for injuries, recovery checks, successful rescues and deaths.
 

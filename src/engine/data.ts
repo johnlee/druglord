@@ -132,6 +132,14 @@ export const balance = {
   xp: [0, 42, 130, 250, 350],
   spread: 0.055,
   spreadAdjustment: [-0.015, 0, 0.012, 0.024],
+  news: {
+    reachableChance: 0.82,
+    localInterval: 2,
+    localLimit: 2,
+    localChance: [0, 0, 0.16, 0.24, 0.32, 0.4, 0.48],
+    heldShortageChance: 0.58,
+    heldPickChance: 0.4,
+  },
 
   dailyXP: 2,
   tradeXP: 6,

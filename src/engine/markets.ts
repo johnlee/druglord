@@ -1,5 +1,6 @@
 import { balance as b, cities, goods, difficulties } from "./data";
 import type { Game, MarketEvent } from "./types";
+import { newsRoute } from "./travel";
 export const tiers = ["Budget", "Low", "Standard", "Premium", "Luxury"];
 export const tier = (i: number) =>
   [120, 200, 340, 550, Infinity].findIndex((limit) => b.base[i] < limit);
@@ -108,18 +109,77 @@ export function dailyStream(g: Game, salt: number, day = g.day) {
     return (((y ^ (y >>> 14)) >>> 0) / 4294967296) * n;
   };
 }
+type Draw = ReturnType<typeof dailyStream>;
+function titleFor(spike: boolean, recent: Set<string | undefined>, rand: Draw) {
+  const titles = spike ? shortages : surpluses;
+  const unused = titles.filter((title) => !recent.has(title));
+  const pool = unused.length ? unused : titles;
+  const headline = pool[Math.floor(rand(pool.length))];
+  recent.add(headline);
+  return headline;
+}
+function movement(spike: boolean, rand: Draw) {
+  const intensity = rand() ** 2;
+  const scale = spike ? 0.22 + 0.88 * intensity : -0.18 - 0.42 * intensity;
+  const curve = [1, 1.45, 0.7][Math.floor(rand(3))];
+  return { scale, curve };
+}
+
+// A long-running headline should not silence every other product in town.
+function localNews(g: Game, active: MarketEvent[], recent: Set<string | undefined>) {
+  const rules = b.news;
+  const stay = g.day - g.citySince;
+  if (stay < rules.localInterval || g.journey || g.prison || g.recovery) return;
+  const rand = dailyStream(g, 1129);
+  if (rand() >= rules.localChance[Math.min(stay, rules.localChance.length - 1)]) return;
+  const here = active.filter((e) => e.city === g.city);
+  if (here.length >= rules.localLimit || here.some((e) => g.day - e.start < rules.localInterval)) return;
+  const cooling = new Set(
+    g.events.filter((e) => e.city === g.city && e.start + e.duration + 2 > g.day).map((e) => e.good),
+  );
+  const eligible = goods.map((_, id) => id).filter((id) => !cooling.has(id));
+  if (!eligible.length) return;
+  const held = eligible.filter((id) => g.inventory[id] > 0);
+  const spike = rand() < (held.length ? rules.heldShortageChance : 0.5);
+  // A single bonus draw per story, independent of quantity and number of holdings.
+  const pool = rand() < rules.heldPickChance && spike && held.length ? held : eligible;
+  const good = pool[Math.floor(rand(pool.length))];
+  g.events.push({
+    city: g.city,
+    good,
+    start: g.day,
+    duration: 3 + Math.floor(rand(3)),
+    cause: titleFor(spike, recent, rand),
+    ...movement(spike, rand),
+    baseline: 0,
+  });
+}
+
 function headlines(g: Game) {
   const rand = dailyStream(g, 343),
     int = (n: number) => Math.floor(rand(n));
   g.events = g.events.filter((e) => e.start + e.duration > g.day - 29);
   const active = live(g);
-  const busy = new Set(g.events.filter((e) => e.start + e.duration + 2 > g.day).map((e) => e.city));
+  const opening = g.day === 1;
+  // Check the shortest story we can publish. Give affordable destinations a
+  // full quiet day between stories, and keep two days for the wider world.
+  const idsByCity = cities.map((_, id) => id);
+  const accessible = new Set(
+    opening || g.journey || g.prison || g.recovery
+      ? []
+      : idsByCity.filter((id) => id !== g.city && newsRoute(g, id, 3).reachable),
+  );
+  const busy = new Set(
+    g.events
+      .filter((e) => e.start + e.duration + (accessible.has(e.city) ? 1 : 2) > g.day)
+      .map((e) => e.city),
+  );
   const recent = new Set(
     g.events.filter((e) => g.day - e.start < 6).map((e) => e.cause.split(" · ").at(-1)),
   );
-  const available = cities.map((_, id) => id).filter((id) => !busy.has(id));
+  const available = idsByCity.filter((id) => !busy.has(id));
   const pick = <T>(list: T[]) => list[int(list.length)];
-  const opening = g.day === 1;
+  const routes = dailyStream(g, 562);
   const usualLimit = 14;
   const ids = goods.map((_, id) => id);
   const starterEvents = (spike: boolean) =>
@@ -134,9 +194,10 @@ function headlines(g: Game) {
   for (let k = 0; available.length; k++) {
     const up = active.filter((e) => e.scale > 0).length;
     const down = active.length - up;
-    const canStart = available.some((id) => cities[id].rank === 0);
+    const starters = available.filter((id) => cities[id].rank === 0);
+    const reserve = starters.length <= 2;
     const needsStarter = (spike: boolean) =>
-      canStart && !starterEvents(spike).some((e) => e.start + e.duration > g.day + 2);
+      starters.length > 0 && !starterEvents(spike).some((e) => e.start + e.duration > g.day + 2);
     const needUp = needsStarter(true),
       needDown = needsStarter(false);
     if ((k >= scheduled || active.length >= usualLimit) && up >= 3 && down >= 3 && !needUp && !needDown)
@@ -150,30 +211,31 @@ function headlines(g: Game) {
           : up === down
             ? rand() < 0.5
             : up < down;
-    const starter = canStart && (needsStarter(spike) || starterEvents(spike).length < 2);
-    const pool = available.filter((id) => (cities[id].rank === 0) === starter);
-    const city = opening && k === 0 ? 0 : pick(pool.length ? pool : available);
+    const starter = needsStarter(spike) || (!reserve && starterEvents(spike).length < 2);
+    const pool = starter ? starters : available.filter((id) => cities[id].rank !== 0);
+    let candidates = pool.length ? pool : available;
+    if (accessible.size && routes() < b.news.reachableChance) {
+      // Reserve starter cities to replace expiring stories of either sign.
+      const reachable = (starter || reserve ? candidates : available).filter((id) => accessible.has(id));
+      if (reachable.length) candidates = reachable;
+    }
+    const city = opening && k === 0 ? 0 : pick(candidates);
     const paired = pair && k < 2;
     const freshGoods = ids.filter((id) => !active.some((e) => e.good === id));
     const good = paired && k === 1 ? pairedGood : pick(freshGoods.length ? freshGoods : ids);
     pairedGood = good;
-    const titles = spike ? shortages : surpluses;
-    const unused = titles.filter((title) => !recent.has(title));
-    const headline = pick(unused.length ? unused : titles);
-    recent.add(headline);
+    const headline = titleFor(spike, recent, rand);
     const region = cities[city].region;
     const destinations = [city];
-    if (!opening && !paired && !starter && rand() < 0.1) {
+    if (!opening && !paired && cities[city].rank !== 0 && rand() < 0.1) {
       const nearby = pool.filter((id) => id !== city && cities[id].region === region);
       const extra = Math.min(1 + int(3), nearby.length, Math.max(0, usualLimit - active.length - 1));
       for (let i = 0; i < extra; i++) destinations.push(nearby.splice(int(nearby.length), 1)[0]);
     }
     const cause = destinations.length > 1 ? region + " · " + headline : headline;
-    const duration = starter || paired ? 5 + int(4) : 3 + int(6);
-    // Frequent, modest disruptions leave room for an occasional major spike or glut.
-    const intensity = rand() ** 2;
-    const scale = spike ? 0.22 + 0.88 * intensity : -0.18 - 0.42 * intensity;
-    const curve = pick([1, 1.45, 0.7]);
+    const longer = starter || paired || accessible.has(city);
+    const duration = longer ? 5 + int(4) : 3 + int(6);
+    const { scale, curve } = movement(spike, rand);
     for (const id of destinations) {
       available.splice(available.indexOf(id), 1);
       const event = { city: id, good, start: g.day, duration, scale, curve, cause, baseline: 0 };
@@ -181,6 +243,7 @@ function headlines(g: Game) {
       active.push(event);
     }
   }
+  localNews(g, active, recent);
 }
 export function effect(e: MarketEvent, day: number) {
   return e.scale * Math.pow(1 - (day - e.start) / e.duration, e.curve);

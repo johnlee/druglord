@@ -2,6 +2,8 @@
 
 New careers offer Easy, Normal and Hard. Existing Extreme saves and JSON imports retain the Extreme label and fourth economic index for pricing, progression and other existing data. Future encounter previews and incident danger use Hard risk. Already committed incidents and saved scenes keep their original values. No save conversion or database upgrade is required.
 
+The campaign's `citySince` records the current visit's first day, from 1 through the current day. Travel resets it on arrival, including return trips. Older v3 saves use the most recent matching arrival in Recent activity. With no surviving arrival, single-city saves start the count on day one and multi-city saves start it on the restored day. Migration preserves today's news, stock and quotes. New weights apply at the next market settlement.
+
 Dexie database `empire` v3 keeps the `campaigns` table and its slot and time indexes. The new `careers` table stores the first completed snapshot per career ID. Reloading or restoring a slot from the same career cannot overwrite its archive. Starting even an identical seed through New game assigns a new ID. Deleting slots leaves archives intact. Clearing site data removes both.
 
 JSON export wraps a v3 snapshot in `game`. Raw snapshots also import. The decoder checks shapes, numeric ranges, chart and inventory sizes, references and mutually exclusive pending states. The file chooser accepts up to 64 MB. Data is local and editable. Validation detects corruption and provides no authenticity guarantee.

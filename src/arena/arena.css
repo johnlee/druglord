@@ -283,30 +283,30 @@ dialog.battle:has(.arena) {
   padding: 11px 14px;
   color: white;
 }
-.vitals,
+.arena .vitals,
 .counts {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 9px;
 }
-.vitals strong {
+.arena .vitals strong {
   font-size: 16px;
   line-height: 1.35;
 }
-.vitals i {
+.arena .vitals i {
   flex: 1;
   height: 6px;
   background: #ffffff40;
   overflow: hidden;
   border-radius: 1px;
 }
-.vitals i b {
+.arena .vitals i b {
   display: block;
   height: 100%;
   background: #5ff4c6;
 }
-.vitals span,
+.arena .vitals span,
 .counts {
   font-size: 11px;
   font-weight: 800;
@@ -362,11 +362,11 @@ dialog.battle:has(.arena) {
     width: 188px;
     padding: 6px 9px;
   }
-  .vitals strong {
+  .arena .vitals strong {
     font-size: 14px;
   }
   .arena .counts,
-  .vitals span {
+  .arena .vitals span {
     font-size: 10px;
     letter-spacing: 0;
     gap: 3px;

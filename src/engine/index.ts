@@ -19,10 +19,11 @@ import {
   strength,
   team,
   tradeHeat,
-  travel,
   used,
   worth,
 } from "./core";
+import { travel } from "./travel";
+export * from "./travel";
 import { setup, settleScene } from "./encounter";
 export * from "./encounter";
 import { incident, resolve } from "./events";
@@ -78,6 +79,7 @@ export function newGame(seed: string, difficulty = "Normal", id = seed + "-" + d
     difficulty,
     day: 1,
     city: 0,
+    citySince: 1,
     visited: [0],
     cash: b.cash[d],
     bank: 0,
@@ -175,6 +177,7 @@ function tick(g: Game, action: string) {
   const arrival = journey && --journey.remaining === 0;
   if (arrival) {
     g.city = journey.id;
+    g.citySince = g.day;
     activity(g, "Arrived in " + cities[g.city].name);
     g.journey = null;
     if (!g.visited.includes(g.city)) {

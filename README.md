@@ -14,7 +14,7 @@ Choose **New game**, select **Easy**, **Normal** (default) or **Hard**, and opti
 
 All balances use US dollars. [Living costs, travel, pay, care, interest and sector returns](docs/ECONOMIC_SOURCES.md) use published benchmarks. Unpaid debt brings a collector after seven days, then more frequently until daily. Paying in full stops visits and resets escalation.
 
-Market opens at your current location. Use the city selector or World news for a view-only comparison. World news opens with three shortages and three surpluses. Filter by type or use **Only markets I can reach in time** to account for rank, fare and the days left. Select a trend to see the usual local price, the fixed game range and up to 30 days of prices and events. City prices can move even without a headline. The sliders button opens search and all nine sort choices. A row action previews the total and heat before confirmation. Held shows inventory. Cash opens Assets, where banking and business purchases leave the day and selected market unchanged.
+Market opens at your current location. Use the city selector or World news for a view-only comparison. World news opens with three shortages and three surpluses. Later stories favor cities you can reach. Staying put raises the chance of a local event, including shortages for products you hold. The cards show your quantity. Filter by type or use **Only markets I can reach in time** to account for rank, fare and the days left. Select a trend to see the usual local price, the fixed game range and up to 30 days of prices and events. City prices can move even without a headline. The sliders button opens search and all nine sort choices. A row action previews the total and heat before confirmation. Held shows inventory. Cash opens Assets, where banking and business purchases leave the day and selected market unchanged.
 
 Reach Druglord with 550 strength to earn Global Empire. Continue indefinitely or confirm retirement from day 250. Death and retirement preserve the timeline and memorial in the local Hall of Fame.
 
@@ -22,6 +22,6 @@ The game autosaves after decisions. Wait for **Saving…** to clear before closi
 
 ## Validation
 
-Run `npm test`, `npm run lint`, `npm run markets`, `npm run balance` and `npm run build`. Install Chromium with `npx playwright install chromium --only-shell` before `npm run e2e`. The browser suite serves the production build on port 4174. Screenshots go to output. Run `npm run format` for Biome formatting.
+Run `node --import tsx scripts/news.ts` to compare World news across ranks and budgets. Run `npm test`, `npm run lint`, `npm run markets`, `npm run balance` and `npm run build`. Install Chromium with `npx playwright install chromium --only-shell` before `npm run e2e`. The browser suite serves the production build on port 4174. Screenshots go to output. Run `npm run format` for Biome formatting.
 
 See [design](docs/GAME_DESIGN.md), [architecture](docs/ARCHITECTURE.md), [data](docs/DATA_MODEL.md), [balancing](docs/GAME_BALANCING.md), [health sources](docs/EDUCATIONAL_SOURCES.md), [art](docs/ART.md), [deployment](docs/DEPLOYMENT.md) and [limitations](docs/BACKLOG.md).

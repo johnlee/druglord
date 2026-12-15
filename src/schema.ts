@@ -2,6 +2,7 @@ import {
   newGame,
   setup,
   assets,
+  cities,
   market,
   offset,
   identity,
@@ -80,6 +81,8 @@ export function valid(g: Game) {
     return false;
   if (
     !integer(g.city, 39) ||
+    !integer(g.citySince, g.day) ||
+    g.citySince < 1 ||
     !integer(g.rank, 4) ||
     !integer(g.rng, 2 ** 32 - 1) ||
     !g.rng ||
@@ -300,6 +303,7 @@ function migrate(old: Legacy) {
   g.unlocked = old.version === 0 ? [] : old.unlocked;
   g.earlier = [...old.log, ...old.crimes, ...old.transactions];
   g.legacy = true;
+  g.citySince = g.day;
   g.timeline = [];
   g.milestones = [];
   g.message = "Earlier career imported. Pending events closed without penalty.";
@@ -397,6 +401,12 @@ export function decode(input: unknown): Game {
         e.scene = setup(game, old.resolve / limit, old.opponents);
       }
     }
+  }
+  // Recover the current stay once for saves made before arrival days were stored.
+  if (game?.version === 3 && game.citySince === undefined && Array.isArray(game.activity)) {
+    const title = "Arrived in " + cities[game.city]?.name;
+    const arrival = game.activity.find((a) => a?.title === title);
+    game = { ...game, citySince: arrival?.day ?? (game.visited?.length === 1 ? 1 : game.day) };
   }
   if (!valid(game)) throw Error("Invalid save");
   if ("fx" in raw || "fx" in game) {
