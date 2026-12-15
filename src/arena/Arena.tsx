@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, type ReactNode, type PointerEvent } from "react";
 import { cities, pulses, setup, options, type Game, type Action } from "../engine";
 import { cue } from "../sound";
-import { simulation, type Sim } from "./sim";
+import { blocks, simulation, type Sim } from "./sim";
 import { live } from "./live";
 import "./arena.css";
 type Mode = "loading" | "ready" | "playing" | "paused" | "error";
@@ -12,6 +12,7 @@ export function Arena({
   muted,
   toggleAudio,
   pending,
+  leaveTour,
 }: {
   g: Game;
   run: (a: Action) => void;
@@ -19,7 +20,9 @@ export function Arena({
   muted: boolean;
   toggleAudio: () => void;
   pending: boolean;
+  leaveTour?: () => void;
 }) {
+  const tour = !!leaveTour;
   const e = g.encounter!,
     s = e.scene;
   const [mode, set] = useState<Mode>("loading"),
@@ -29,7 +32,17 @@ export function Arena({
   const [effect, show] = useState("");
   const touch = navigator.maxTouchPoints > 0;
   const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
-  const [hud, paint] = useState("");
+  const [hud, paint] = useState({
+    hp: 0,
+    ammo: "",
+    heal: "",
+    foes: 0,
+    allies: 0,
+    x: 0,
+    z: 0,
+    yaw: 0,
+    distance: 0,
+  });
   const canvas = useRef<HTMLCanvasElement>(null),
     game = useRef<Sim | null>(null),
     playing = useRef(false);
@@ -64,6 +77,7 @@ export function Arena({
         }
       },
       cue,
+      tour,
     );
     game.current = sim;
     const fail = () => {
@@ -83,18 +97,22 @@ export function Arena({
       const { time, hit, hurt } = sim.state();
       turn(Math.round(((Math.atan2(exit.x - p.x, p.z - exit.z) - p.yaw) * 180) / Math.PI));
       show(hit > time ? "hit" : hurt > time ? "hurt" : "");
-      paint(
-        p.hp +
-          " HP   /   " +
-          (p.healing > 0 ? "Healing…" : p.charge ? "Heal ×1" : "Heal used") +
-          "   /   " +
-          (p.reload > 0 ? "Reloading" : p.ammo + " of 6") +
-          "\n" +
-          "◆ " +
-          sim.actors.filter((a) => !a.ally && a.hp).length +
-          " opposing    + " +
-          sim.actors.filter((a) => a.ally && a.hp).length +
-          " crew",
+      const x = Math.round(p.x),
+        z = Math.round(p.z),
+        yaw = Math.round((p.yaw * 180) / Math.PI);
+      const next = {
+        x,
+        z,
+        yaw,
+        distance: Math.round(Math.hypot(exit.x - p.x, exit.z - p.z)),
+        hp: p.hp,
+        heal: p.healing > 0 ? "Healing" : p.charge ? "Heal ×1" : "Used",
+        ammo: p.reload > 0 ? "Reload" : p.ammo + " / 6",
+        foes: sim.actors.filter((a) => !a.ally && a.hp).length,
+        allies: sim.actors.filter((a) => a.ally && a.hp).length,
+      };
+      paint((old) =>
+        Object.entries(next).every(([k, v]) => v === old[k as keyof typeof old]) ? old : next,
       );
     }
     function advance(ms: number) {
@@ -183,14 +201,12 @@ export function Arena({
       el.removeEventListener("webglcontextlost", fail);
       if (document.pointerLockElement === el) document.exitPointerLock();
     };
-  }, [s, attempt, pending]);
+  }, [s, attempt, pending, tour]);
   const info = s ?? setup(g);
   const title = (
     <>
-      <small>
-        {cities[g.city].name} · Day {g.day}
-      </small>
-      <h2>{e.title}</h2>
+      <small>{tour ? "Practice · Free walk" : cities[g.city].name + " · Day " + g.day}</small>
+      <h2>{tour ? "North Pier district" : e.title}</h2>
     </>
   );
   if (!s)
@@ -263,7 +279,7 @@ export function Arena({
     el.style.setProperty("--dy", -sim.input.z * 28 + "px");
   }
   return (
-    <div className="arena" data-effect={mode === "playing" ? effect : ""}>
+    <div className="arena" data-touch={touch} data-effect={mode === "playing" ? effect : ""}>
       <canvas
         key={attempt}
         ref={canvas}
@@ -291,11 +307,66 @@ export function Arena({
       />
       {mode === "playing" ? (
         <>
-          <b className="reticle">+</b>
-          <div className="readout">{hud}</div>
-          <div className="bearing">
-            <span style={{ transform: "rotate(" + bearing + "deg)" }}>↑</span> EXIT
-          </div>
+          {!tour && (
+            <svg className="reticle" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M16 4v6 M16 22v6 M4 16h6 M22 16h6" stroke="currentColor" strokeWidth="2" />
+              <circle cx="16" cy="16" r="1.4" fill="currentColor" />
+            </svg>
+          )}
+          <svg
+            className="overview"
+            aria-label="Street plan with your position and the exit"
+            viewBox="-57 -57 114 114"
+          >
+            <path d="M-54 0H54 M0 -54V54 M-54 -25H54 M-54 25H54" stroke="#5be9ff38" strokeWidth="3" />
+            {blocks.map(([x, z, w, d]) => (
+              <rect
+                key={x + "," + z}
+                x={x - w / 2}
+                y={z - d / 2}
+                width={w}
+                height={d}
+                rx="1"
+                fill="#65788e"
+                stroke="#95afc7"
+                strokeWidth=".5"
+              />
+            ))}
+            {!tour && (
+              <g transform={"translate(" + game.current?.exit.x + " " + game.current?.exit.z + ")"}>
+                <circle r="6" fill="#33ffbd47" />
+                <path d="M-4 4V-4H4V4" stroke="#53ffd1" strokeWidth="2.8" fill="none" />
+              </g>
+            )}
+            <g transform={"translate(" + hud.x + " " + hud.z + ") rotate(" + hud.yaw + ")"}>
+              <path d="M0 0L-14 -19H14Z" fill="#fff6" />
+              <path d="M0 -6L5 5L0 3L-5 5Z" stroke="#111" fill="white" />
+            </g>
+          </svg>
+          {!tour && (
+            <>
+              <div className="readout">
+                <div className="vitals">
+                  <strong>✚ {hud.hp}</strong>
+                  <i>
+                    <b style={{ width: (hud.hp / info.max) * 100 + "%" }} />
+                  </i>
+                  <span>{hud.heal}</span>
+                </div>
+                <div className="counts">
+                  <span>
+                    ◆ {hud.foes} FOE{hud.foes === 1 ? "" : "S"}
+                  </span>
+                  <span>+ {hud.allies} CREW</span>
+                  <b>{hud.ammo}</b>
+                </div>
+              </div>
+              <div className="bearing">
+                <span style={{ transform: "rotate(" + bearing + "deg)" }}>↑</span> EXIT · {hud.distance}{" "}
+                m
+              </div>
+            </>
+          )}
           {touch && (
             <>
               <button
@@ -307,7 +378,9 @@ export function Arena({
               >
                 <i />
               </button>
-              {Object.entries({ Fire: "Fire", Jump: "Space", Heal: "KeyH" }).map(([label, key]) => (
+              {Object.entries(
+                tour ? { Jump: "Space" } : { Fire: "Fire", Jump: "Space", Heal: "KeyH" },
+              ).map(([label, key]) => (
                 <button
                   key={key}
                   className={"pad " + label}
@@ -344,21 +417,31 @@ export function Arena({
             </>
           ) : (
             <>
-              <p>Defeat red diamonds or reach the green exit. Reloading restarts this attempt.</p>
+              {tour ? (
+                <p>
+                  Explore at your own pace. Head north to the pier or east to the covered market. Pause
+                  to return to practice.
+                </p>
+              ) : (
+                <p>Defeat red diamonds or reach the green exit. Reloading restarts this attempt.</p>
+              )}
               {touch ? (
                 <>
                   <p>Left stick to move · Drag the street to look</p>
-                  <button aria-pressed={assist} onClick={() => help(!assist)}>
-                    Aim assist {assist ? "on" : "off"}
-                  </button>
+                  {!tour && (
+                    <button aria-pressed={assist} onClick={() => help(!assist)}>
+                      Aim assist {assist ? "on" : "off"}
+                    </button>
+                  )}
                 </>
               ) : (
                 <p>
-                  WASD move · Mouse or arrows aim · Click or Enter fire · Space jump · H heal · Esc pause
+                  WASD move · Mouse or arrows look · Space jump · Esc pause{" "}
+                  {!tour && " · Click or Enter fire · H heal"}
                 </p>
               )}
-              <p>{pulses[info.tier].name} · Automatic reload · One heal (+35 HP)</p>
-              {info.allies.length > 0 && (
+              {!tour && <p>{pulses[info.tier].name} · Automatic reload · One heal (+35 HP)</p>}
+              {!tour && info.allies.length > 0 && (
                 <details>
                   <summary>Cyan + allies · {info.allies.length}</summary>
                   {info.allies.map((a) => (
@@ -374,8 +457,8 @@ export function Arena({
             </>
           )}
           <button onClick={toggleAudio}>{muted ? "Enable" : "Mute"} battle audio</button>
-          <button disabled={pending || mode === "loading"} onClick={concede}>
-            Concede
+          <button disabled={pending || mode === "loading"} onClick={leaveTour ?? concede}>
+            {tour ? "Return to practice" : "Concede"}
           </button>
         </section>
       )}

@@ -48,10 +48,10 @@ it("connects all authored starts to every exit and gives crossing priority", () 
         () => {},
       );
       sim.keys.add("KeyW");
-      for (let i = 0; i < 700 && sim.p.z > -20 && !results.length; i++) sim.tick(1 / 60);
+      for (let i = 0; i < 1250 && sim.p.z > sim.exit.z && !results.length; i++) sim.tick(1 / 60);
       sim.keys.clear();
       sim.keys.add(exit === 0 ? "KeyA" : "KeyD");
-      for (let i = 0; i < 250; i++) sim.tick(1 / 60);
+      for (let i = 0; i < 690; i++) sim.tick(1 / 60);
       expect(results.map((r) => r.result)).toEqual(["Escape"]);
       expect(clear(sim.p.x, sim.p.z)).toBe(true);
       sim.end("Conceded");
@@ -186,4 +186,36 @@ it("keeps all 15 allies available, with a clear route around corners", () => {
   expect(sim.actors.every((a) => clear(a.x, a.z))).toBe(true);
   expect(sim.actors.filter((a) => a.ally && a.x > 10).length).toBeGreaterThan(4);
   expect(sim.actors.some((a) => !a.ally && a.hp < a.health)).toBe(true);
+});
+
+it("keeps prior scene destinations readable and rejects unknown district layouts", () => {
+  const g = street();
+  const e = g.encounter!;
+  e.scene = setup(g, 1, undefined, 1);
+  const s = decode({ game: g }).encounter!.scene!;
+  expect(
+    simulation(
+      s,
+      () => {},
+      () => {},
+    ).exit.z,
+  ).toBe(-20);
+  e.scene.version = 99;
+  expect(() => decode(g)).toThrow();
+});
+it("leaves the whole district open in standalone free walk without settling", () => {
+  const s = setup(street());
+  const results: Finish[] = [];
+  const sim = simulation(
+    { ...s, exit: 2 },
+    (a) => results.push(a),
+    () => {},
+    true,
+  );
+  sim.keys.add("KeyW");
+  for (let i = 0; i < 1450; i++) sim.tick(1 / 60);
+  expect(sim.p.z).toBeLessThan(-53);
+  expect(clear(sim.p.x, sim.p.z)).toBe(true);
+  expect(sim.actors).toHaveLength(0);
+  expect(results).toEqual([]);
 });

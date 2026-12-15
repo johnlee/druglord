@@ -37,7 +37,9 @@ The timeline stores meaningful events and stat snapshots without a day cutoff. C
 
 Saves retain numeric balances, contracted wages, quote history and any fare already paid. The decoder drops the old currency factor and relabels prior money strings while preserving the original seed and identifiers. New expenses and income use the current model. Old v3 files may omit both new fields. The optional interestRemainder holds an integer in [0, 3650000). The collection record stores due day and stage 0–4. The obsolete failedRuns field is discarded. Existing balances, interest, stage and payments remain intact.
 
-### Encounter scene v1 within campaign v3
+### Encounter scenes within campaign v3
+
+Version 2 uses the larger district and three northern exits. An unfinished version 1 scene keeps its original start and exit coordinates within the expanded scenery. Neither change requires a new database version.
 
 The opening has no scene yet. Entering creates a validated snapshot with campaign/day/kind identity, derived seed, start and exit indices, equipment tier, initial and maximum HP, allies by stable ID and opponent health. Validation compares the snapshot with the campaign-derived setup. Movement, elapsed seconds, charge and aim exist only during live play. Reload restarts from this snapshot. Settlement updates HP and history, removes the encounter and saves its report and verdict in one campaign write. An autosave failure offers retry and JSON export.
 

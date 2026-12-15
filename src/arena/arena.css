@@ -188,30 +188,6 @@ dialog.battle:has(.arena) {
   font-size: 0.82em;
   font-weight: 500;
 }
-.arena .readout,
-.bearing {
-  font-size: 0.83rem;
-  font-weight: 800;
-  line-height: 1.6;
-  top: var(--t);
-  left: var(--l);
-  max-width: min(53%, 235px);
-  border: 1px solid #ffffff40;
-  border-radius: 10px;
-  background: #081020ed;
-}
-.bearing {
-  position: absolute;
-  top: calc(var(--t) + 84px);
-  padding: 5px 12px;
-  pointer-events: none;
-  color: #60ffd3;
-}
-.bearing span {
-  display: inline-block;
-  font-size: 20px;
-  margin-right: 7px;
-}
 .pause {
   top: var(--t);
   right: var(--r);
@@ -263,14 +239,139 @@ dialog.battle:has(.arena) {
   bottom: calc(var(--b) + 90px);
   color: #84ffe3;
 }
-@media (max-width: 480px) {
-  .arena .readout {
-    font-size: 12px;
-    max-width: 65%;
-    padding: 6px;
+
+.arena:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 48%, #05092050 100%);
+}
+.arena > :not(canvas) {
+  z-index: 2;
+}
+.overview,
+.readout,
+.bearing {
+  position: absolute;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid #adc9f145;
+  background: #081224da;
+  box-shadow: 0 5px 15px #040c193d;
+  backdrop-filter: blur(5px);
+  border-radius: 9px;
+}
+.overview {
+  top: var(--t);
+  left: var(--l);
+  width: clamp(116px, 12vw, 165px);
+}
+.readout {
+  bottom: var(--b);
+  top: auto;
+  left: var(--l);
+  width: 250px;
+  padding: 11px 14px;
+  color: white;
+}
+.vitals,
+.counts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.vitals strong {
+  font-size: 16px;
+  line-height: 1.35;
+}
+.vitals i {
+  flex: 1;
+  height: 6px;
+  background: #ffffff40;
+  overflow: hidden;
+  border-radius: 1px;
+}
+.vitals i b {
+  display: block;
+  height: 100%;
+  background: #5ff4c6;
+}
+.vitals span,
+.counts {
+  font-size: 11px;
+  font-weight: 800;
+}
+.counts {
+  margin-top: 6px;
+  letter-spacing: 0.04em;
+  color: #66faff;
+}
+.counts span:first-child {
+  color: #ff929a;
+}
+.counts b {
+  color: white;
+  font-size: 13px;
+}
+.bearing {
+  top: var(--t);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #65ffcf;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  font-size: 13px;
+  padding: 3px 16px;
+}
+.bearing span {
+  display: inline-block;
+  font-size: 21px;
+}
+.arena .reticle {
+  color: white;
+  filter: drop-shadow(0 1px 2px #081023);
+}
+.arena .pause {
+  background: #0a1428db;
+}
+.contrast .arena :is(.readout, .overview, .bearing, .brief) {
+  background: black;
+  color: white;
+}
+.large .arena :is(.counts, .vitals span) {
+  font-size: 13px;
+}
+@media (max-width: 690px), (max-height: 500px) {
+  .arena .overview {
+    width: 84px;
   }
-  .bearing {
-    top: calc(var(--t) + 76px);
+  .arena .readout {
+    width: 188px;
+    padding: 6px 9px;
+  }
+  .vitals strong {
+    font-size: 14px;
+  }
+  .arena .counts,
+  .vitals span {
+    font-size: 10px;
+    letter-spacing: 0;
+    gap: 3px;
+  }
+  .arena .bearing {
+    font-size: 11px;
+    white-space: nowrap;
+    padding: 3px 9px;
+    gap: 4px;
+  }
+  .arena .bearing span {
+    font-size: 16px;
   }
   .brief {
     padding: 16px;
@@ -279,16 +380,50 @@ dialog.battle:has(.arena) {
     margin: -16px -16px 12px;
   }
 }
+.arena[data-touch="true"] .readout {
+  top: var(--t);
+  bottom: auto;
+  left: calc(var(--l) + clamp(116px, 12vw, 165px) + 10px);
+}
+@media (max-width: 970px) {
+  .arena[data-touch="true"] .overview {
+    width: 86px;
+  }
+  .arena[data-touch="true"] .readout {
+    left: calc(var(--l) + 96px);
+    width: 188px;
+    padding: 6px 9px;
+  }
+  .arena[data-touch="true"] .counts {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .arena[data-touch="true"] .bearing {
+    left: auto;
+    right: calc(var(--r) + 90px);
+    transform: none;
+  }
+}
+@media (max-width: 540px) {
+  .arena .overview {
+    width: 78px;
+  }
+  .arena[data-touch="true"] .overview {
+    left: auto;
+    right: var(--r);
+    top: calc(var(--t) + 52px);
+    width: 78px;
+  }
+  .arena[data-touch="true"] .readout {
+    left: var(--l);
+  }
+  .arena[data-touch="true"] .bearing {
+    top: calc(var(--t) + 68px);
+    left: var(--l);
+    right: auto;
+  }
+}
 @media (max-height: 480px) {
-  .arena .readout {
-    max-width: 45%;
-    padding: 6px;
-    font-size: 12px;
-  }
-  .bearing {
-    top: var(--t);
-    left: 55%;
-  }
   .arena .brief {
     width: min(96%, 680px);
     padding: 12px;
@@ -298,30 +433,5 @@ dialog.battle:has(.arena) {
   }
   .arena .brief h2 {
     font-size: 1.5rem;
-  }
-}
-
-.arena .readout {
-  white-space: pre-line;
-  min-width: min(190px, 61%);
-  font-variant-numeric: tabular-nums;
-}
-.arena .reticle {
-  line-height: 1;
-  font-family: monospace;
-  filter: drop-shadow(0 1px 1px #111);
-}
-.contrast .arena .readout,
-.contrast .bearing,
-.contrast .brief {
-  background: black;
-  color: white;
-}
-.large .arena .readout {
-  font-size: 0.92rem;
-}
-@media (max-width: 370px) {
-  .large .arena .readout {
-    font-size: 13px;
   }
 }

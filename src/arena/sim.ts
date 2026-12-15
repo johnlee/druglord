@@ -1,35 +1,70 @@
 import { pulses, type Setup, type Action } from "../engine";
 export type Finish = Extract<Action, { type: "finishScene" }>;
 export type Point = { x: number; z: number };
+export const edge = 54;
+// Shared footprints for navigation, rendering and the overhead street plan.
 export const blocks = [
-  [-12, -11, 12, 12],
-  [12, -13, 12, 10],
-  [-13, 10, 12, 11],
-  [13, 10, 12, 11],
+  [-13, 13, 14, 14],
+  [13, 13, 14, 14],
+  [-13, -13, 14, 14],
+  [13, -13, 14, 14],
+  [-13, -38, 16, 16],
+  [13, -38, 15, 18],
+  [-39, -38, 18, 16],
+  [38, -37, 17, 15],
+  [-39, -12, 18, 12],
+  [-39, 12, 15, 14],
+  [36, -13, 12, 16],
+  [41, 13, 13, 14],
+  [-38, 38, 17, 15],
+  [-12, 39, 14, 18],
+  [13, 38, 14, 14],
+  [37, 39, 16, 18],
 ];
+export const columns = [-26, 26].flatMap((z) => [-45, -19, -5, 5, 19, 45].map((x) => [x, z, 0.6, 0.64]));
+export const planters = [-30, 30].flatMap((x) => [-16, -9, 9, 16].map((z) => [x, z, 1.46, 1.53]));
+const obstacles = [...blocks, ...columns, ...planters];
 export function clear(x: number, z: number, r = 0.43) {
   return (
-    Math.max(Math.abs(x), Math.abs(z)) < 22 - r &&
-    blocks.every(([a, b, w, d]) => Math.abs(x - a) > w / 2 + r || Math.abs(z - b) > d / 2 + r)
+    Math.max(Math.abs(x), Math.abs(z)) < edge - r &&
+    obstacles.every(([a, b, w, d]) => Math.abs(x - a) > w / 2 + r || Math.abs(z - b) > d / 2 + r)
   );
 }
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 function visible(a: Point, b: Point, r = 0.08) {
-  const n = Math.ceil(dist(a, b) * 3);
-  for (let i = 1; i < n; i++)
-    if (!clear(a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n, r)) return false;
+  const dx = b.x - a.x,
+    dz = b.z - a.z;
+  // Slab intersection keeps the cost independent of street length.
+  for (const [x, z, w, d] of obstacles) {
+    const rx = w * 0.5 + r,
+      rz = d * 0.5 + r;
+    if ((!dx && Math.abs(a.x - x) > rx) || (!dz && Math.abs(a.z - z) > rz)) continue;
+    const tx = dx ? (x - a.x) / dx : 0,
+      tz = dz ? (z - a.z) / dz : 0;
+    const hx = dx ? rx / Math.abs(dx) : Infinity,
+      hz = dz ? rz / Math.abs(dz) : Infinity;
+    if (Math.max(tx - hx, tz - hz, 0) <= Math.min(tx + hx, tz + hz, 1)) return false;
+  }
   return true;
 }
 // Route around storefronts via the connected sidewalk corners.
-const corners = blocks.flatMap(([x, z, w, d]) =>
+const corners = obstacles.flatMap(([x, z, w, d]) =>
   [-1, 1].flatMap((i) => [-1, 1].map((j) => ({ x: x + i * (w / 2 + 0.8), z: z + j * (d / 2 + 0.8) }))),
 );
-const paths = corners.map((a) => corners.map((b) => (visible(a, b, 0.43) ? dist(a, b) : Infinity)));
-for (let k = 0; k < corners.length; k++)
-  for (const row of paths)
-    for (let j = 0; j < row.length; j++) row[j] = Math.min(row[j], row[k] + paths[k][j]);
+// Build the sidewalk graph only when someone actually needs a detour.
+let routesBetweenCorners: number[][] | undefined;
+function graph() {
+  if (routesBetweenCorners) return routesBetweenCorners;
+  const paths = corners.map((a) => corners.map((b) => (visible(a, b, 0.43) ? dist(a, b) : Infinity)));
+  for (let k = 0; k < corners.length; k++)
+    for (const row of paths)
+      for (let j = 0; j < row.length; j++) row[j] = Math.min(row[j], row[k] + paths[k][j]);
+  routesBetweenCorners = paths;
+  return paths;
+}
 function waypoint(a: Point, p: Point) {
   if (visible(a, p, 0.43)) return p;
+  const paths = graph();
   const goals = corners.map((b) => (visible(b, p, 0.43) ? dist(b, p) : Infinity));
   let best = Infinity,
     goal = p;
@@ -51,6 +86,7 @@ export function simulation(
   s: Setup,
   finish: (a: Finish) => void,
   sound: (id: "pulse" | "heal" | "counter") => void,
+  tour = false,
 ) {
   const p = {
     x: 0,
@@ -66,30 +102,34 @@ export function simulation(
     reload: 0,
     delay: 0,
   };
-  const exit = { x: [-14, 14, 0][s.exit], z: -20 };
-  const actors = [
-    ...s.allies.map((n, i) => ({
-      ...n,
-      x: (i % 2 ? 1 : -1) * (2.1 + (i % 3) * 1.2),
-      z: p.z - 3.9 + Math.floor(i / 3) * 1.6,
-      ally: true,
-    })),
-    ...s.enemies.map((health, i) => ({
-      id: "enemy" + i,
-      name: "",
-      health,
-      x: [0, -3, 3, -4, 4][i],
-      z: 1 - (s.seed % 4) - i * 2,
-      ally: false,
-    })),
-  ].map((a, i) => ({
-    ...a,
-    hp: a.health,
-    next: 2 + i * 0.21,
-    flash: 0,
-    moving: false,
-    facing: Math.PI,
-  }));
+  const exit =
+    s.version === 1 ? { x: [-14, 14, 0][s.exit], z: -20 } : { x: [-38, 38, 0][s.exit], z: -50 };
+  const routes = new Map<number, { goal: Point; until: number }>();
+  const actors = tour
+    ? []
+    : [
+        ...s.allies.map((n, i) => ({
+          ...n,
+          x: (i % 2 ? 1 : -1) * (2.1 + (i % 3) * 1.2),
+          z: p.z - 3.9 + Math.floor(i / 3) * 1.6,
+          ally: true,
+        })),
+        ...s.enemies.map((health, i) => ({
+          id: "enemy" + i,
+          name: "",
+          health,
+          x: [0, -3, 3, -4, 4][i],
+          z: 1 - (s.seed % 4) - i * 2,
+          ally: false,
+        })),
+      ].map((a, i) => ({
+        ...a,
+        hp: a.health,
+        next: 2 + i * 0.21,
+        flash: 0,
+        moving: false,
+        facing: Math.PI,
+      }));
   const keys = new Set<string>();
   const input = { x: 0, z: 0, assist: false };
   let time = 0,
@@ -127,11 +167,13 @@ export function simulation(
       (Math.cos(p.yaw) * x + Math.sin(p.yaw) * z) * speed,
       (Math.sin(p.yaw) * x - Math.cos(p.yaw) * z) * speed,
     );
-    if (dist(p, exit) < 2.6) return end("Escape");
+
     if (!p.y && keys.delete("Space")) p.vy = 5;
     p.vy -= dt * 13;
     p.y = Math.max(0, p.y + p.vy * dt);
     if (!p.y && p.vy < 0) p.vy = 0;
+    if (tour) return;
+    if (dist(p, exit) < 2.6) return end("Escape");
     if (p.charge && keys.has("KeyH") && p.hp < s.max) {
       p.charge = false;
       p.healing = 1.2;
@@ -173,7 +215,12 @@ export function simulation(
       if (!a.ally) a.facing = Math.atan2(p.x - a.x, p.z - a.z);
       a.moving = d > (a.ally ? 4.5 : 7) || !visible(a, p);
       if (a.moving) {
-        const goal = waypoint(a, p);
+        let route = routes.get(i);
+        if (!route || time >= route.until || dist(a, route.goal) < 0.18) {
+          route = { goal: waypoint(a, p), until: time + 0.32 + 0.012 * i };
+          routes.set(i, route);
+        }
+        const goal = route.goal;
         const step = Math.min(1, (dt * (a.ally ? 4.6 : 1.1)) / Math.max(0.01, dist(a, goal)));
         move(a, (goal.x - a.x) * step, (goal.z - a.z) * step);
       }
@@ -209,6 +256,7 @@ export function simulation(
     }
   }
   return {
+    tour,
     kind: s.kind,
     p,
     actors,

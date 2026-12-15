@@ -13,7 +13,7 @@ export const pulses = [
   "Nova",
   "Zenith",
 ].map((name, tier) => ({ name, power: 10 + tier }));
-export function setup(g: Game, progress = 1, legacyCount?: number) {
+export function setup(g: Game, progress = 1, legacyCount?: number, version = 2) {
   const e = g.encounter!;
   const count =
     legacyCount ??
@@ -22,7 +22,7 @@ export function setup(g: Game, progress = 1, legacyCount?: number) {
       : clamp(1 + Math.floor(e.danger / 36) + (g.rng % 2), 1, 5));
   const seed = (g.rng ^ Math.imul(g.day, 2654435761) ^ g.city) >>> 0;
   return {
-    version: 1,
+    version,
     ...(legacyCount ? { legacyCount } : {}),
     kind: e.kind,
     key: [g.id, g.day, e.kind, seed].join("/"),

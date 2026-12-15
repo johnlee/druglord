@@ -573,7 +573,7 @@ test("collector block, first offline launch, restore and escape", async ({ page,
   await button(page, "Start").click();
   expect((await snapshot(page)).encounter.scene).toEqual(before.encounter.scene);
   await page.keyboard.down("w");
-  await advance(page, 10000);
+  await advance(page, 20000);
   await page.keyboard.up("w");
   await expect(page.locator(".battle-result h2")).toHaveText("Got away");
   await expect(button(page, "Continue")).toBeEnabled();
@@ -686,7 +686,7 @@ test.describe("phone arena", () => {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(400);
       const boxes = await page
-        .locator(".arena button,.bearing,.readout,.reticle")
+        .locator(".arena button,.bearing,.readout,.reticle,.overview")
         .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON()));
       for (const [i, a] of boxes.entries()) {
         expect(a.left >= 0 && a.top >= 0 && a.right <= width + 1 && a.bottom <= height + 1).toBe(true);

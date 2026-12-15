@@ -1,3 +1,9 @@
+# North Pier district
+
+- Expanded the map from 44 × 44 to 108 × 108, with 16 buildings, a minimap, new landmarks and longer escape routes.
+- Added wet pavement reflections, neon facades, animated rain, articulated characters and a new pulse effect.
+- Added free walk and a reproducible standalone practice build. Earlier saved encounters retain their exit coordinates.
+
 # 1.2 · First-person encounters
 
 - Added one offline dusk district for police, rivals and collectors with active crew, mobile controls and optional aim assist.
