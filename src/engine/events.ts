@@ -29,7 +29,7 @@ export function incident(g: Game, kind: Encounter["kind"]): Encounter {
       title: "Debt collector",
       danger: b.collection[g.collection?.stage ?? 0].risk,
       participants: active(g).map((n) => g.npcs.indexOf(n)),
-      
+
       before: g.health,
       loss: 0,
       affected: [],
@@ -54,7 +54,7 @@ export function incident(g: Game, kind: Encounter["kind"]): Encounter {
     title,
     danger,
     participants: active(g).map((n) => g.npcs.indexOf(n)),
-    
+
     before: g.health,
     loss: 0,
     affected: [],

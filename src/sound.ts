@@ -1,4 +1,3 @@
-
 const tracks = {
   city: "./audio/rain-on-glass.mp3",
   battle: "./audio/midnight-rush.mp3",
@@ -126,11 +125,15 @@ function rush(delay: number, duration: number, high: number, low: number) {
   source.start(t);
 }
 
-export function cue(move:"pulse"|"heal"|"counter"|"win"|"loss"){
- if(!effectsVolume)return
- switch(move){
- case "pulse":note(860,125,0,.16,.22,"triangle");break
- case "heal":tone([587,698,880]);break
+export function cue(move: "pulse" | "heal" | "counter" | "win" | "loss") {
+  if (!effectsVolume) return;
+  switch (move) {
+    case "pulse":
+      note(860, 125, 0, 0.16, 0.22, "triangle");
+      break;
+    case "heal":
+      tone([587, 698, 880]);
+      break;
     case "counter":
       rush(0.02, 0.33, 2700, 180);
       note(151, 36, 0.065, 0.46, 0.48);

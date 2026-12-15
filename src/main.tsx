@@ -28,7 +28,6 @@ import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import {
   newGame,
-
   restricted,
   act,
   cities,
@@ -136,6 +135,7 @@ function App() {
     if (confirm("Retire permanently and archive this career?")) run({ type: "retire" });
   }
 
+  const [failedAuto, failed] = useState<Game>();
   const [pending, writing] = useState(0);
   const [ready, loaded] = useState(false);
   const [cached, offline] = useState(false);
@@ -168,10 +168,14 @@ function App() {
     writing((n) => n + 1);
     save(g, slot)
       .then(() => {
+        if (slot === "Auto") failed(undefined);
         if (slot !== "Auto") toast("Saved to " + slot);
         refresh((rows) => [{ slot, time: Date.now(), game: g }, ...rows.filter((s) => s.slot !== slot)]);
       })
-      .catch(error)
+      .catch(() => {
+        if (slot === "Auto") failed(g);
+        error();
+      })
       .finally(() => writing((n) => n - 1));
   }
   function open(g: Game, replace = false) {
@@ -192,6 +196,7 @@ function App() {
   }
   function commit(a: Action) {
     if (!game) return;
+    if (a.type === "finishScene" && a.key !== game.encounter?.scene?.key) return;
     const now = performance.now();
     if (
       lastAction.current.type === a.type &&
@@ -285,7 +290,7 @@ function App() {
               }
             : {}),
         }),
-      advanceTime: (ms:number)=>live.advance?.(ms),
+      advanceTime: (ms: number) => live.advance?.(ms),
     });
   });
   function fullscreen() {
@@ -527,7 +532,7 @@ function App() {
             </div>
           </div>
           <footer>
-            <span>V 1.1　 /　 FICTIONAL SIMULATION {cached ? " · OFFLINE READY" : ""}</span>
+            <span>V 1.2　 /　 FICTIONAL SIMULATION {cached ? " · OFFLINE READY" : ""}</span>
             <span>
               <MapPin /> New York　·　40.71° N　74.00° W
             </span>
@@ -608,7 +613,40 @@ function App() {
               }}
             />
           )}
-          <Moment pending={pending>0} muted={muted} toggleAudio={toggleAudio} g={g} key={g.id} retire={retire} run={run} />
+          {failedAuto === g && (g.encounter || g.outcome || g.ending) ? (
+            <dialog
+              ref={(el) => {
+                if (el && !el.open) el.showModal();
+              }}
+              onCancel={(ev) => ev.preventDefault()}
+            >
+              <h2>Autosave unavailable</h2>
+              <p>
+                Keep this window open. Free browser storage and retry, or export the current campaign for
+                recovery.
+              </p>
+              <button
+                disabled={pending > 0}
+                onClick={() => {
+                  warn("");
+                  persist(g);
+                }}
+              >
+                Retry save
+              </button>
+              <button onClick={() => download(g)}>Export campaign</button>
+            </dialog>
+          ) : (
+            <Moment
+              pending={pending > 0}
+              muted={muted}
+              toggleAudio={toggleAudio}
+              g={g}
+              key={g.id}
+              retire={retire}
+              run={run}
+            />
+          )}
         </div>
       )}
       {warning && (

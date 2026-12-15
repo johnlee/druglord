@@ -55,6 +55,21 @@ const pattern = {
     },
   ],
 };
+function sameSetup(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (
+    !a ||
+    !b ||
+    typeof a !== "object" ||
+    typeof b !== "object" ||
+    Array.isArray(a) !== Array.isArray(b)
+  )
+    return false;
+  return (
+    Object.keys(a).length === Object.keys(b).length &&
+    Object.entries(b).every(([key, v]) => Object.hasOwn(a, key) && sameSetup(Reflect.get(a, key), v))
+  );
+}
 export function valid(g: Game) {
   if (
     !matches({ ...g, journey: null, ending: null, encounter: null }, pattern) ||
@@ -163,7 +178,6 @@ export function valid(g: Game) {
     (!schedule ||
       !g.debt ||
       !integer(schedule.stage, b.collection.length - 1) ||
-
       !integer(schedule.due, g.day + b.collectionGrace) ||
       schedule.due < 1)
   )
@@ -193,8 +207,15 @@ export function valid(g: Game) {
       !["police", "gang", "collector"].includes(e.kind) ||
       (e.kind === "collector" && (!schedule || schedule.due > g.day)) ||
       !integer(e.danger) ||
-      "battle" in e || "round" in e ||
-      (e.scene!==undefined&&(!e.scene||!(e.scene.progress>0&&e.scene.progress<=1)||JSON.stringify(e.scene)!==JSON.stringify(setup(g,e.scene.progress))))||
+      "battle" in e ||
+      "round" in e ||
+      (e.scene !== undefined &&
+        (!e.scene ||
+          !(e.scene.progress > 0 && e.scene.progress <= 1) ||
+          !Number.isFinite(e.scene.progress) ||
+          (e.scene.legacyCount !== undefined &&
+            (!integer(e.scene.legacyCount, 5) || !e.scene.legacyCount)) ||
+          !sameSetup(e.scene, setup(g, e.scene.progress, e.scene.legacyCount)))) ||
       j ||
       g.prison ||
       g.recovery ||
@@ -344,22 +365,38 @@ export function decode(input: unknown): Game {
       : raw.version === 2
         ? upgrade(structuredClone(raw) as Game)
         : (raw as Game);
-  if(game?.encounter&&"round" in game.encounter || game?.collection&&"failedRuns" in game.collection){
- game=structuredClone(game)
- if(game.collection)Reflect.deleteProperty(game.collection,"failedRuns")
- const e=game.encounter as NonNullable<Game["encounter"]>&{round?:number;battle?:{opponents:number;resolve:number;intent:number;stamina:number;last:string}}
- if(e&&"round" in e){
- const old=e.battle
- if(e.scene||!integer(e.round!,8)||!e.round||(raw.version===3&&(e.round>1)!==!!old))throw Error("Invalid encounter")
- delete e.round
- delete e.battle
- if(old){
- const limit=36+old.opponents*10+Math.min(32,Math.floor(e.danger/3))
- if(!integer(old.opponents,5)||!old.opponents||!integer(old.resolve,limit)||!old.resolve||!integer(old.intent,2)||!integer(old.stamina,4)||typeof old.last!=="string")throw Error("Invalid encounter")
- e.scene=setup(game,old.resolve/limit)
- }
- }
- }
+  if (
+    (game?.encounter && "round" in game.encounter) ||
+    (game?.collection && "failedRuns" in game.collection)
+  ) {
+    game = structuredClone(game);
+    if (game.collection) Reflect.deleteProperty(game.collection, "failedRuns");
+    const e = game.encounter as NonNullable<Game["encounter"]> & {
+      round?: number;
+      battle?: { opponents: number; resolve: number; intent: number; stamina: number; last: string };
+    };
+    if (e && "round" in e) {
+      const old = e.battle;
+      if (e.scene || !integer(e.round!, 8) || !e.round || (raw.version === 3 && e.round > 1 !== !!old))
+        throw Error("Invalid encounter");
+      delete e.round;
+      delete e.battle;
+      if (old) {
+        const limit = 36 + old.opponents * 10 + Math.min(32, Math.floor(e.danger / 3));
+        if (
+          !integer(old.opponents, 5) ||
+          !old.opponents ||
+          !integer(old.resolve, limit) ||
+          !old.resolve ||
+          !integer(old.intent, 2) ||
+          !integer(old.stamina, 4) ||
+          typeof old.last !== "string"
+        )
+          throw Error("Invalid encounter");
+        e.scene = setup(game, old.resolve / limit, old.opponents);
+      }
+    }
+  }
   if (!valid(game)) throw Error("Invalid save");
   if ("fx" in raw || "fx" in game) {
     const copy = structuredClone(game);

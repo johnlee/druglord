@@ -47,3 +47,7 @@ All eight additional leveraged investment runs ended on days 18–21, despite po
 | Extreme solo | 0/0/0 | 0 | 0 | –/–/– | 0 | – |
 
 Normal builders reached Global Empire on median day 36 among achievers. With bounded quotes and independent city swings, 13 of 200 survived through day 250, down from 76 with the news expansion alone. This policy assumes today’s prices will still hold after travel and does not model a player learning local patterns. The scripted cautious and solo strategies lost all careers before day 200. Review difficulty with human players before release.
+
+## Street pacing · 14 December 2026
+
+The career benchmarks above use immediate opening choices. For separate combat checks, a stationary scripted player held fire, refreshed aim every 1.25 seconds and requested healing below 65 HP. With seed `pace`, collector stages 0 through 4, crew counts 0/0/2/3/4 and tiers 0/0/3/5/6, victories took 28.0, 37.8, 36.8, 40.6 and 44.0 simulated seconds. A solo tier-eight player at the final stage fell after 42.7 seconds. Smaller groups have higher individual HP to keep first visits engaging. Larger groups act less often per opponent. The exit is deliberately available sooner. A human playtest is still needed for the 30–90 second target.

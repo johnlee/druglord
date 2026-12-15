@@ -23,7 +23,7 @@ import {
   used,
   worth,
 } from "./core";
-import { setup,settleScene } from "./encounter";
+import { setup, settleScene } from "./encounter";
 export * from "./encounter";
 import { incident, resolve } from "./events";
 import { activity, market } from "./markets";
@@ -409,10 +409,10 @@ export function step(g: Game, a: Action) {
       break;
     }
     case "enterScene":
- if(g.encounter&&!g.encounter.scene)g.encounter.scene=setup(g)
- return
- case "finishScene":
- if(!settleScene(g,a))return
+      if (g.encounter && !g.encounter.scene) g.encounter.scene = setup(g);
+      return;
+    case "finishScene":
+      if (!settleScene(g, a)) return;
       break;
     case "choice":
       if (!g.encounter || g.encounter.scene) return;

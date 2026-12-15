@@ -76,15 +76,252 @@ dialog.battle-result {
 .battle-verdict button {
   width: min(60%, 230px);
 }
-dialog.battle {padding:0;width:min(94vw,510px)}
-dialog.battle:has(.arena){width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;overflow:hidden}
-.arena,.arena canvas{width:100%;height:100%;touch-action:none;display:block}
-.arena {display:grid;place-items:center;background:#15172a}
-.arena canvas{position:absolute;inset:0}
-.brief{position:relative;width:min(100%,490px);padding:22px;background:#0a1422ef;border:1px solid #ffffff33;max-height:94dvh;overflow:auto}
-.brief button,.brief summary{margin:5px 0}
-.brief summary{cursor:pointer;padding:12px}
-.reticle,.pause,.readout{position:absolute;color:white;text-shadow:0 1px 3px black;pointer-events:none}
-.reticle{font-size:26px}
-.pause{top:12px;right:12px;pointer-events:auto}
-.readout{top:12px;left:12px;background:#081020dc;padding:10px}
+dialog.battle {
+  padding: 0;
+  width: min(94vw, 510px);
+}
+dialog.battle:has(.arena) {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+.arena,
+.arena canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  display: block;
+}
+.arena {
+  display: grid;
+  place-items: center;
+  background: #15172a;
+}
+.arena canvas {
+  position: absolute;
+  inset: 0;
+}
+.brief {
+  position: relative;
+  width: min(100%, 490px);
+  padding: 22px;
+  background: #0a1422ef;
+  border: 1px solid #ffffff33;
+  max-height: 94dvh;
+  overflow: auto;
+}
+.brief button,
+.brief summary {
+  margin: 5px 0;
+}
+.brief summary {
+  cursor: pointer;
+  padding: 12px;
+}
+.reticle,
+.pause,
+.readout {
+  position: absolute;
+  color: white;
+  text-shadow: 0 1px 3px black;
+  pointer-events: none;
+}
+.reticle {
+  font-size: 26px;
+}
+.pause {
+  top: 12px;
+  right: 12px;
+  pointer-events: auto;
+}
+.readout {
+  top: 12px;
+  left: 12px;
+  background: #081020dc;
+  padding: 10px;
+}
+.arena {
+  --t: max(10px, env(safe-area-inset-top));
+  --r: max(12px, env(safe-area-inset-right));
+  --l: max(12px, env(safe-area-inset-left));
+  --b: max(14px, env(safe-area-inset-bottom));
+  user-select: none;
+  -webkit-user-select: none;
+}
+.arena button,
+.arena canvas {
+  touch-action: none;
+}
+.arena canvas {
+  cursor: crosshair;
+}
+.arena[data-effect="hit"] .reticle {
+  color: #fff466;
+  transform: rotate(45deg) scale(1.35);
+}
+.arena[data-effect="hurt"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 40px #ff4256aa;
+}
+.arena .brief {
+  border-radius: 15px;
+  box-shadow: 0 14px 80px #100a20a6;
+  max-height: calc(100dvh - var(--t) - var(--b));
+}
+.opening .verdict-art {
+  margin: -22px -22px 12px;
+  height: min(22dvh, 190px);
+}
+.brief .decision {
+  display: grid;
+  text-align: left;
+  gap: 3px;
+}
+.decision span {
+  font-size: 0.82em;
+  font-weight: 500;
+}
+.arena .readout,
+.bearing {
+  font-size: 0.83rem;
+  font-weight: 800;
+  line-height: 1.6;
+  top: var(--t);
+  left: var(--l);
+  max-width: min(53%, 235px);
+  border: 1px solid #ffffff40;
+  border-radius: 10px;
+  background: #081020ed;
+}
+.bearing {
+  position: absolute;
+  top: calc(var(--t) + 84px);
+  padding: 5px 12px;
+  pointer-events: none;
+  color: #60ffd3;
+}
+.bearing span {
+  display: inline-block;
+  font-size: 20px;
+  margin-right: 7px;
+}
+.pause {
+  top: var(--t);
+  right: var(--r);
+}
+.arena .pad,
+.arena .stick {
+  position: absolute;
+  border-radius: 50%;
+  padding: 0;
+  background: #0b192cce;
+  border: 2px solid #ffffff99;
+  box-shadow: 0 2px 6px #11082670;
+  line-height: 1;
+  bottom: var(--b);
+  width: 58px;
+  height: 58px;
+  font-size: 14px;
+}
+.arena .stick {
+  width: 106px;
+  height: 106px;
+  left: var(--l);
+  background: #0b192c66;
+  display: grid;
+  place-items: center;
+}
+.stick i {
+  display: block;
+  width: 44px;
+  height: 44px;
+  background: #ffffffe3;
+  border-radius: 100%;
+  transform: translate(var(--dx, 0), var(--dy, 0));
+}
+.arena .Fire {
+  right: var(--r);
+  width: 82px;
+  height: 82px;
+  background: #f2bd6d;
+  color: #171329;
+  border-color: #fff1be;
+  font-size: 18px;
+}
+.Jump {
+  right: calc(var(--r) + 90px);
+}
+.arena .Heal {
+  right: var(--r);
+  bottom: calc(var(--b) + 90px);
+  color: #84ffe3;
+}
+@media (max-width: 480px) {
+  .arena .readout {
+    font-size: 12px;
+    max-width: 65%;
+    padding: 6px;
+  }
+  .bearing {
+    top: calc(var(--t) + 76px);
+  }
+  .brief {
+    padding: 16px;
+  }
+  .opening .verdict-art {
+    margin: -16px -16px 12px;
+  }
+}
+@media (max-height: 480px) {
+  .arena .readout {
+    max-width: 45%;
+    padding: 6px;
+    font-size: 12px;
+  }
+  .bearing {
+    top: var(--t);
+    left: 55%;
+  }
+  .arena .brief {
+    width: min(96%, 680px);
+    padding: 12px;
+  }
+  .arena .brief p {
+    margin: 0.2em 0;
+  }
+  .arena .brief h2 {
+    font-size: 1.5rem;
+  }
+}
+
+.arena .readout {
+  white-space: pre-line;
+  min-width: min(190px, 61%);
+  font-variant-numeric: tabular-nums;
+}
+.arena .reticle {
+  line-height: 1;
+  font-family: monospace;
+  filter: drop-shadow(0 1px 1px #111);
+}
+.contrast .arena .readout,
+.contrast .bearing,
+.contrast .brief {
+  background: black;
+  color: white;
+}
+.large .arena .readout {
+  font-size: 0.92rem;
+}
+@media (max-width: 370px) {
+  .large .arena .readout {
+    font-size: 13px;
+  }
+}

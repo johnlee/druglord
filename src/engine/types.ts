@@ -96,10 +96,16 @@ export type Game = {
   turnover: number;
   arrests: number;
 };
-export type Setup=ReturnType<typeof import("./encounter").setup>
+export type Setup = ReturnType<typeof import("./encounter").setup>;
 export type Action =
- | {type:"enterScene"}
- | {type:"finishScene";key:string;hp:number;crew:Record<string,number>;result:"Victory"|"Escape"|"Defeat"|"Conceded"}
+  | { type: "enterScene" }
+  | {
+      type: "finishScene";
+      key: string;
+      hp: number;
+      crew: Record<string, number>;
+      result: "Victory" | "Escape" | "Defeat" | "Conceded";
+    }
   | { type: "buy" | "sell"; city?: number; id: number; qty: number }
   | { type: "deposit" | "withdraw" | "borrow" | "repay"; qty: number }
   | { type: "travel" | "hire" | "dismiss" | "improve" | "divest" | "asset" | "choice"; id: number }

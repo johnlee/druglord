@@ -1,1 +1,1 @@
-export const live:{read?:()=>unknown;advance?:(ms:number)=>void}={}
+export const live: { read?: () => unknown; advance?: (ms: number) => void } = {};

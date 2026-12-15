@@ -1,3 +1,9 @@
+# 1.2 · First-person encounters
+
+- Added one offline dusk district for police, rivals and collectors with active crew, mobile controls and optional aim assist.
+- Replaced round commands and the collector timing penalty. Existing debt, injuries, battle progress and verdicts survive migration.
+- Added deliberate resume, WebGL retry, disclosed concession and save recovery. Unfinished attempts restart on reload.
+
 # 1.1 · Market redesign
 
 - Replaced Dashboard with Market, direct order previews, 40-city comparison, weighted costs, interactive charts and a shared Next day confirmation.

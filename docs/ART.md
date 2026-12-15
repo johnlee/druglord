@@ -97,19 +97,14 @@ The built-in image generator produced two original sheets. Sharp sliced and enco
 > Row 4: office tower, boutique hotel, luxury resort pool, illuminated stadium, casino roulette wheel.
 > Row 5: software design office, server racks, solar farm, telecom towers, multinational skyline.
 
-## Battle sheets · 14 December 2026
+## Dusk street · 14 December 2026
 
-The built-in image generator created two square 1,254 pixel sheets from text. Both use fictional adult characters and are stored locally as WebP at quality 90.
-
-- `duels.webp` has three panoramic rainy street scenes in collector, police and gang order. Each has a fixed opposing lead on the left and the same player on the right.
-- `lineup.webp` has a six-column, three-row transparent cast. Twelve left-facing crew designs correspond to portrait groups. The last row has two right-facing figures per opponent type. Large groups reuse designs. The roster controls retain individual names, portraits and HP.
-
-The canvas composes additional participants in depth rows. A marker identifies the chosen helper. Run uses a moving skyline, hand-drawn articulated figures and a roll indicator. Reduced motion skips moving effects and preserves the result text.
+The opening and verdict use the original generated `duels.webp` panoramas in collector, police and rival order. The encounter geometry, storefront lettering, skyline, character parts and effects are original procedural work. The street uses a single instanced mesh and the articulated figures use two instanced batches plus individual labels. The renderer limits pixel width and lowers it further after sustained slow frames. Three.js is bundled under the MIT license, copied to `public/three-LICENSE.txt`.
 
 ## Music and effects · 14 December 2026
 
 The two original scores share a melody in D minor. Rain on Glass plays at 75 BPM with piano, bells and strings. Midnight Rush doubles the tempo and adds horns, bass and percussion. Each loop lasts 51.2 seconds. The stereo MP3s in `public/audio` ship with the game.
 
-To render both tracks again, run `python3 scripts/music.py` from the project root with NumPy, SciPy and lameenc installed. The script synthesizes every instrument. Web Audio generates the command, response and outcome sounds in `src/sound.ts`. Audio playback does not consume game randomness.
+To render both tracks again, run `python3 scripts/music.py` from the project root with NumPy, SciPy and lameenc installed. The script synthesizes every instrument. Web Audio generates the pulse, heal, impact and outcome sounds in `src/sound.ts`. Audio playback does not consume game randomness.
 
 The outcome screen uses the relevant panorama from the battle sheet. The full result remains available in Career.

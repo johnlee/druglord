@@ -31,12 +31,13 @@ export function Guide({ g }: { g: Game }) {
         ))}
         <h2>Encounters</h2>
         <p>
-          Police, rival gangs and debt collectors pause the day. You have eight rounds to reduce the
-          group's resolve to zero or escape. Start Strike, then tap the bar or press Space in green. Gold
-          deals maximum damage. Run needs two green hits in three tries. Failed escapes from collectors
-          shrink the target until the debt is paid off. Recover restores stamina and health. Crew Assist
-          acts automatically after confirmation and the recruit takes the counter. You can also choose an
-          immediate resolution before the first round.
+          Police, rivals and collectors pause the day. Choose a non-combat option before entering the
+          block, or face the red diamonds with your cyan allies. Reach the green exit or clear all
+          opponents. Use WASD to move, mouse or arrows to aim, click or Enter to fire, Space to jump and
+          H for one heal. Reload is automatic. On touch, use the left stick, drag the street to look and
+          tap the action buttons. Aim assist is optional. Escape or losing focus pauses play. Resume
+          keeps your position. Reloading the page restarts an unfinished attempt from its saved setup.
+          Conceding after confirmation counts as a loss.
         </p>
         <h2>Staying afloat</h2>
         <p>

@@ -1,10 +1,9 @@
 import { battleMusic, cue } from "./sound";
-import {Arena} from "./arena/Arena"
+import { Arena } from "./arena/Arena";
 import { useEffect, useState } from "react";
 
 import {
   active,
-
   team,
   cityCount,
   status,
@@ -290,7 +289,8 @@ function Collection({ g, run }: Pick<Props, "g" | "run">) {
   );
 }
 export function Moment({
-  g,pending,
+  g,
+  pending,
   run,
   retire,
   muted,
@@ -298,7 +298,8 @@ export function Moment({
 }: {
   g: Game;
   run: Props["run"];
-  pending:boolean;retire: () => void;
+  pending: boolean;
+  retire: () => void;
   muted: boolean;
   toggleAudio: () => void;
 }) {
@@ -366,7 +367,7 @@ export function Moment({
           </button>
         </>
       ) : e ? (
-        <Arena {...{muted,toggleAudio,g,run,pending}}>
+        <Arena {...{ muted, toggleAudio, g, run, pending }}>
           {collector ? (
             <Collection g={g} run={run} />
           ) : e && story ? (
