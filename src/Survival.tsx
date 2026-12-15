@@ -1,12 +1,10 @@
 import { battleMusic, cue } from "./sound";
-import { Battle } from "./Battle";
-import type { Playback } from "./battleArt";
+import {Arena} from "./arena/Arena"
 import { useEffect, useState } from "react";
 
 import {
   active,
-  turnEffects,
-  type Command,
+
   team,
   cityCount,
   status,
@@ -292,7 +290,7 @@ function Collection({ g, run }: Pick<Props, "g" | "run">) {
   );
 }
 export function Moment({
-  g: current,
+  g,pending,
   run,
   retire,
   muted,
@@ -300,50 +298,11 @@ export function Moment({
 }: {
   g: Game;
   run: Props["run"];
-  retire: () => void;
+  pending:boolean;retire: () => void;
   muted: boolean;
   toggleAudio: () => void;
 }) {
   const [seen, set] = useState(false);
-  const [play, setPlay] = useState<Playback & { snapshot: Game }>();
-  const g = play?.snapshot ?? current;
-  function commit(move: Command, ally?: string, marks?: number[]) {
-    if (play || !g.encounter) return;
-    const reduced =
-      document.documentElement.classList.contains("reduced") ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setPlay({
-      snapshot: g,
-      ...turnEffects(g, move, ally, marks),
-      counter: false,
-      reduced,
-      duration: reduced ? 450 : move === "Run" ? 850 : move === "Strike" ? 800 : 500,
-    });
-    run({ type: "battle", move, round: g.encounter.round, ally, marks });
-  }
-  useEffect(() => {
-    if (!play) return;
-    cue(
-      play.counter
-        ? "counter"
-        : play.critical
-          ? "critical"
-          : play.move === "Strike" && !play.hit
-            ? "miss"
-            : play.move,
-      play.reduced,
-    );
-    const id = setTimeout(
-      () =>
-        setPlay(
-          !play.counter && play.damage
-            ? { ...play, counter: true, duration: play.reduced ? 550 : 850 }
-            : undefined,
-        ),
-      play.duration,
-    );
-    return () => clearTimeout(id);
-  }, [play]);
   const e = g.encounter,
     retired = g.ending === "Retired in luxury";
   const fighting = !!e;
@@ -407,7 +366,7 @@ export function Moment({
           </button>
         </>
       ) : e ? (
-        <Battle muted={muted} toggleAudio={toggleAudio} key={e.round} g={g} play={play} commit={commit}>
+        <Arena {...{muted,toggleAudio,g,run,pending}}>
           {collector ? (
             <Collection g={g} run={run} />
           ) : e && story ? (
@@ -486,7 +445,7 @@ export function Moment({
               </details>
             </>
           ) : null}
-        </Battle>
+        </Arena>
       ) : g.report ? (
         <div className="battle-verdict" data-positive={outcome?.positive}>
           <div
@@ -499,7 +458,7 @@ export function Moment({
             ◆
           </div>
           <p>{outcome?.detail ?? "The encounter is over. Your story continues."}</p>
-          <button className="gold" onClick={() => run({ type: "ack" })}>
+          <button disabled={pending} className="gold" onClick={() => run({ type: "ack" })}>
             Continue
           </button>
         </div>

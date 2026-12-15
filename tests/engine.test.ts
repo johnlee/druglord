@@ -41,7 +41,7 @@ it("replays the stream through round trips, including encounters", () => {
       step(
         g,
         g.encounter
-          ? { type: "choice", id: g.encounter.round === 1 && g.health > 90 ? 1 : 0 }
+          ? { type: "choice", id: g.health > 90 ? 1 : 0 }
           : g.report
             ? { type: "ack" }
             : g.legendary

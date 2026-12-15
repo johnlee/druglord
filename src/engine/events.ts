@@ -29,7 +29,7 @@ export function incident(g: Game, kind: Encounter["kind"]): Encounter {
       title: "Debt collector",
       danger: b.collection[g.collection?.stage ?? 0].risk,
       participants: active(g).map((n) => g.npcs.indexOf(n)),
-      round: 1,
+      
       before: g.health,
       loss: 0,
       affected: [],
@@ -54,7 +54,7 @@ export function incident(g: Game, kind: Encounter["kind"]): Encounter {
     title,
     danger,
     participants: active(g).map((n) => g.npcs.indexOf(n)),
-    round: 1,
+    
     before: g.health,
     loss: 0,
     affected: [],
@@ -128,8 +128,8 @@ export function options(g: Game) {
   const units = g.inventory.find(Boolean) ?? 0;
   const choices = (
     police
-      ? ["Accept penalty", "Appeal", "Hire reinforcements"]
-      : ["Run", "Fight", "Hire reinforcements"]
+      ? ["Accept penalty", "Appeal", "Hire a mediator"]
+      : ["Withdraw", "Negotiate", "Hire a mediator"]
   ).map((label, id) => {
     const hire = id === 2 ? recruit : undefined;
     const fee = hire ? hire.wage * 3 : 0;

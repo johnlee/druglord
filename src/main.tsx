@@ -28,8 +28,7 @@ import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import {
   newGame,
-  battleView,
-  commands,
+
   restricted,
   act,
   cities,
@@ -48,7 +47,7 @@ import { Interlude, Organization, Moment } from "./Survival";
 import { Hall, Career } from "./Career";
 import { Encyclopedia } from "./education";
 import { hall, list, save, erase, decode, download } from "./storage";
-import { advanceTiming, timingState } from "./Timing";
+import { live } from "./arena/live";
 import { tone, audio, sunset } from "./sound";
 const nav = {
   Market: ChartNoAxesCombined,
@@ -271,9 +270,7 @@ function App() {
           ...(inPlay && game
             ? {
                 ...game,
-                battle: game.encounter
-                  ? { ...battleView(game), commands, timing: timingState() }
-                  : undefined,
+                arena: live.read?.(),
                 timeline: undefined,
                 transactions: undefined,
                 news: undefined,
@@ -288,7 +285,7 @@ function App() {
               }
             : {}),
         }),
-      advanceTime: advanceTiming,
+      advanceTime: (ms:number)=>live.advance?.(ms),
     });
   });
   function fullscreen() {
@@ -611,7 +608,7 @@ function App() {
               }}
             />
           )}
-          <Moment muted={muted} toggleAudio={toggleAudio} g={g} key={g.id} retire={retire} run={run} />
+          <Moment pending={pending>0} muted={muted} toggleAudio={toggleAudio} g={g} key={g.id} retire={retire} run={run} />
         </div>
       )}
       {warning && (

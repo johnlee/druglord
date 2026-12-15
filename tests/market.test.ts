@@ -147,7 +147,7 @@ it("upgrades v2 without backfilling remote history or losing a pending decision"
     npcs: g.npcs.map((n, i) => ({ ...n, portrait: i % 12 })),
   };
   const migrated = decode(old);
-  expect(migrated.encounter).toMatchObject({ round: 1, loss: 50, title: e.title });
+  expect(migrated.encounter).toMatchObject({ loss: 50, title: e.title });
   expect(migrated.equipment).toBe(2);
   expect(migrated.assets[1]).toBe(1);
   expect(migrated.rng).toBe(old.rng);

@@ -1,9 +1,6 @@
 import {
   newGame,
-  roundLimit,
-  maxRunFailures,
-  commands,
-  resolveLimit,
+  setup,
   assets,
   market,
   offset,
@@ -166,7 +163,7 @@ export function valid(g: Game) {
     (!schedule ||
       !g.debt ||
       !integer(schedule.stage, b.collection.length - 1) ||
-      (schedule.failedRuns !== undefined && !integer(schedule.failedRuns, maxRunFailures)) ||
+
       !integer(schedule.due, g.day + b.collectionGrace) ||
       schedule.due < 1)
   )
@@ -183,7 +180,7 @@ export function valid(g: Game) {
     (!matches(e, {
       kind: "",
       title: "",
-      round: 1,
+
       before: 1,
       loss: 0,
       affected: [],
@@ -195,21 +192,9 @@ export function valid(g: Game) {
       !e.participants.every((i) => integer(i, g.npcs.length - 1)) ||
       !["police", "gang", "collector"].includes(e.kind) ||
       (e.kind === "collector" && (!schedule || schedule.due > g.day)) ||
-      !integer(e.round, roundLimit) ||
       !integer(e.danger) ||
-      (e.battle === undefined
-        ? e.round !== 1
-        : !e.battle ||
-          e.round === 1 ||
-          !integer(e.battle.opponents, 5) ||
-          e.battle.opponents < 1 ||
-          !integer(e.battle.resolve, resolveLimit(e.danger, e.battle.opponents)) ||
-          e.battle.resolve < 1 ||
-          !integer(e.battle.stamina, 4) ||
-          !integer(e.battle.intent, 2) ||
-          (e.battle.lastMove !== undefined && !commands.includes(e.battle.lastMove)) ||
-          typeof e.battle.last !== "string") ||
-      e.round < 1 ||
+      "battle" in e || "round" in e ||
+      (e.scene!==undefined&&(!e.scene||!(e.scene.progress>0&&e.scene.progress<=1)||JSON.stringify(e.scene)!==JSON.stringify(setup(g,e.scene.progress))))||
       j ||
       g.prison ||
       g.recovery ||
@@ -325,7 +310,7 @@ function upgrade(g: Game) {
   g.upgrades = assets.map(() => 0);
   g.activity = [];
   g.events = [];
-  if (g.encounter) g.encounter.round = 1;
+
   g.basis = g.basis.map((v, i) => (g.inventory[i] ? v : 0));
   const series = g.history;
   g.history = [];
@@ -359,11 +344,22 @@ export function decode(input: unknown): Game {
       : raw.version === 2
         ? upgrade(structuredClone(raw) as Game)
         : (raw as Game);
-  // Older rounds may end with the retired Guard command. It never triggered repeat penalties.
-  if ((game?.encounter?.battle?.lastMove as string) === "Guard") {
-    game = structuredClone(game);
-    delete game.encounter!.battle!.lastMove;
-  }
+  if(game?.encounter&&"round" in game.encounter || game?.collection&&"failedRuns" in game.collection){
+ game=structuredClone(game)
+ if(game.collection)Reflect.deleteProperty(game.collection,"failedRuns")
+ const e=game.encounter as NonNullable<Game["encounter"]>&{round?:number;battle?:{opponents:number;resolve:number;intent:number;stamina:number;last:string}}
+ if(e&&"round" in e){
+ const old=e.battle
+ if(e.scene||!integer(e.round!,8)||!e.round||(raw.version===3&&(e.round>1)!==!!old))throw Error("Invalid encounter")
+ delete e.round
+ delete e.battle
+ if(old){
+ const limit=36+old.opponents*10+Math.min(32,Math.floor(e.danger/3))
+ if(!integer(old.opponents,5)||!old.opponents||!integer(old.resolve,limit)||!old.resolve||!integer(old.intent,2)||!integer(old.stamina,4)||typeof old.last!=="string")throw Error("Invalid encounter")
+ e.scene=setup(game,old.resolve/limit)
+ }
+ }
+ }
   if (!valid(game)) throw Error("Invalid save");
   if ("fx" in raw || "fx" in game) {
     const copy = structuredClone(game);
