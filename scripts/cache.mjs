@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 const files = readdirSync("dist", { recursive: true, withFileTypes: true })
   .filter((f) => f.isFile() && f.name !== "sw.js")
   .map((f) => f.parentPath.slice(4) + "/" + f.name)
+  // Hidden OS metadata can be omitted by uploads or denied by the host.
+  .filter((file) => !file.split("/").some((part) => part.startsWith(".")))
   .sort();
 const hash = createHash("sha256").update(readFileSync(import.meta.filename));
 for (const file of files) hash.update(file).update(readFileSync("dist" + file));

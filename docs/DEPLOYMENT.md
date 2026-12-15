@@ -8,3 +8,20 @@
 6. For updates, a waiting worker offers Reload. Activation removes older caches under the app prefix. Database upgrades are separate. Back up campaigns before deploying a schema change and test recovery with an older file.
 
 The local build has no public deployment. Device validation remains in BACKLOG.
+
+## HostGator shared hosting
+
+The production build is static. Create an upload ZIP from the repository root on macOS after the checks above.
+
+```sh
+npm run build
+mkdir -p output
+(cd dist && zip -Xqr - * -x '*/.*' > ../output/druglord-hostgator.zip)
+unzip -tq output/druglord-hostgator.zip
+```
+
+The ZIP has index.html at its root and excludes hidden files. The service worker also excludes hidden files so missing desktop metadata cannot interrupt offline setup. Keep THIRD_PARTY.txt with the game.
+
+After approval to publish, use [HostGator File Manager](https://www.hostgator.com/help/article/file-manager-getting-started). For the primary domain, create an empty directory such as `public_html/druglord/`. For another domain, start from its document root. Upload and extract the ZIP there. Remove the uploaded ZIP once extraction succeeds. Check that `index.html` sits directly inside the game directory. Keep existing site files intact.
+
+Check [HostGator SSL and HTTPS](https://www.hostgator.com/help/article/hostgator-free-ssl) and test the final HTTPS URL with a trailing slash. Use the offline checks above. Saves stay in the browser at that origin. To transfer a local test career, use Settings → Export JSON and import the file on the hosted copy.
